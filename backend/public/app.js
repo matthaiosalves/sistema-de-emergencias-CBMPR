@@ -253,8 +253,9 @@ function abrirDetalhes(lista) {
   janela.showModal();
 }
 
-function toast(titulo, texto, aoClicar) {
+function toast(titulo, texto, aoClicar, nivel) {
   const caixa = criar("div", undefined, "toast");
+  if (nivel) caixa.dataset.nivel = nivel;
   caixa.append(criar("strong", titulo), criar("span", texto));
   caixa.onclick = () => {
     caixa.remove();
@@ -429,20 +430,55 @@ $("pdf").onclick = () => {
 const ABERTA = () => document.querySelector(".area").dataset.aba;
 const diaCurto = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
 
+const NIVEL = { atencao: "Atenção", alto: "Alto", critico: "Crítico" };
+const PESO = { atencao: 1, alto: 2, critico: 3 };
+const dispensados = () => JSON.parse(localStorage.getItem("alertasDispensados") || "[]");
+
+// Barra fixa no topo, em qualquer visão: do alerta mais pesado ao mais leve, um chip por dia.
+function desenharBarraAlertas(alertas) {
+  const fora = dispensados();
+  const ativos = alertas.filter((a) => !fora.includes(a.dia)).sort((a, b) => (PESO[b.nivel] || 0) - (PESO[a.nivel] || 0) || a.dia.localeCompare(b.dia));
+  // Alerta que saiu da previsão deixa de ocupar a lista de dispensados.
+  localStorage.setItem("alertasDispensados", JSON.stringify(fora.filter((d) => alertas.some((a) => a.dia === d))));
+  $("barra-alertas").hidden = !ativos.length;
+  $("barra-alertas").replaceChildren(...ativos.map((a) => {
+    const chip = criar("div", undefined, "alerta-chip");
+    chip.dataset.nivel = a.nivel;
+    const abrir = criar("button", undefined, "abrir");
+    const motivos = a.fatores.slice(0, 2).map((f) => `${f.nome} ${f.efeito > 0 ? "+" : ""}${f.efeito.toLocaleString("pt-BR")}`).join(" · ");
+    abrir.append(criar("b", `${a.pct > 0 ? "▲" : "▼"} ${NIVEL[a.nivel] || "Atenção"}`), criar("span", `${Modelos.extenso(a.dia)}  ${a.pct > 0 ? "+" : ""}${a.pct}%`), criar("small", motivos));
+    abrir.title = "Ver este dia na previsão";
+    abrir.onclick = () => {
+      document.querySelector('[data-aba="previsao"]').click();
+      Modelos.previsao($("municipio").value).then(() => Modelos.escolherDia(a.dia));
+    };
+    const fechar = criar("button", "×", "fechar");
+    fechar.title = "Dispensar este alerta";
+    fechar.setAttribute("aria-label", "Dispensar este alerta");
+    fechar.onclick = () => {
+      localStorage.setItem("alertasDispensados", JSON.stringify([...dispensados(), a.dia]));
+      desenharBarraAlertas(alertas);
+    };
+    chip.append(abrir, fechar);
+    return chip;
+  }));
+}
+
 // Avisa quando a previsão passa a ter um dia fora do normal que ainda não foi avisado.
 async function conferirAlertasPrevisao() {
   const resposta = await fetch("/api/modelos?nome=previsao", { headers: { "x-painel": "1" } }).catch(() => null);
   if (!resposta?.ok) return;
   const alertas = (await resposta.json()).alertas || [];
+  desenharBarraAlertas(alertas);
   const vistos = JSON.parse(localStorage.getItem("alertasPrevisao") || "null");
   localStorage.setItem("alertasPrevisao", JSON.stringify(alertas.map((a) => a.dia)));
   if (!vistos) return; // primeira leitura: só guarda
   for (const a of alertas.filter((x) => !vistos.includes(x.dia))) {
     const motivos = a.fatores.map((f) => f.nome).join(", ");
     if (alertasAtivos) tocar();
-    toast("⚠ Previsão: dia fora do normal",
+    toast(`⚠ Previsão: alerta ${(NIVEL[a.nivel] || "Atenção").toLowerCase()}`,
       `${diaCurto(a.dia)}: cerca de ${Math.abs(a.pct)}% ${a.pct > 0 ? "acima" : "abaixo"} do normal${motivos ? `. Pesa mais: ${motivos}` : ""}.`,
-      () => document.querySelector('[data-aba="previsao"]').click());
+      () => document.querySelector('[data-aba="previsao"]').click(), a.nivel);
   }
 }
 conferirAlertasPrevisao();

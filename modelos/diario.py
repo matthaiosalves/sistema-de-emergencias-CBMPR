@@ -96,6 +96,11 @@ def _prever(x, total, treino, alvo):
     return previsto, detalhe
 
 
+def nivel_do_alerta(pct):
+    """Peso do alerta pelo tamanho do desvio: atenção (10 a 15%), alto (15 a 25%) e crítico (25% ou mais)."""
+    return "critico" if abs(pct) >= 25 else "alto" if abs(pct) >= 15 else "atencao"
+
+
 def alertas(explicacao, limite_pct=10):
     """Dias previstos bem acima ou abaixo do normal para o mesmo dia da semana, com os motivos."""
     avisos = []
@@ -103,7 +108,7 @@ def alertas(explicacao, limite_pct=10):
         pct = round(100 * (e["total"] / e["tipico"] - 1))
         if abs(pct) >= limite_pct:
             motivos = [f for f in e["fatores"] if f["nome"] != "Movimento recente"][:3]
-            avisos.append({"dia": dia, "pct": pct, "fatores": motivos})
+            avisos.append({"dia": dia, "pct": pct, "nivel": nivel_do_alerta(pct), "fatores": motivos})
     return avisos
 
 

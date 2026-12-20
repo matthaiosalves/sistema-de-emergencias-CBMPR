@@ -469,6 +469,35 @@ test("Cenário: Relatório da visão geral leva os gráficos", async ({ page }, 
     await expect(page.locator("#linhas tr").first()).toBeVisible();
 });
 
+test("Cenário: Barra de alertas da previsão com o peso de cada um", async ({ page }) => {
+    modelos.previsao.alertas.push({ dia: "2026-03-05", pct: 31, nivel: "critico", fatores: [{ nome: "Feriado e emendas", efeito: 40 }] });
+    try {
+        await page.reload();
+        const barra = page.locator("#barra-alertas");
+        await expect(barra).toBeVisible();
+        // O mais pesado vem primeiro e cada nível tem sua cor.
+        await expect(barra.locator(".alerta-chip").first()).toHaveAttribute("data-nivel", "critico");
+        await expect(barra.locator(".alerta-chip").first()).toContainText("Crítico");
+        await expect(barra.locator(".alerta-chip").first()).toContainText("+31%");
+        await expect(barra.locator(".alerta-chip").nth(1)).toHaveAttribute("data-nivel", "alto");
+        const cores = await barra.locator(".alerta-chip").evaluateAll((c) => c.map((x) => getComputedStyle(x).borderLeftColor));
+        expect(new Set(cores).size).toBe(2);
+        // Vale em qualquer visão e leva ao dia no clique.
+        await page.getByRole("tab", { name: "Histórico" }).click();
+        await expect(barra).toBeVisible();
+        await barra.locator(".alerta-chip").first().locator("button.abrir").click();
+        await expect(page.locator("#painel-previsao")).toBeVisible();
+        await expect(page.locator("#p-dias button").nth(3)).toHaveAttribute("aria-pressed", "true");
+        // Dispensar tira só aquele aviso.
+        await barra.locator(".alerta-chip").first().locator("button.fechar").click();
+        await expect(barra.locator(".alerta-chip")).toHaveCount(1);
+        await page.reload();
+        await expect(page.locator("#barra-alertas .alerta-chip")).toHaveCount(1);
+    } finally {
+        modelos.previsao.alertas.pop();
+    }
+});
+
 test("Cenário: Receber o alerta da previsão sem recarregar", async ({ page }) => {
     // A primeira leitura só guarda o que já existe; um alerta novo vira aviso na página.
     await page.evaluate(() => conferirAlertasPrevisao());

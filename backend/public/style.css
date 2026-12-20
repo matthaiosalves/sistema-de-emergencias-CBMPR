@@ -397,3 +397,20 @@ main:has(.area[data-aba="cobertura"]) .filtros { display: none; }
 .p-porque .total { border-top: 1px solid var(--linha); padding-top: 6px; font-weight: 700; }
 .p-porque .total:first-child { border-top: 0; padding: 0; }
 #p-cartao-porque[hidden] { display: none; }
+
+/* Peso dos alertas da previsão: atenção (amarelo), alto (laranja) e crítico (vermelho). */
+:root { --n-atencao: #e0a100; --n-alto: #e8590c; --n-critico: #c8202a; }
+[data-nivel="atencao"] { --nivel: var(--n-atencao); }
+[data-nivel="alto"] { --nivel: var(--n-alto); }
+[data-nivel="critico"] { --nivel: var(--n-critico); }
+.p-alerta[data-nivel] { border-left-color: var(--nivel); }
+.toast[data-nivel] { border-left-color: var(--nivel); }
+.barra-alertas { display: flex; flex-wrap: wrap; gap: 8px; }
+.barra-alertas[hidden] { display: none; }
+.alerta-chip { display: flex; align-items: stretch; background: var(--cartao); border: 1px solid var(--linha); border-left: 6px solid var(--nivel); border-radius: 10px; box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+.alerta-chip button { border: 0; background: none; color: inherit; cursor: pointer; font: inherit; }
+.alerta-chip .abrir { display: flex; align-items: baseline; gap: 8px; padding: 6px 4px 6px 10px; text-align: left; }
+.alerta-chip .abrir b { color: var(--nivel); text-transform: uppercase; font-size: 12px; letter-spacing: .03em; }
+.alerta-chip .abrir small { color: var(--fraco); }
+.alerta-chip .fechar { padding: 0 10px; font-size: 18px; color: var(--fraco); }
+.alerta-chip .fechar:hover { color: var(--texto); }

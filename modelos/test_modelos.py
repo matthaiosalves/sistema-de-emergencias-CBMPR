@@ -138,7 +138,16 @@ class Diario(unittest.TestCase):
         avisos = alertas(explicacao)
         self.assertEqual([a["dia"] for a in avisos], ["2026-03-03"])
         self.assertEqual(avisos[0]["pct"], 20)
+        self.assertEqual(avisos[0]["nivel"], "alto")
         self.assertEqual(avisos[0]["fatores"][0]["nome"], "Feriado e emendas")
+
+    def test_classifica_o_peso_do_alerta(self):
+        def nivel(pct):
+            total = 300 * (1 + pct / 100)
+            e = {"d": {"base": 300.0, "total": total, "tipico": 300.0, "fatores": []}}
+            return alertas(e)[0]["nivel"] if alertas(e) else None
+        self.assertIsNone(nivel(9))
+        self.assertEqual([nivel(10), nivel(14), nivel(15), nivel(24), nivel(25), nivel(-30)], ["atencao", "atencao", "alto", "alto", "critico", "critico"])
 
     def test_mede_o_quanto_errou_nas_ultimas_quatro_semanas(self):
         real = pd.Series([100.0] * 10 + [130.0] * 28)

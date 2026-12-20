@@ -20,6 +20,13 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Então vejo quanto cada fator somou ou tirou em relação a um dia médio
     E dias muito acima ou abaixo do normal para o dia da semana ganham um alerta com os motivos
 
+  Cenário: Barra de alertas da previsão com o peso de cada um
+    Dado dias previstos fora do normal
+    Quando abro qualquer visão do painel
+    Então uma barra no topo lista os alertas, do mais pesado ao mais leve, com cor por nível
+    E clicar em um leva ao dia na previsão
+    E posso dispensar um alerta sem perder os outros
+
   Cenário: Receber o alerta da previsão sem recarregar
     Dado o painel aberto em qualquer visão
     Quando o serviço de modelos calcula um dia fora do normal que ainda não foi avisado

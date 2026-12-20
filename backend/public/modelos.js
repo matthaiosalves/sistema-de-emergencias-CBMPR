@@ -31,6 +31,8 @@ const Modelos = (() => {
     return guardados[nome];
   }
 
+  const PESO = { atencao: 1, alto: 2, critico: 3 };
+  const NIVEIS = { atencao: "Atenção:", alto: "Alto:", critico: "Crítico:" };
   const EXTENSO = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
   const porExtenso = (iso) => `${EXTENSO[new Date(`${iso}T12:00:00Z`).getUTCDay()]}, ${iso.slice(8)}/${iso.slice(5, 7)}`;
 
@@ -78,8 +80,9 @@ const Modelos = (() => {
   function desenharAlerta(d, dias) {
     const avisos = cidade ? [] : (d.alertas || []).filter((a) => dias.some((x) => x.dia === a.dia));
     el("p-alerta").hidden = !avisos.length;
+    el("p-alerta").dataset.nivel = avisos.reduce((maior, a) => (PESO[a.nivel] > PESO[maior] ? a.nivel : maior), "atencao");
     el("p-alerta").replaceChildren(...avisos.map((a) => {
-      const linha = criar("span", `⚠ ${porExtenso(a.dia)}: cerca de ${Math.abs(a.pct)}% ${a.pct > 0 ? "acima" : "abaixo"} do normal para esse dia da semana`);
+      const linha = criar("span", `⚠ ${NIVEIS[a.nivel] || ""} ${porExtenso(a.dia)}: cerca de ${Math.abs(a.pct)}% ${a.pct > 0 ? "acima" : "abaixo"} do normal para esse dia da semana`);
       const motivos = a.fatores.map((f) => `${f.nome} ${f.efeito > 0 ? "+" : ""}${numero(f.efeito)}`).join(", ");
       linha.append(criar("small", motivos ? ` Pesa mais: ${motivos}. É uma estimativa.` : " É uma estimativa."));
       return linha;
@@ -217,7 +220,15 @@ const Modelos = (() => {
     desenharCobertura();
   }
 
+  // Abre a previsão já no dia escolhido (usado pela barra de alertas).
+  function escolherDia(iso) {
+    const dias = guardados.previsao?.regioes?.PARANA || [];
+    const posicao = dias.findIndex((d) => d.dia === iso);
+    if (posicao >= 0) escolhido = posicao;
+    desenharPrevisao();
+  }
+
   const redesenhar = () => { desenharPrevisao(); desenharCobertura(); };
 
-  return { previsao, cobertura, redesenhar };
+  return { previsao, cobertura, redesenhar, escolherDia, extenso: porExtenso };
 })();
