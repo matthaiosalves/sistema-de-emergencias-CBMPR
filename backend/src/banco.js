@@ -84,6 +84,16 @@ function criarBanco(url, { esquema } = {}) {
                 ORDER BY data_hora`);
             return rows;
         },
+        // Gravado pelo serviço "modelos"; enquanto ele não roda, a tabela nem existe.
+        async resultado(nome) {
+            try {
+                const { rows } = await consultar("SELECT dados FROM modelos.resultados WHERE nome = $1", [nome]);
+                return rows[0]?.dados ?? null;
+            } catch (erro) {
+                if (erro.code === "42P01") return null;
+                throw erro;
+            }
+        },
         async diasCarregados() {
             await preparar();
             const { rows } = await consultar("SELECT to_char(dia, 'YYYY-MM-DD') AS dia FROM dias_carregados");

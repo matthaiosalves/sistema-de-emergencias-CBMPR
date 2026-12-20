@@ -3,6 +3,7 @@ const { test, expect } = require("@playwright/test");
 const { criarPainel } = require("../src/painel");
 const { analisar } = require("../src/analise");
 const historico = require("../test/fixtures/historico");
+const modelos = require("../test/fixtures/modelos");
 
 const nova = (registro, municipio, natureza = "Incêndio - Edificação") => ({
     registro, municipio, natureza, obm: "1º BBM", endereco: "RUA DAS <b>FLORES</b>, nº 10",
@@ -29,6 +30,7 @@ test.beforeEach(async ({ page }) => {
     painel = criarPainel({
         intervaloMs: 90000,
         atualizarAgora: () => pedidos++,
+        modelos: async (nome) => modelos[nome],
         analise: async (municipio) => analisar(historico, { hoje: "2026-03-02", municipio, minimoGraves: 1 }),
         localizar: async (o) => ({ lat: -24.95, lon: -53.45, preciso: o.registro !== "R2" }),
     });
@@ -451,4 +453,54 @@ test("Cenário: Relatório da visão geral leva os gráficos", async ({ page }, 
     await page.emulateMedia({ media: "print" });
     await expect(page.locator("#painel-graficos img.impresso").first()).toBeVisible();
     await expect(page.locator("#linhas tr").first()).toBeVisible();
+});
+
+test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    const previsao = page.locator("#painel-previsao");
+    await expect(previsao.locator("#p-dias button")).toHaveCount(7);
+    // No dia selecionado, a data precisa ser legível sobre o vermelho.
+    await expect(previsao.locator("#p-dias button[aria-pressed=true] span")).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(previsao.locator("#p-resumo")).toContainText("Paraná");
+    await expect(previsao.locator("#p-modelos tr")).toHaveCount(2);
+    await expect(previsao.locator("#p-horas canvas")).toBeVisible();
+    // Explicação em texto: ninguém precisa interpretar o gráfico.
+    const explica = previsao.locator("#p-explica");
+    await expect(explica).toContainText("cerca de 300 ocorrências no Paraná");
+    await expect(explica).toContainText("maior movimento deve ser às 18h, com cerca de 75");
+    await expect(explica).toContainText("não é uma certeza");
+    await expect(explica).toContainText("35 ocorrências");
+    await previsao.locator("#p-dias button").last().click();
+    await expect(explica).toContainText("cerca de 306 ocorrências");
+
+    await page.getByLabel("Município").selectOption("CASCAVEL");
+    await expect(previsao.locator("#p-resumo")).toContainText("CASCAVEL");
+    await expect(previsao.locator("#p-dias button").first()).toContainText("20");
+    // Cidade sem previsão própria usa o conjunto das demais.
+    await page.getByLabel("Município").selectOption("MARINGA");
+    await expect(previsao.locator("#p-resumo")).toContainText("demais municípios");
+});
+
+test("Cenário: Escolher as bases de ambulância", async ({ page }) => {
+    await page.getByRole("tab", { name: "Ambulâncias" }).click();
+    const bases = page.locator("#painel-cobertura");
+    await expect(bases).toContainText("linha reta");
+    await page.locator("#c-bases").fill("1");
+    await expect(bases.locator("#c-resumo")).toContainText("60%");
+    await expect(bases.locator("#c-lista li")).toHaveCount(1);
+    await page.locator("#c-raio").selectOption("30");
+    await page.locator("#c-bases").fill("2");
+    await expect(bases.locator("#c-resumo")).toContainText("100%");
+    await expect(bases.locator("#c-lista li")).toHaveCount(2);
+    await expect(bases.locator("#c-mapa path.leaflet-interactive").first()).toBeAttached();
+});
+
+test("Cenário: Botões do cabeçalho só com ícone", async ({ page }) => {
+    const atualizar = page.getByRole("button", { name: "Atualizar agora" });
+    await expect(atualizar).toHaveText("↻");
+    await expect(atualizar).toHaveAttribute("title", "Atualizar agora");
+    const alertas = page.getByRole("button", { name: "Ativar alertas" });
+    await expect(alertas).toHaveText("🔕");
+    await alertas.click();
+    await expect(page.getByRole("button", { name: "Alertas ativos" })).toHaveText("🔔");
 });

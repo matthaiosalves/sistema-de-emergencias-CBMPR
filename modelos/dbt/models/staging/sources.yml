@@ -1,0 +1,6 @@
+version: 2
+sources:
+  - name: monitor
+    schema: public
+    tables:
+      - name: ocorrencias

@@ -10,10 +10,36 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Node.js-20.12%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js">
+  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
+  <img src="https://img.shields.io/badge/ECharts-gr%C3%A1ficos-AA344D?style=flat-square&logo=apacheecharts&logoColor=white" alt="Apache ECharts">
+  <img src="https://img.shields.io/badge/Leaflet-mapas-199900?style=flat-square&logo=leaflet&logoColor=white" alt="Leaflet">
+  <img src="https://img.shields.io/badge/testes-node%3Atest%20%2B%20Playwright-2EAD33?style=flat-square" alt="Testes">
+</p>
+
+<p align="center">
   <img src="docs/imagens/painel.png" alt="Painel com as etapas da coleta, indicadores, lista de ocorrências e gráficos" width="900">
 </p>
 
 <p align="center"><sub>As imagens desta página usam ocorrências fictícias.</sub></p>
+
+## Em resumo
+
+| 📡 Tempo real | 📊 Análise | 🗺️ Mapa | 📄 Relatórios |
+|:---:|:---:|:---:|:---:|
+| coleta a cada 90 s, com alerta sonoro, notificação e Discord | um ano de histórico, padrões, modelos de previsão e posição de ambulâncias | círculos por cidade e rota até o endereço | PDF e planilha com um clique |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/imagens/analise.png" alt="Visão Análise com achados e previsão"><p align="center"><sub><b>Análise</b> do histórico e previsão</sub></p></td>
+    <td width="50%"><img src="docs/imagens/mapa.png" alt="Mapa do Paraná"><p align="center"><sub><b>Mapa</b> por cidade</sub></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/imagens/batalhoes.png" alt="Contatos dos batalhões"><p align="center"><sub><b>Batalhões</b> com contato e movimento do dia</sub></p></td>
+    <td width="50%"><img src="docs/imagens/painel-escuro.png" alt="Tema escuro"><p align="center"><sub><b>Tema escuro</b></sub></p></td>
+  </tr>
+</table>
 
 ---
 
@@ -22,6 +48,7 @@
 - [O que ele faz](#o-que-ele-faz)
 - [Como ligar](#como-ligar)
 - [Usando o painel](#usando-o-painel)
+- [Como funciona por dentro](#como-funciona-por-dentro)
 - [Avisos no Discord](#avisos-no-discord)
 - [Banco de dados e histórico](#banco-de-dados-e-histórico)
 - [Ajustes](#ajustes)
@@ -48,6 +75,9 @@ flowchart LR
 | **Alertas** | som, notificação do Windows e uma janela com os detalhes |
 | **Aviso no celular** | mensagens no Discord, só com o que é novo |
 | **Histórico** | um banco local para estudar os dados |
+| **Análise** | padrões do ano, direto no painel |
+| **Modelos** | previsão por cidade e hora e estudo de bases de ambulância |
+| **Contatos** | endereço e telefone de cada batalhão |
 
 ## Como ligar
 
@@ -91,7 +121,7 @@ Para parar: `docker compose down`. O monitor volta sozinho quando o Docker é re
 | Parte | O que mostra |
 |---|---|
 | **Cabeçalho** | se está ao vivo, quanto falta para a próxima consulta e o botão ☀️/🌙 de tema claro ou escuro |
-| **Menu lateral** (recolhe no botão **Recolher menu**) | as visões *Visão geral*, *Ocorrências*, *Gráficos*, *Mapa*, *Histórico*, *Análise* e *Batalhões* |
+| **Menu lateral** (recolhe no botão **Recolher menu**) | as visões *Visão geral*, *Ocorrências*, *Gráficos*, *Mapa*, *Histórico*, *Análise*, *Previsão*, *Ambulâncias* e *Batalhões* |
 | **Fluxo de dados** | o andamento de cada consulta (Extrair → Transformar → Carregar); fica vermelho onde falhar |
 | **Indicadores** (últimas 24h) | total, última hora, com vítimas, graves ou com óbito e enviadas ao Discord; os anéis mostram o percentual |
 | **Gráficos** | por hora, por tipo e por cidade |
@@ -113,16 +143,58 @@ Use a busca e os filtros de **município** e **tipo** para ver só o que interes
 
 A visão **Análise** resume o banco inteiro: médias e horários de pico, ocorrências por dia, hora e mês, municípios com mais vítimas graves, tipos de veículo e vias com mais acidentes, dias fora do comum e uma **previsão para os próximos 7 dias**. O filtro de município vale para ela também.
 
+<p align="center">
+  <img src="docs/imagens/analise-graficos.png" alt="Mapa de calor por dia e hora e gráficos mensais" width="820">
+</p>
+
+<p align="center">
+  <img src="docs/imagens/analise-vias.png" alt="Veículos envolvidos e vias com mais acidentes" width="820">
+</p>
+
 A previsão é simples de propósito: a média do mesmo dia da semana nas 8 semanas anteriores. O erro medido nos últimos 90 dias aparece junto. Precisa do banco ligado.
+
+### Previsão por cidade e hora
+
+Ocorrências esperadas nos próximos 7 dias, hora a hora, para o estado e para as 30 cidades com mais movimento (as outras são somadas). Três modelos são comparados em 60 dias que não viram: média das 8 semanas anteriores, regressão de Poisson e gradient boosting, usando dia da semana, hora, mês e feriados.
+
+O quadro **O que isso significa** traduz os números em frases: quantas ocorrências esperar, o horário de maior movimento, o dia mais cheio da semana e quanto a previsão costuma errar.
+
+<p align="center">
+  <img src="docs/imagens/previsao.png" alt="Previsão por dia e hora e comparação dos modelos" width="820">
+</p>
+
+**O que o teste mostrou, sem enfeite:** por cidade e hora os três erram quase o mesmo (0,41 a 0,42 ocorrência), o gradient boosting tem o menor desvio de Poisson, mas no total diário do estado a média simples vence (31 contra 35). Clima ainda não entra.
+
+### Posição das ambulâncias
+
+Dado um raio de atendimento e um número de bases, onde colocá-las para cobrir o máximo de atendimentos médicos e acidentes? É o problema de **cobertura máxima**, resolvido de forma exata com programação inteira.
+
+<p align="center">
+  <img src="docs/imagens/ambulancias.png" alt="Mapa com as bases escolhidas e o percentual coberto" width="820">
+</p>
+
+> ⚠️ É um estudo, não uma recomendação: usa distância em linha reta entre os centros dos municípios, sem estradas, trânsito, capacidade ou as bases que já existem.
 
 ### Batalhões
 
 Endereço, telefone, mapa e página oficial de cada batalhão e companhia, com quantas ocorrências cada um atendeu nas últimas 24h. A busca do topo filtra por nome ou cidade. Os contatos foram copiados de [bombeiros.pr.gov.br](https://www.bombeiros.pr.gov.br/) em 20/12/2026 e ficam em `backend/public/batalhoes.json`. **Em emergência, ligue 193.**
 
+<p align="center">
+  <img src="docs/imagens/batalhoes.png" alt="Lista de batalhões com endereço e telefone" width="820">
+</p>
+
 ### Relatórios
 
 - **Gerar PDF:** abre a impressão do navegador; escolha *Salvar como PDF*. Sai o que está na tela (ocorrências, gráficos ou análise), sempre no tema claro.
 - **Baixar Excel:** arquivo CSV com as ocorrências filtradas ou, na visão *Análise*, o total por dia e a previsão.
+
+### Menu recolhido
+
+O menu lateral encolhe para sobrar mais espaço, e o painel lembra a escolha.
+
+<p align="center">
+  <img src="docs/imagens/menu-recolhido.png" alt="Painel com o menu lateral recolhido" width="760">
+</p>
 
 ### Tema claro e escuro
 
@@ -158,7 +230,7 @@ Clique em qualquer linha. A janela mostra horário, endereço, vítimas, veícul
 
 ### Alertas
 
-1. Clique em **Ativar alertas** e permita as notificações quando o navegador pedir.
+1. Clique no sino 🔕 (**Ativar alertas**) e permita as notificações quando o navegador pedir.
 2. Clique em **Testar alerta** para conferir o som e a notificação.
 3. Deixe a aba aberta (pode ficar minimizada).
 
@@ -180,6 +252,29 @@ O menu lateral vira abas no topo, e as áreas aparecem uma de cada vez.
 </p>
 
 > Hoje o painel abre **apenas no computador onde está rodando**. As imagens acima mostram o ajuste a telas pequenas; acessar pelo celular exigiria publicar o painel com senha.
+
+## Como funciona por dentro
+
+```mermaid
+flowchart TB
+    subgraph Coleta
+        S["🌐 Grade de imprensa"] --> C["coletor<br>3 requisições, sem navegador"]
+        C --> M["monitor<br>só o que é novo"]
+    end
+    M -->|SSE| P["🖥️ Painel"]
+    M --> D["💬 Discord"]
+    M --> B[("🗄️ PostgreSQL")]
+    H["carga de histórico"] --> B
+    B --> A["análise e previsão"] --> P
+```
+
+Algumas decisões do projeto:
+
+- **Sem navegador na coleta:** o monitor reproduz as requisições da página, o que dispensa extensão ou automação pesada.
+- **Falha alto:** se o site mudar de formato, a consulta dá erro em vez de parecer que não houve ocorrências.
+- **Nada se perde:** um registro só é marcado como enviado depois que o Discord aceita.
+- **Privacidade no desenho:** dados pessoais das vítimas são descartados antes de gravar.
+- **Testes primeiro:** os cenários ficam em Gherkin (`backend/features/`) e viram testes de unidade e de tela.
 
 ## Avisos no Discord
 
@@ -260,6 +355,28 @@ python -m venv .venv
 .venv\Scripts\jupyter lab 01-exploracao.ipynb
 ```
 
+### Tabelas de análise (dbt) e Metabase
+
+O serviço `modelos` sobe com o `docker compose up -d` e, a cada 6 horas, recria as tabelas do esquema `analytics` com [dbt](https://www.getdbt.com/) (com testes de dados), a previsão e a cobertura. Para rodar na hora:
+
+```sh
+docker compose run --rm modelos python executar.py --uma-vez
+```
+
+| Tabela | Conteúdo |
+|---|---|
+| `analytics.stg_ocorrencias` | uma linha por ocorrência, sem endereço |
+| `analytics.fct_ocorrencias_dia` | totais por dia, município e tipo |
+| `analytics.fct_ocorrencias_hora` | totais por dia da semana e hora |
+| `analytics.dim_municipio` | totais e percentual de graves por município |
+
+Para explorar com dashboards, o [Metabase](https://www.metabase.com/) é opcional (usa cerca de 1,5 GB de memória):
+
+1. Crie um `.env` na raiz com `METABASE_SENHA=uma-senha-forte` (o arquivo fica fora do Git).
+2. `docker compose --profile bi up -d`
+3. `docker compose run --rm modelos python metabase.py`
+4. Abra <http://localhost:3000> com o usuário `admin@painel.local`.
+
 ## Ajustes
 
 Edite `backend/.env` e rode `docker compose up -d` de novo.
@@ -298,11 +415,13 @@ O projeto usa um emblema próprio. Se quiser ver outro brasão **apenas no seu c
 backend/
 ├── index.js          agenda as consultas e liga o painel
 ├── historico.js      carga de dias antigos
-├── src/              coleta, Discord, banco, painel, alertas
+├── src/              coleta, Discord, banco, painel, alertas, análise
 ├── public/           a página do painel (HTML, CSS, JS)
 ├── features/         cenários em Gherkin
 ├── test/             testes de unidade
 └── e2e/              testes de tela (Playwright)
+modelos/              dbt, previsão, cobertura e configuração do Metabase (Python)
+analise/              notebook de exploração
 ```
 
 Sem Docker (Node.js 20.12 ou mais novo):
@@ -320,6 +439,10 @@ Testes:
 ```sh
 npm test            # unidade
 npm run test:tela   # telas, usa o Chrome instalado
+
+cd ../modelos       # modelos (Python)
+pip install -r requirements.txt
+python -m unittest test_modelos
 ```
 
 Para incluir o teste do banco, defina `BANCO_TESTE_URL=postgres://chamados:chamados@localhost:5433/chamados`.
@@ -341,9 +464,11 @@ A página recebe as novidades por SSE (Server-Sent Events).
 - [x] Coleta automática, painel e alertas
 - [x] Banco de dados local e carga de histórico
 - [x] Exploração dos dados em notebooks (Jupyter)
-- [ ] Tabelas de análise com dbt e dashboards no Metabase
-- [ ] Previsão de ocorrências por região e horário
-- [ ] Posicionamento de ambulâncias (cobertura máxima)
+- [x] Tabelas de análise com dbt e dashboards no Metabase
+- [x] Previsão de ocorrências por região e horário
+- [x] Posicionamento de ambulâncias (cobertura máxima)
+- [ ] Clima na previsão
+- [ ] Distância por estrada e bases atuais no posicionamento
 
 ## Licença
 

@@ -136,3 +136,6 @@ Funcionalidade: Painel de ocorrências em tempo real
     Quando clico em recolher o menu no computador
     Então o menu fica só com os ícones e o conteúdo ganha espaço
     E a escolha continua depois de recarregar a página
+
+  Cenário: Botões do cabeçalho só com ícone
+    Então atualizar e alertas aparecem só com o ícone, com o nome ao passar o mouse

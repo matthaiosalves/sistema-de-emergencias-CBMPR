@@ -21,8 +21,8 @@
   <img class="viatura" src="/viatura.svg" alt="" width="100" height="42">
   <p class="situacao"><span id="conexao" class="selo">Conectando…</span><span id="proxima"></span></p>
   <div class="acoes">
-    <button id="atualizar">↻ Atualizar agora</button>
-    <button id="alertas" aria-pressed="false">🔕 Ativar alertas</button>
+    <button id="atualizar" class="icone" title="Atualizar agora" aria-label="Atualizar agora">↻</button>
+    <button id="alertas" class="icone" aria-pressed="false" title="Ativar alertas" aria-label="Ativar alertas">🔕</button>
     <button id="testar">Testar alerta</button>
     <button id="tema"></button>
   </div>
@@ -44,6 +44,8 @@
       <button role="tab" data-aba="mapa"><i aria-hidden="true">🗺</i> <span class="rotulo">Mapa</span></button>
       <button role="tab" data-aba="historico"><i aria-hidden="true">↺</i> <span class="rotulo">Histórico</span></button>
       <button role="tab" data-aba="analise"><i aria-hidden="true">∿</i> <span class="rotulo">Análise</span></button>
+      <button role="tab" data-aba="previsao"><i aria-hidden="true">◎</i> <span class="rotulo">Previsão</span></button>
+      <button role="tab" data-aba="cobertura"><i aria-hidden="true">✚</i> <span class="rotulo">Ambulâncias</span></button>
       <button role="tab" data-aba="batalhoes"><i aria-hidden="true">☎</i> <span class="rotulo">Batalhões</span></button>
     </nav>
   </aside>
@@ -116,6 +118,28 @@
         <div id="b-lista"></div>
       </section>
 
+      <section id="painel-previsao">
+        <p id="p-resumo" class="cartao a-titulo"></p>
+        <div id="p-conteudo" class="m-grade" hidden>
+          <article class="cartao a-largo"><h2>Próximos 7 dias (clique para ver as horas)</h2><div id="p-dias" class="a-numeros"></div></article>
+          <article class="cartao a-largo"><h2>O que isso significa</h2><ul id="p-explica"></ul></article>
+          <article class="cartao a-largo"><h2 id="p-titulo-horas">Por hora</h2><div id="p-horas" class="a-grafico"></div></article>
+          <article class="cartao a-largo"><h2>Comparação dos modelos</h2><table><thead><tr><th>Modelo</th><th>Erro por cidade e hora</th><th>Desvio de Poisson</th><th>Erro no total do dia (estado)</th></tr></thead><tbody id="p-modelos"></tbody></table><p id="p-nota" class="a-nota"></p><p class="a-nota"><b>Erro por cidade e hora:</b> quanto a previsão erra, em média, em cada hora de cada região. <b>Desvio de Poisson:</b> nota própria para contagens de eventos. <b>Erro no total do dia:</b> diferença média entre o previsto e o que aconteceu no estado inteiro.</p></article>
+        </div>
+      </section>
+
+      <section id="painel-cobertura">
+        <p id="c-resumo" class="cartao a-titulo"></p>
+        <div id="c-conteudo" class="m-grade" hidden>
+          <article class="cartao a-largo c-controles">
+            <label>Raio de atendimento <select id="c-raio"></select></label>
+            <label>Bases <input id="c-bases" type="range" min="1" value="10"> <output id="c-quantas"></output></label>
+          </article>
+          <article class="cartao a-largo"><div id="c-mapa"></div><p class="a-nota">Estudo, não recomendação: a distância é em linha reta entre os centros dos municípios, sem estradas, trânsito ou quantidade de viaturas. A demanda são os atendimentos médicos e acidentes do histórico.</p></article>
+          <article class="cartao a-largo"><h2>Onde ficariam as bases</h2><ol id="c-lista"></ol></article>
+        </div>
+      </section>
+
       <section id="painel-mapa" class="cartao">
         <h2>Ocorrências por cidade</h2>
         <div id="mapa"></div>
@@ -163,6 +187,7 @@
 <script src="/mapa.js"></script>
 <script src="/analise.js"></script>
 <script src="/batalhoes.js"></script>
+<script src="/modelos.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

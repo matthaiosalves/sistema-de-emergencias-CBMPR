@@ -8,3 +8,9 @@ backend/public/local/
 CLAUDE.md
 .venv/
 .ipynb_checkpoints/
+modelos/.venv/
+__pycache__/
+modelos/dbt/target/
+modelos/dbt/logs/
+modelos/dbt/.user.yml
+/.env

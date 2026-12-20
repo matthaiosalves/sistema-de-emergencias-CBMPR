@@ -327,3 +327,44 @@ main:has(.area[data-aba="batalhoes"]) :is(.indicadores, #municipio, #tipo, .filt
   #painel-batalhoes > * { flex: none; }
 }
 @media print { .area:not([data-aba="batalhoes"]) > #painel-batalhoes { display: none !important; } }
+
+/* ---------- previsão e ambulâncias ---------- */
+#painel-previsao, #painel-cobertura { display: none; }
+.area[data-aba="previsao"] > :not(#painel-previsao), .area[data-aba="cobertura"] > :not(#painel-cobertura) { display: none !important; }
+.area[data-aba="previsao"] > #painel-previsao, .area[data-aba="cobertura"] > #painel-cobertura { display: flex; flex-direction: column; gap: 10px; }
+main:has(.area:is([data-aba="previsao"], [data-aba="cobertura"])) :is(.indicadores, #busca, #tipo, .filtros label, .exportar) { display: none; }
+main:has(.area[data-aba="cobertura"]) .filtros { display: none; }
+.a-titulo { margin: 0; font-weight: 600; }
+.m-grade { display: flex; flex-direction: column; gap: 10px; }
+#p-dias button { text-align: left; border: 0; border-radius: 10px; background: var(--realce); }
+#p-dias button[aria-pressed="true"] { background: var(--vermelho); color: #fff; }
+#p-dias button span { display: block; font-size: 11px; text-transform: uppercase; }
+#p-dias button b { display: block; font-size: 18px; }
+.c-controles { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; }
+.c-controles label { display: flex; align-items: center; gap: 8px; }
+.c-controles input[type="range"] { width: 220px; padding: 0; accent-color: var(--vermelho); }
+#c-mapa { height: 420px; border-radius: 8px; z-index: 0; }
+#c-lista { columns: 3 180px; margin: 0; padding-left: 22px; }
+@media (min-width: 1100px) and (min-height: 650px) {
+  .area:is([data-aba="previsao"], [data-aba="cobertura"]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .area:is([data-aba="previsao"], [data-aba="cobertura"]) > section { min-height: 0; overflow: auto; }
+  :is(#painel-previsao, #painel-cobertura) > *, .m-grade > * { flex: none; }
+}
+@media print {
+  .area:not([data-aba="previsao"]) > #painel-previsao, .area:not([data-aba="cobertura"]) > #painel-cobertura { display: none !important; }
+}
+
+/* Muitas abas para telas estreitas: o menu rola de lado. */
+@media (max-width: 1099px) { .abas { overflow-x: auto; } .casca, .lateral { min-width: 0; max-width: 100%; } }
+
+/* Telas baixas: menu mais compacto para o fluxo de dados continuar visível. */
+@media (min-width: 1100px) and (min-height: 650px) and (max-height: 820px) {
+  .lateral .abas button, .lateral .abas button[data-aba="geral"] { padding-top: 5px; padding-bottom: 5px; }
+  .lateral { gap: 6px; }
+  .lateral .etapa { padding-top: 4px; padding-bottom: 4px; }
+}
+
+/* Botões do cabeçalho só com ícone. */
+.acoes button.icone { flex: none; min-width: 42px; font-size: 16px; }
+#p-dias button[aria-pressed="true"] span { color: #fff; }
+#p-explica { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.7; }

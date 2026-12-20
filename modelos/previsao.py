@@ -1,0 +1,127 @@
+"""Previsão de ocorrências por região, dia e hora."""
+from datetime import date, timedelta
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.linear_model import PoissonRegressor
+from sklearn.metrics import mean_poisson_deviance
+
+SEMANAS = 8
+HORIZONTE = 7  # todas as variáveis olham pelo menos 7 dias para trás
+
+
+def pascoa(ano):
+    a, b, c = ano % 19, ano // 100, ano % 100
+    d, e = b // 4, b % 4
+    g = (8 * b + 13) // 25
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 19 * l) // 433
+    mes = (h + l - 7 * m + 90) // 25
+    return date(ano, mes, (h + l - 7 * m + 33 * mes + 19) % 32)
+
+
+def feriados(ano):
+    """Feriados nacionais, mais carnaval e Corpus Christi."""
+    fixos = [(1, 1), (4, 21), (5, 1), (9, 7), (10, 12), (11, 2), (11, 15), (11, 20), (12, 25)]
+    domingo = pascoa(ano)
+    moveis = [domingo + timedelta(days=n) for n in (-48, -47, -2, 60)]
+    return {date(ano, m, d) for m, d in fixos} | set(moveis)
+
+
+def grade(dados, cidades, adiante=0):
+    """Uma linha por região, dia e hora, inclusive onde não houve nada."""
+    dias = pd.to_datetime(dados.dia)
+    regiao = dados.municipio.where(dados.municipio.isin(cidades), "DEMAIS")
+    contagem = dados.assign(dia=dias, regiao=regiao).groupby(["regiao", "hora", "dia"]).size()
+
+    regioes = [*cidades] + (["DEMAIS"] if (regiao == "DEMAIS").any() else [])
+    calendario = pd.date_range(dias.min(), dias.max() + pd.Timedelta(days=adiante))
+    indice = pd.MultiIndex.from_product([regioes, range(24), calendario], names=["regiao", "hora", "dia"])
+    t = contagem.reindex(indice, fill_value=0).rename("total").astype(float).reset_index()
+    t.loc[t.dia > dias.max(), "total"] = np.nan
+
+    serie = t.groupby(["regiao", "hora"]).total
+    semanas = pd.concat([serie.shift(7 * k) for k in range(1, SEMANAS + 1)], axis=1)
+    t["semana_anterior"] = semanas.iloc[:, 0]
+    t["media_semana"] = semanas.mean(axis=1)
+    diario = t.groupby(["regiao", "dia"]).total.sum(min_count=1)
+    recente = diario.groupby("regiao").transform(lambda s: s.shift(HORIZONTE).rolling(28, min_periods=7).mean()) / 24
+    t["media_28d"] = t.set_index(["regiao", "dia"]).index.map(recente)
+
+    especiais = set().union(*(feriados(a) for a in range(calendario[0].year, calendario[-1].year + 2)))
+    t["dia_semana"] = t.dia.dt.dayofweek
+    t["mes"] = t.dia.dt.month
+    t["feriado"] = t.dia.dt.date.isin(especiais).astype(int)
+    t["vespera"] = (t.dia + pd.Timedelta(days=1)).dt.date.isin(especiais).astype(int)
+    t["codigo"] = t.regiao.map({nome: i for i, nome in enumerate(regioes)})
+    return t
+
+
+NUMERICAS = ["media_semana", "semana_anterior", "media_28d", "feriado", "vespera"]
+CATEGORIAS = ["codigo", "hora", "dia_semana", "mes"]
+
+
+def media(treino, alvo):
+    return alvo.media_semana.to_numpy()
+
+
+def poisson(treino, alvo):
+    def matriz(t):
+        partes = [np.log(t[c].to_numpy() + 0.05) for c in ("media_semana", "media_28d")]
+        partes += [t.feriado.to_numpy(), t.vespera.to_numpy()]
+        for coluna, tamanho in (("codigo", int(treino.codigo.max()) + 1), ("hora", 24), ("dia_semana", 7)):
+            partes += list(np.eye(tamanho)[t[coluna].to_numpy()].T)
+        return np.column_stack(partes)
+
+    return PoissonRegressor(alpha=1e-4, max_iter=500).fit(matriz(treino), treino.total).predict(matriz(alvo))
+
+
+def boosting(treino, alvo):
+    colunas = CATEGORIAS + NUMERICAS
+    modelo = HistGradientBoostingRegressor(
+        loss="poisson", learning_rate=0.05, max_iter=300, min_samples_leaf=100,
+        categorical_features=[True] * len(CATEGORIAS) + [False] * len(NUMERICAS), random_state=0,
+    )
+    return modelo.fit(treino[colunas], treino.total).predict(alvo[colunas])
+
+
+MODELOS = [("Média das 8 semanas", media), ("Regressão de Poisson", poisson), ("Gradient boosting", boosting)]
+
+
+def prever(dados, cidades=30, dias_teste=60):
+    nomes = list(dados.municipio.value_counts().head(cidades).index)
+    t = grade(dados, nomes, adiante=HORIZONTE)
+    # As primeiras semanas não têm passado suficiente.
+    conhecido = t[t.total.notna() & (t.dia >= t.dia.min() + pd.Timedelta(days=7 * SEMANAS))]
+    corte = conhecido.dia.max() - pd.Timedelta(days=dias_teste)
+    treino, teste = conhecido[conhecido.dia <= corte], conhecido[conhecido.dia > corte]
+
+    resultados = []
+    for nome, modelo in MODELOS:
+        previsto = np.clip(modelo(treino, teste), 1e-6, None)
+        por_dia = teste.assign(previsto=previsto).groupby("dia")[["total", "previsto"]].sum()
+        resultados.append({
+            "nome": nome,
+            "erroHora": round(float(np.abs(teste.total - previsto).mean()), 3),
+            "desvio": round(float(mean_poisson_deviance(teste.total, previsto)), 4),
+            "erroDiaEstado": round(float((por_dia.total - por_dia.previsto).abs().mean()), 1),
+        })
+    escolhido = min(resultados, key=lambda r: r["desvio"])["nome"]
+
+    futuro = t[t.total.isna()].copy()
+    futuro["previsto"] = np.clip(dict(MODELOS)[escolhido](conhecido, futuro), 0, None)
+
+    def dias_de(linhas):
+        tabela = linhas.pivot_table(index="dia", columns="hora", values="previsto", aggfunc="sum")
+        return [{"dia": d.strftime("%Y-%m-%d"), "total": round(float(v.sum()), 1), "horas": [round(float(x), 2) for x in v]}
+                for d, v in tabela.iterrows()]
+
+    return {
+        "teste": [teste.dia.min().strftime("%Y-%m-%d"), teste.dia.max().strftime("%Y-%m-%d")],
+        "modelos": resultados,
+        "escolhido": escolhido,
+        "regioes": {"PARANA": dias_de(futuro), **{r: dias_de(g) for r, g in futuro.groupby("regiao")}},
+    }

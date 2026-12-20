@@ -1,0 +1,14 @@
+version: 2
+models:
+  - name: stg_ocorrencias
+    columns:
+      - name: registro
+        tests: [unique, not_null]
+      - name: dia
+        tests: [not_null]
+      - name: municipio
+        tests: [not_null]
+  - name: dim_municipio
+    columns:
+      - name: municipio
+        tests: [unique, not_null]

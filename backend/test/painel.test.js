@@ -132,3 +132,13 @@ test("Cenário: Analisar um município (servidor)", async (t) => {
     assert.deepStrictEqual([resposta.status, JSON.parse(resposta.corpo)], [200, { total: 1 }]);
     assert.deepStrictEqual(pedidos, ["Maringá"]);
 });
+
+test("Cenário: Modelos ainda não calculados", async (t) => {
+    const cabecalho = { headers: { "x-painel": "1" } };
+    const { porta } = await subir(t, { modelos: async (nome) => (nome === "previsao" ? { escolhido: "x" } : null) });
+    assert.strictEqual((await pedir(porta, "/api/modelos?nome=previsao")).status, 403);
+    assert.strictEqual((await pedir(porta, "/api/modelos?nome=outro", cabecalho)).status, 404);
+    assert.strictEqual((await pedir(porta, "/api/modelos?nome=cobertura", cabecalho)).status, 404);
+    const resposta = await pedir(porta, "/api/modelos?nome=previsao", cabecalho);
+    assert.deepStrictEqual([resposta.status, JSON.parse(resposta.corpo)], [200, { escolhido: "x" }]);
+});

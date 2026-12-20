@@ -1,0 +1,11 @@
+name: ocorrencias
+version: "1.0.0"
+profile: ocorrencias
+flags:
+  send_anonymous_usage_stats: false
+models:
+  ocorrencias:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

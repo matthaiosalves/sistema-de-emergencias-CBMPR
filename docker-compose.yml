@@ -39,6 +39,38 @@ services:
       interval: 5s
       retries: 10
 
+  # Tabelas (dbt), previsão e cobertura de ambulâncias, atualizadas a cada 6 horas.
+  modelos:
+    build: ./modelos
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://chamados:${POSTGRES_PASSWORD:-chamados}@banco:5432/chamados
+      MUNICIPIOS_JSON: /dados/municipios-pr.json
+      METABASE_SENHA: ${METABASE_SENHA:-}
+    depends_on:
+      banco:
+        condition: service_healthy
+    volumes:
+      - ./backend/src/municipios-pr.json:/dados/municipios-pr.json:ro
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+  # Opcional e pesado: docker compose --profile bi up -d metabase
+  metabase:
+    image: metabase/metabase:v0.66.2
+    profiles: [bi]
+    environment:
+      MB_DB_FILE: /metabase-data/metabase.db
+      MB_ANON_TRACKING_ENABLED: "false"
+      MB_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - metabase:/metabase-data
+
 volumes:
   estado:
   banco:
+  metabase:

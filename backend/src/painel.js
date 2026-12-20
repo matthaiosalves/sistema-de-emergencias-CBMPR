@@ -12,6 +12,7 @@ const ARQUIVOS = {
     "/mapa.js": ["mapa.js", "text/javascript"],
     "/analise.js": ["analise.js", "text/javascript"],
     "/batalhoes.js": ["batalhoes.js", "text/javascript"],
+    "/modelos.js": ["modelos.js", "text/javascript"],
     "/batalhoes.json": ["batalhoes.json", "application/json"],
     "/style.css": ["style.css", "text/css"],
     "/emblema.svg": ["emblema.svg", "image/svg+xml"],
@@ -48,7 +49,7 @@ const publicar = ({ registro, obm, dataHora, municipio, endereco, natureza, viti
     vitimas: resumirVitimas(vitimas),
 });
 
-function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local"), localizar = criarLocalizador(), analise }) {
+function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local"), localizar = criarLocalizador(), analise, modelos }) {
     const clientes = new Set();
     const parada = () => ({ status: "aguardando" });
     const etapasParadas = () => ({ extrair: parada(), transformar: parada(), carregar: parada() });
@@ -149,6 +150,19 @@ function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}
                 (erro) => {
                     console.error(`Análise: ${erro.message || erro.code}`);
                     responder(502, "text/plain", "Falha ao analisar.");
+                },
+            );
+            return;
+        }
+        if (req.method === "GET" && caminho === "/api/modelos") {
+            if (req.headers["x-painel"] !== "1") return responder(403, "text/plain", "Acesso negado.");
+            const nome = new URL(req.url, "http://localhost").searchParams.get("nome");
+            if (!modelos || !["previsao", "cobertura"].includes(nome)) return responder(404, "text/plain", "Não encontrado.");
+            modelos(nome).then(
+                (dados) => (dados ? responder(200, "application/json", JSON.stringify(dados)) : responder(404, "text/plain", "Ainda não calculado.")),
+                (erro) => {
+                    console.error(`Modelos: ${erro.message || erro.code}`);
+                    responder(502, "text/plain", "Falha ao ler os modelos.");
                 },
             );
             return;

@@ -1,0 +1,20 @@
+# language: pt
+Funcionalidade: Previsão e posicionamento de ambulâncias
+  Como estudante de ciência de dados
+  Quero ver os modelos rodando sobre o histórico dentro do painel
+  Para comparar métodos e estudar onde posicionar recursos
+
+  Cenário: Ver a previsão por cidade e hora
+    Quando abro a visão Previsão
+    Então vejo os próximos dias, a curva por hora do dia escolhido e o erro de cada modelo
+    E um texto explica em palavras o que os números querem dizer
+    E o filtro de município troca a região prevista
+
+  Cenário: Escolher as bases de ambulância
+    Quando escolho o raio e a quantidade de bases
+    Então vejo no mapa e na lista onde colocá-las e quanto da demanda fica coberto
+    E o painel avisa que a distância é em linha reta
+
+  Cenário: Modelos ainda não calculados
+    Quando o serviço de modelos não rodou
+    Então o painel explica como ligá-lo

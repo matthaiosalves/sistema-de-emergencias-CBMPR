@@ -1,0 +1,156 @@
+"use strict";
+// Visões "Previsão" e "Ambulâncias": resultados calculados pelo serviço de modelos.
+const Modelos = (() => {
+  const el = (id) => document.getElementById(id);
+  const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const chave = (nome) => nome.normalize("NFD").replace(/\p{Diacritic}/gu, "").toUpperCase().replaceAll("`", "'").trim();
+  const numero = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  const curto = (iso) => `${SEMANA[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${iso.slice(8)}/${iso.slice(5, 7)}`;
+  const variavel = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+  const guardados = {};
+  let cidade = "";
+  let escolhido = 0;
+  let grafico = null;
+  let mapa = null;
+  let camada = null;
+
+  function criar(tag, texto) {
+    const elemento = document.createElement(tag);
+    if (texto !== undefined) elemento.textContent = texto;
+    return elemento;
+  }
+
+  async function buscar(nome, resumo, conteudo) {
+    const resposta = await fetch(`/api/modelos?nome=${nome}`, { headers: { "x-painel": "1" } }).catch(() => null);
+    if (resposta?.ok) guardados[nome] = await resposta.json();
+    el(conteudo).hidden = !guardados[nome];
+    if (!guardados[nome]) {
+      el(resumo).textContent = "Ainda não calculado. Ligue o serviço com docker compose up -d e aguarde alguns minutos.";
+    }
+    return guardados[nome];
+  }
+
+  const EXTENSO = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+  const porExtenso = (iso) => `${EXTENSO[new Date(`${iso}T12:00:00Z`).getUTCDay()]}, ${iso.slice(8)}/${iso.slice(5, 7)}`;
+
+  // O que os números querem dizer, em frases.
+  function explicar(dias, dia, lugar, erroEstado) {
+    const inteiro = (n) => Math.round(n).toLocaleString("pt-BR");
+    const media = dias.reduce((soma, d) => soma + d.total, 0) / dias.length;
+    const diferenca = Math.round((dia.total / media - 1) * 100);
+    const comparacao = Math.abs(diferenca) < 5 ? "um dia dentro do normal para a semana"
+      : `${Math.abs(diferenca)}% ${diferenca > 0 ? "acima" : "abaixo"} da média da semana`;
+    const pico = dia.horas.indexOf(Math.max(...dia.horas));
+    const calmo = dia.horas.indexOf(Math.min(...dia.horas));
+    const cheio = dias.reduce((maior, d) => (d.total > maior.total ? d : maior));
+    const total = dia.total < 10 ? numero(Math.round(dia.total * 10) / 10) : inteiro(dia.total);
+    const noPico = dia.horas[pico] >= 1 ? `, com cerca de ${inteiro(dia.horas[pico])}` : "";
+    return [
+      `Para ${porExtenso(dia.dia)}, esperamos cerca de ${total} ocorrências ${lugar}: ${comparacao}.`,
+      `O horário de maior movimento deve ser às ${pico}h${noPico}. O mais calmo, às ${calmo}h.`,
+      `Dos próximos 7 dias, o mais movimentado deve ser ${porExtenso(cheio.dia)}.`,
+      erroEstado !== undefined
+        ? `É uma média esperada, não é uma certeza. Nos testes, o total do dia no estado errou em média ${inteiro(erroEstado)} ocorrências, para mais ou para menos.`
+        : "É uma média esperada, não é uma certeza. Em uma cidade os números são pequenos e variam mais: leia como tendência.",
+    ];
+  }
+
+  function desenharPrevisao() {
+    const d = guardados.previsao;
+    if (!d || !el("painel-previsao").offsetWidth) return;
+    const propria = cidade && Object.keys(d.regioes).find((r) => chave(r) === chave(cidade));
+    const regiao = cidade ? propria || "DEMAIS" : "PARANA";
+    const dias = d.regioes[regiao] || d.regioes.PARANA;
+    const nome = !cidade ? "Paraná" : propria ? cidade : `${cidade} não tem previsão própria: mostrando a soma dos demais municípios`;
+    el("p-resumo").textContent = `${nome}. Modelo em uso: ${d.escolhido}. Calculado em ${d.geradoEm.slice(0, 16).replace("T", " às ").replace(/(\d{4})-(\d{2})-(\d{2})/, "$3/$2/$1")}.`;
+
+    el("p-dias").replaceChildren(...dias.map((dia, i) => {
+      const botao = criar("button");
+      botao.setAttribute("aria-pressed", String(i === escolhido));
+      botao.append(criar("span", curto(dia.dia)), criar("b", numero(Math.round(dia.total * 10) / 10)));
+      botao.onclick = () => { escolhido = i; desenharPrevisao(); };
+      return botao;
+    }));
+
+    const dia = dias[escolhido];
+    el("p-titulo-horas").textContent = `Ocorrências esperadas por hora, ${curto(dia.dia)}`;
+    const lugar = !cidade ? "no Paraná" : propria ? `em ${cidade}` : "nos demais municípios somados";
+    const erroEstado = cidade ? undefined : d.modelos.find((m) => m.nome === d.escolhido)?.erroDiaEstado;
+    el("p-explica").replaceChildren(...explicar(dias, dia, lugar, erroEstado).map((frase) => criar("li", frase)));
+    if (!grafico) {
+      grafico = echarts.init(el("p-horas"));
+      new ResizeObserver(() => grafico.resize()).observe(el("p-horas"));
+    }
+    const eixo = { axisTick: { show: false }, axisLine: { lineStyle: { color: variavel("--linha") } }, axisLabel: { color: variavel("--fraco"), fontSize: 11 } };
+    grafico.setOption({
+      animationDuration: 300,
+      tooltip: { renderMode: "richText", trigger: "axis", backgroundColor: variavel("--cartao"), textStyle: { color: variavel("--texto") } },
+      grid: { left: 4, right: 8, top: 10, bottom: 2, containLabel: true },
+      xAxis: { ...eixo, type: "category", data: dia.horas.map((_, h) => `${h}h`) },
+      yAxis: { ...eixo, type: "value", splitLine: { lineStyle: { color: variavel("--linha") } } },
+      series: [{ type: "bar", name: "esperado", data: dia.horas, barMaxWidth: 22, itemStyle: { color: variavel("--serie"), borderRadius: [4, 4, 0, 0] } }],
+    }, true);
+
+    el("p-modelos").replaceChildren(...d.modelos.map((m) => {
+      const linha = criar("tr");
+      linha.append(...[m.nome === d.escolhido ? `✔ ${m.nome}` : m.nome, numero(m.erroHora), numero(m.desvio), numero(m.erroDiaEstado)].map((t) => criar("td", t)));
+      return linha;
+    }));
+    const melhorDia = [...d.modelos].sort((a, b) => a.erroDiaEstado - b.erroDiaEstado)[0].nome;
+    el("p-nota").textContent = `Testado de ${d.teste[0].split("-").reverse().join("/")} a ${d.teste[1].split("-").reverse().join("/")}, dias que o modelo não viu. Quanto menor, melhor. O escolhido é o de menor desvio; no total diário do estado, quem erra menos é: ${melhorDia}.`;
+  }
+
+  async function previsao(municipio) {
+    cidade = municipio;
+    if (await buscar("previsao", "p-resumo", "p-conteudo")) desenharPrevisao();
+  }
+
+  function desenharCobertura() {
+    const d = guardados.cobertura;
+    if (!d || !el("painel-cobertura").offsetWidth) return;
+    const raio = el("c-raio").value;
+    const bases = el("c-bases").value;
+    const cenario = d.cenarios[raio][bases];
+    el("c-quantas").textContent = bases;
+    el("c-resumo").textContent = `Com ${bases} base${bases > 1 ? "s" : ""} e raio de ${raio} km, ${numero(cenario.pct)}% dos ${numero(d.total)} atendimentos ficam cobertos (distância em linha reta).`;
+    // Da base com mais demanda no próprio município para a com menos.
+    const ordenadas = [...cenario.bases].sort((a, b) => d.locais[b][2] - d.locais[a][2]);
+    el("c-lista").replaceChildren(...ordenadas.map((nome) => criar("li", nome)));
+
+    if (!mapa) {
+      mapa = L.map(el("c-mapa"), { scrollWheelZoom: false }).fitBounds([[-26.7, -54.6], [-22.5, -48.0]]);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
+      camada = L.layerGroup().addTo(mapa);
+      new ResizeObserver(() => mapa.invalidateSize()).observe(el("c-mapa"));
+    }
+    mapa.invalidateSize();
+    camada.clearLayers();
+    for (const [nome, [lat, lon, total]] of Object.entries(d.locais)) {
+      const rotulo = criar("span", `${nome}: ${numero(total)} atendimentos`);
+      L.circleMarker([lat, lon], { radius: Math.min(9, 2 + Math.sqrt(total) / 12), color: "#2a78d6", weight: 1, fillOpacity: 0.5 }).bindTooltip(rotulo).addTo(camada);
+    }
+    for (const nome of cenario.bases) {
+      const [lat, lon] = d.locais[nome];
+      L.circle([lat, lon], { radius: raio * 1000, color: "#c8202a", weight: 2, fillOpacity: 0.15 }).bindTooltip(criar("span", `Base: ${nome}`)).addTo(camada);
+    }
+  }
+
+  async function cobertura() {
+    const d = await buscar("cobertura", "c-resumo", "c-conteudo");
+    if (!d) return;
+    const raio = el("c-raio");
+    if (!raio.options.length) {
+      raio.replaceChildren(...d.raios.map((r) => new Option(`${r} km`, r)));
+      raio.value = d.raios.includes(30) ? 30 : d.raios[0];
+      el("c-bases").max = d.maximo;
+      el("c-bases").value = Math.min(10, d.maximo);
+      raio.onchange = desenharCobertura;
+      el("c-bases").oninput = desenharCobertura;
+    }
+    desenharCobertura();
+  }
+
+  const redesenhar = () => { desenharPrevisao(); desenharCobertura(); };
+
+  return { previsao, cobertura, redesenhar };
+})();

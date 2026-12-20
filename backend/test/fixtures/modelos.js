@@ -1,0 +1,23 @@
+// Resultados fictícios do serviço de modelos.
+const dias = (total) => Array.from({ length: 7 }, (_, i) => ({
+    dia: `2026-03-0${i + 2}`, total: total + i, horas: Array.from({ length: 24 }, (_, h) => (h === 18 ? total / 4 : 1)),
+}));
+
+module.exports = {
+    previsao: {
+        geradoEm: "2026-03-02T08:00", teste: ["2026-01-01", "2026-03-01"], escolhido: "Gradient boosting",
+        modelos: [
+            { nome: "Média das 8 semanas", erroHora: 0.42, desvio: 1.38, erroDiaEstado: 31 },
+            { nome: "Gradient boosting", erroHora: 0.41, desvio: 0.71, erroDiaEstado: 35 },
+        ],
+        regioes: { PARANA: dias(300), CASCAVEL: dias(20), DEMAIS: dias(90) },
+    },
+    cobertura: {
+        geradoEm: "2026-03-02T08:00", periodo: ["2025-03-02", "2026-03-01"], raios: [20, 30], maximo: 3, total: 1000, semCoordenada: 0,
+        locais: { CURITIBA: [-25.43, -49.27, 600], CASCAVEL: [-24.95, -53.46, 300], TOLEDO: [-24.72, -53.74, 100] },
+        cenarios: {
+            20: { 1: { bases: ["CURITIBA"], pct: 60 }, 2: { bases: ["CURITIBA", "CASCAVEL"], pct: 90 }, 3: { bases: ["CURITIBA", "CASCAVEL", "TOLEDO"], pct: 100 } },
+            30: { 1: { bases: ["CURITIBA"], pct: 60 }, 2: { bases: ["CURITIBA", "CASCAVEL"], pct: 100 }, 3: { bases: ["CURITIBA", "CASCAVEL"], pct: 100 } },
+        },
+    },
+};

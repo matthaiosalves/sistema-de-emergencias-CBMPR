@@ -37,6 +37,7 @@ const painel = criarPainel({
     intervaloMs: config.intervaloMs,
     simulacao,
     analise: banco && criarAnalise({ carregar: () => banco.linhasParaAnalise() }),
+    modelos: banco && ((nome) => banco.resultado(nome)),
     atualizarAgora: () => {
         if (rodando) return;
         clearTimeout(temporizador);

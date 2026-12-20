@@ -309,7 +309,10 @@ function alertar(novas) {
 
 function botaoAlertas() {
   $("alertas").setAttribute("aria-pressed", String(alertasAtivos));
-  $("alertas").textContent = alertasAtivos ? "🔔 Alertas ativos" : "🔕 Ativar alertas";
+  const nome = alertasAtivos ? "Alertas ativos" : "Ativar alertas";
+  $("alertas").textContent = alertasAtivos ? "🔔" : "🔕";
+  $("alertas").title = nome;
+  $("alertas").setAttribute("aria-label", nome);
 }
 
 // ---------- tema ----------
@@ -324,6 +327,7 @@ function aplicarTema() {
   $("tema").setAttribute("aria-label", `Usar tema ${outro}`);
   if (ocorrencias.length) desenhar();
   Analise.desenhar();
+  Modelos.redesenhar();
 }
 $("tema").onclick = () => {
   localStorage.setItem("tema", document.documentElement.dataset.tema === "escuro" ? "claro" : "escuro");
@@ -473,6 +477,8 @@ function escolherAba(aba) {
     botao.setAttribute("aria-selected", String(botao.dataset.aba === ativa));
   }
   if (aba === "analise") Analise.carregar($("municipio").value);
+  if (aba === "previsao") Modelos.previsao($("municipio").value);
+  if (aba === "cobertura") Modelos.cobertura();
   if (aba === "batalhoes") Batalhoes.desenhar(ocorrencias, $("busca").value);
 }
 for (const botao of document.querySelectorAll(".abas button")) botao.onclick = () => escolherAba(botao.dataset.aba);
@@ -499,6 +505,7 @@ $("busca").addEventListener("input", () => {
 // A análise do histórico acompanha o filtro de município.
 $("municipio").addEventListener("input", () => {
   if (document.querySelector(".area").dataset.aba === "analise") Analise.carregar($("municipio").value);
+  if (document.querySelector(".area").dataset.aba === "previsao") Modelos.previsao($("municipio").value);
 });
 preencherOpcoes($("tipo"), TIPOS.map(([nome]) => nome));
 document.addEventListener("visibilitychange", () => {
