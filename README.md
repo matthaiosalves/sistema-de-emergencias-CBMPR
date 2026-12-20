@@ -157,7 +157,7 @@ A previsão é simples de propósito: a média do mesmo dia da semana nas 8 sema
 
 Ocorrências esperadas nos próximos 7 dias, hora a hora, para o estado e para as 30 cidades com mais movimento (as outras são somadas). Três modelos são comparados em 60 dias que não viram: média das 8 semanas anteriores, regressão de Poisson e gradient boosting, usando dia da semana, hora, mês e feriados.
 
-O quadro **O que isso significa** traduz os números em frases: quantas ocorrências esperar, o horário de maior movimento, o dia mais cheio da semana e quanto a previsão costuma errar.
+O quadro **O que isso significa** traduz os números em frases: quantas ocorrências esperar, o horário de maior movimento, o dia mais cheio da semana e quanto a previsão costuma errar. As visões *Análise* e *Ambulâncias* têm o mesmo quadro.
 
 <p align="center">
   <img src="docs/imagens/previsao.png" alt="Previsão por dia e hora e comparação dos modelos" width="820">

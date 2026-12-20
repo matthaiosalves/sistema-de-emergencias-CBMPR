@@ -14,6 +14,7 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Quando escolho o raio e a quantidade de bases
     Então vejo no mapa e na lista onde colocá-las e quanto da demanda fica coberto
     E o painel avisa que a distância é em linha reta
+    E um texto explica quanto se ganha com uma base a mais
 
   Cenário: Modelos ainda não calculados
     Quando o serviço de modelos não rodou

@@ -96,6 +96,7 @@
       <section id="painel-analise">
         <p id="a-resumo" class="cartao"></p>
         <div id="a-conteudo" hidden>
+          <article class="cartao a-largo"><h2>O que isso significa</h2><ul id="a-explica" class="explica"></ul></article>
           <article class="cartao a-largo"><h2>O que os dados mostram</h2><ul id="a-achados" class="a-numeros"></ul></article>
           <article class="cartao a-largo"><h2>Previsão para os próximos 7 dias</h2><ul id="a-previsao" class="a-numeros"></ul><p id="a-erro" class="a-nota"></p></article>
           <article class="cartao a-largo"><h2>Ocorrências por dia</h2><div id="a-dia" class="a-grafico"></div></article>
@@ -122,7 +123,7 @@
         <p id="p-resumo" class="cartao a-titulo"></p>
         <div id="p-conteudo" class="m-grade" hidden>
           <article class="cartao a-largo"><h2>Próximos 7 dias (clique para ver as horas)</h2><div id="p-dias" class="a-numeros"></div></article>
-          <article class="cartao a-largo"><h2>O que isso significa</h2><ul id="p-explica"></ul></article>
+          <article class="cartao a-largo"><h2>O que isso significa</h2><ul id="p-explica" class="explica"></ul></article>
           <article class="cartao a-largo"><h2 id="p-titulo-horas">Por hora</h2><div id="p-horas" class="a-grafico"></div></article>
           <article class="cartao a-largo"><h2>Comparação dos modelos</h2><table><thead><tr><th>Modelo</th><th>Erro por cidade e hora</th><th>Desvio de Poisson</th><th>Erro no total do dia (estado)</th></tr></thead><tbody id="p-modelos"></tbody></table><p id="p-nota" class="a-nota"></p><p class="a-nota"><b>Erro por cidade e hora:</b> quanto a previsão erra, em média, em cada hora de cada região. <b>Desvio de Poisson:</b> nota própria para contagens de eventos. <b>Erro no total do dia:</b> diferença média entre o previsto e o que aconteceu no estado inteiro.</p></article>
         </div>
@@ -135,6 +136,7 @@
             <label>Raio de atendimento <select id="c-raio"></select></label>
             <label>Bases <input id="c-bases" type="range" min="1" value="10"> <output id="c-quantas"></output></label>
           </article>
+          <article class="cartao a-largo"><h2>O que isso significa</h2><ul id="c-explica" class="explica"></ul></article>
           <article class="cartao a-largo"><div id="c-mapa"></div><p class="a-nota">Estudo, não recomendação: a distância é em linha reta entre os centros dos municípios, sem estradas, trânsito ou quantidade de viaturas. A demanda são os atendimentos médicos e acidentes do histórico.</p></article>
           <article class="cartao a-largo"><h2>Onde ficariam as bases</h2><ol id="c-lista"></ol></article>
         </div>

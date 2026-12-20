@@ -22,6 +22,7 @@ Funcionalidade: Análise do histórico dentro do painel
   Cenário: Ver a análise no painel
     Quando abro a visão Análise
     Então vejo os achados, os gráficos e a previsão
+    E um texto explica em palavras o que os números querem dizer
 
   Cenário: Painel sem banco de dados
     Quando abro a visão Análise sem banco configurado

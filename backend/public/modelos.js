@@ -105,6 +105,22 @@ const Modelos = (() => {
     if (await buscar("previsao", "p-resumo", "p-conteudo")) desenharPrevisao();
   }
 
+  function explicarCobertura(d, raio, bases, cenario, principal) {
+    const emDez = Math.round(cenario.pct / 10);
+    const frases = [
+      `Com ${bases} base${bases > 1 ? "s" : ""}, cerca de ${emDez} de cada 10 atendimentos acontecem a até ${raio} km de uma delas.`,
+      `A base que atende a cidade com mais chamados é ${principal}.`,
+    ];
+    const proximo = d.cenarios[raio][Number(bases) + 1];
+    if (proximo) {
+      const ganho = Math.round((proximo.pct - cenario.pct) * 10) / 10;
+      frases.push(ganho > 0 ? `Uma base a mais cobriria ${numero(ganho)} pontos percentuais a mais.` : "Uma base a mais não mudaria a cobertura.");
+    }
+    if (cenario.pct < 100) frases.push(`Ficam fora desse raio ${numero(Math.round((100 - cenario.pct) * 10) / 10)}% dos atendimentos.`);
+    frases.push("A conta usa distância em linha reta: pelas estradas, o alcance real é menor.");
+    return frases;
+  }
+
   function desenharCobertura() {
     const d = guardados.cobertura;
     if (!d || !el("painel-cobertura").offsetWidth) return;
@@ -116,6 +132,7 @@ const Modelos = (() => {
     // Da base com mais demanda no próprio município para a com menos.
     const ordenadas = [...cenario.bases].sort((a, b) => d.locais[b][2] - d.locais[a][2]);
     el("c-lista").replaceChildren(...ordenadas.map((nome) => criar("li", nome)));
+    el("c-explica").replaceChildren(...explicarCobertura(d, raio, bases, cenario, ordenadas[0]).map((frase) => criar("li", frase)));
 
     if (!mapa) {
       mapa = L.map(el("c-mapa"), { scrollWheelZoom: false }).fitBounds([[-26.7, -54.6], [-22.5, -48.0]]);

@@ -64,6 +64,40 @@ const Analise = (() => {
     ];
   }
 
+  const DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"];
+
+  // O histórico em frases, para não precisar interpretar os gráficos.
+  function explicar(a, lugar) {
+    if (!a.total) return ["Não há ocorrências no período para resumir."];
+    const soma = (lista) => lista.reduce((s, n) => s + (n ?? 0), 0);
+    const inteiro = (n) => numero(Math.round(n));
+    const pico = a.achados.picoGeral;
+    const frases = [`Em um dia comum há cerca de ${a.mediaDia < 10 ? numero(a.mediaDia) : inteiro(a.mediaDia)} ocorrências ${lugar}${pico === null ? "" : `, e a hora mais movimentada é a das ${pico}h`}.`];
+
+    const [maisComum] = GRUPOS.map(([id, nome]) => [nome, soma(a.meses.grupos[id])]).sort((x, y) => y[1] - x[1]);
+    if (maisComum[1] > 0) frases.push(`Entre os principais tipos, o mais frequente é: ${maisComum[0].toLowerCase()}.`);
+
+    const porDia = a.calor.map(soma);
+    const cheio = porDia.indexOf(Math.max(...porDia));
+    const vazio = porDia.indexOf(Math.min(...porDia));
+    if (porDia[cheio] > porDia[vazio]) frases.push(`O dia da semana com mais movimento é ${DIAS[cheio]}; o mais tranquilo, ${DIAS[vazio]}.`);
+
+    const [extremo] = a.extremos;
+    if (extremo) frases.push(`O dia mais cheio do período foi ${data(extremo.data)}, com ${numero(extremo.total)} ocorrências.`);
+
+    const { graveFimDeSemana: fim, graveDiaUtil: util } = a.achados;
+    if (fim !== null && util !== null) {
+      const comparacao = Math.abs(fim - util) < 0.5 ? "quase o mesmo que" : fim > util ? "mais que" : "menos que";
+      frases.push(`No fim de semana, ${numero(fim)}% dos casos com vítima são graves ou com óbito, ${comparacao} nos dias úteis (${numero(util)}%).`);
+    }
+
+    if (a.previsao) {
+      const media = soma(a.previsao.dias.map((d) => d.esperado)) / a.previsao.dias.length;
+      frases.push(`Para os próximos 7 dias, a expectativa é de cerca de ${media < 10 ? numero(Math.round(media * 10) / 10) : inteiro(media)} por dia.`);
+    }
+    return frases;
+  }
+
   function desenhar() {
     const a = dados;
     if (!a || !el("painel-analise").offsetWidth) return;
@@ -71,6 +105,8 @@ const Analise = (() => {
     el("a-resumo").textContent = a.periodo.de
       ? `${municipio || "Paraná"}: ${numero(a.total)} ocorrências de ${data(a.periodo.de)} a ${data(a.periodo.ate)} (${a.periodo.dias} dias completos).`
       : "O banco ainda não tem dias completos.";
+
+    el("a-explica").replaceChildren(...explicar(a, municipio ? `em ${municipio}` : "no Paraná").map((frase) => criar("li", frase)));
 
     el("a-achados").replaceChildren(...achados(a).map(([rotulo, valor, detalhe]) => {
       const item = criar("li");

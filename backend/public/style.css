@@ -367,4 +367,4 @@ main:has(.area[data-aba="cobertura"]) .filtros { display: none; }
 /* Botões do cabeçalho só com ícone. */
 .acoes button.icone { flex: none; min-width: 42px; font-size: 16px; }
 #p-dias button[aria-pressed="true"] span { color: #fff; }
-#p-explica { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.7; }
+.explica { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.7; }

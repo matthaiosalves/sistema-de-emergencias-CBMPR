@@ -370,6 +370,11 @@ test("Cenário: Ver a análise no painel", async ({ page }) => {
     await expect(analise.locator("#a-extremos tr").first()).toContainText("14/02/2026");
     await expect(analise.locator("#a-vias tr").first()).toContainText("AV BRASIL");
     await expect(analise.locator("#a-veiculos-nota")).toContainText("100%");
+    const explica = analise.locator("#a-explica");
+    await expect(explica).toContainText("Em um dia comum");
+    await expect(explica).toContainText("O dia da semana com mais movimento");
+    await expect(explica).toContainText("O dia mais cheio do período foi 14/02/2026");
+    await expect(explica).toContainText("próximos 7 dias");
 
     await page.getByLabel("Município").selectOption("MARINGA");
     await expect(analise.locator("#a-resumo")).toContainText("60 ocorrências");
@@ -488,6 +493,8 @@ test("Cenário: Escolher as bases de ambulância", async ({ page }) => {
     await page.locator("#c-bases").fill("1");
     await expect(bases.locator("#c-resumo")).toContainText("60%");
     await expect(bases.locator("#c-lista li")).toHaveCount(1);
+    await expect(bases.locator("#c-explica")).toContainText("6 de cada 10 atendimentos");
+    await expect(bases.locator("#c-explica")).toContainText("Uma base a mais cobriria 40 pontos");
     await page.locator("#c-raio").selectOption("30");
     await page.locator("#c-bases").fill("2");
     await expect(bases.locator("#c-resumo")).toContainText("100%");
