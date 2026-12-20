@@ -28,7 +28,7 @@
 
 | 📡 Tempo real | 📊 Análise | 🗺️ Mapa | 📄 Relatórios |
 |:---:|:---:|:---:|:---:|
-| coleta a cada 90 s, com alerta sonoro, notificação e Discord | um ano de histórico, padrões, modelos de previsão e posição de ambulâncias | círculos por cidade e rota até o endereço | PDF e planilha com um clique |
+| coleta a cada 90 s, com alerta sonoro, notificação e Discord | um ano de histórico, padrões, previsão com machine learning e posição de ambulâncias | círculos por cidade e rota até o endereço | PDF e planilha com um clique |
 
 <table>
   <tr>
@@ -48,6 +48,7 @@
 - [O que ele faz](#o-que-ele-faz)
 - [Como ligar](#como-ligar)
 - [Usando o painel](#usando-o-painel)
+- [Machine learning: a previsão](#machine-learning-a-previsão)
 - [Como funciona por dentro](#como-funciona-por-dentro)
 - [Avisos no Discord](#avisos-no-discord)
 - [Banco de dados e histórico](#banco-de-dados-e-histórico)
@@ -76,7 +77,8 @@ flowchart LR
 | **Aviso no celular** | mensagens no Discord, só com o que é novo |
 | **Histórico** | um banco local para estudar os dados |
 | **Análise** | padrões do ano, direto no painel |
-| **Modelos** | previsão por cidade e hora e estudo de bases de ambulância |
+| **Previsão** | quantas ocorrências esperar, por cidade e hora, com a lista do que acertou e errou |
+| **Ambulâncias** | estudo de onde colocar as bases |
 | **Contatos** | endereço e telefone de cada batalhão |
 
 ## Como ligar
@@ -141,7 +143,14 @@ Use a busca e os filtros de **município** e **tipo** para ver só o que interes
 
 ### Análise do histórico
 
-A visão **Análise** resume o banco inteiro: médias e horários de pico, ocorrências por dia, hora e mês, municípios com mais vítimas graves, tipos de veículo e vias com mais acidentes, dias fora do comum e uma **previsão para os próximos 7 dias**. O filtro de município vale para ela também.
+A visão **Análise** resume o banco inteiro, começando por um quadro **O que isso significa**, em frases. O filtro de município vale para ela também.
+
+| Aba | O que tem |
+|---|---|
+| **Resumo** | o texto explicativo, os números principais e a previsão simples dos próximos 7 dias |
+| **Gráficos** | ocorrências por dia, hora e mês e os dias fora do comum |
+| **Trânsito** | tipos de veículo envolvidos e vias com mais acidentes |
+| **Cidades** | ocorrências por 100 mil habitantes (população do IBGE) e onde há mais vítimas graves |
 
 <p align="center">
   <img src="docs/imagens/analise-graficos.png" alt="Mapa de calor por dia e hora e gráficos mensais" width="820">
@@ -150,28 +159,6 @@ A visão **Análise** resume o banco inteiro: médias e horários de pico, ocorr
 <p align="center">
   <img src="docs/imagens/analise-vias.png" alt="Veículos envolvidos e vias com mais acidentes" width="820">
 </p>
-
-A previsão é simples de propósito: a média do mesmo dia da semana nas 8 semanas anteriores. O erro medido nos últimos 90 dias aparece junto. Precisa do banco ligado.
-
-### Previsão por cidade e hora
-
-Ocorrências esperadas nos próximos 7 dias, hora a hora, para o estado e para as 30 cidades com mais movimento (as outras são somadas). Três modelos são comparados em 60 dias que não viram: média das 8 semanas anteriores, regressão de Poisson e gradient boosting, usando dia da semana, hora, mês e feriados.
-
-O quadro **O que isso significa** traduz os números em frases (a aba é dividida em *Próximos dias*, *Acertos e erros* e *Modelos*): quantas ocorrências esperar, o horário de maior movimento, o dia mais cheio da semana e quanto a previsão costuma errar. As visões *Análise* e *Ambulâncias* têm o mesmo quadro, e a *Análise* é dividida em *Resumo*, *Gráficos*, *Trânsito* e *Cidades*.
-
-**Conferência:** cada previsão é registrada antes de o dia acontecer e depois comparada com o real (acerto = até 10% de diferença). A lista aparece na própria aba, e um quarto modelo usa o erro recente para se corrigir; ele só é escolhido se errar menos que os outros.
-
-**Clima:** um modelo diário (corrigido pelo erro das últimas 4 semanas) usa chuva, temperatura e vento do [Open-Meteo](https://open-meteo.com/) (só coordenadas de cinco cidades e datas são enviadas; `CLIMA=0` desliga). Ele assume o total do estado quando erra menos, e ajuda mais na previsão do dia seguinte que na da semana.
-
-**Dias sem coleta e backup:** ao ligar, o monitor busca de novo os dias que ficaram para trás, e uma cópia do banco é salva por dia em `backups/` (últimos 7).
-
-**Por habitante:** a *Análise* compara os municípios por 100 mil habitantes, com a população estimada do IBGE.
-
-<p align="center">
-  <img src="docs/imagens/previsao.png" alt="Previsão por dia e hora e comparação dos modelos" width="820">
-</p>
-
-**O que o teste mostrou, sem enfeite:** por cidade e hora os três erram quase o mesmo (0,41 a 0,42 ocorrência), o gradient boosting tem o menor desvio de Poisson, mas no total diário do estado a média simples vence (31 contra 35). Clima ainda não entra.
 
 ### Posição das ambulâncias
 
@@ -262,6 +249,43 @@ O menu lateral vira abas no topo, e as áreas aparecem uma de cada vez.
 
 > Hoje o painel abre **apenas no computador onde está rodando**. As imagens acima mostram o ajuste a telas pequenas; acessar pelo celular exigiria publicar o painel com senha.
 
+## Machine learning: a previsão
+
+A aba **Previsão** responde "quantas ocorrências esperar nos próximos 7 dias?", para o estado e para as 30 cidades com mais movimento (as outras são somadas). Ela é dividida em *Próximos dias*, *Acertos e erros* e *Modelos*, e o quadro **O que isso significa** traduz os números em frases.
+
+<p align="center">
+  <img src="docs/imagens/previsao.png" alt="Previsão dos próximos dias com explicação em texto e gráfico por hora" width="820">
+</p>
+
+Tudo é treinado no seu computador, no serviço `modelos`, que a cada 6 horas retreina do zero com os dados novos:
+
+| Parte | Como é calculada |
+|---|---|
+| **Total do dia no estado** | regressão Ridge com dia da semana, feriados, movimento das últimas semanas e clima, corrigida pelo erro das últimas 4 semanas |
+| **Divisão por cidade e hora** | o melhor entre média das 8 semanas, regressão de Poisson, gradient boosting e Poisson com correção de erros |
+
+Um modelo só é usado se errar menos que os outros em dias que não viu no treino.
+
+### Quanto ela acerta
+
+Acerto é ficar a até **10%** do que aconteceu, no total do dia do estado. Em 60 dias simulados (cada dia previsto só com o que se sabia antes):
+
+| Etapa | Acertos em 60 dias | Erro médio por dia |
+|---|:---:|:---:|
+| Só o modelo por hora | 34 | 35,3 |
+| Com o clima | 41 | 29,3 |
+| Com o clima e a correção das últimas semanas | **43** | **26,3** |
+
+Medido em 20/12/2026, sobre um ano de dados. **Leia com cautela:** a correção foi escolhida comparando variantes nesses mesmos dias, então o número pode estar um pouco otimista. A confirmação vem da lista **Acertos e erros**, onde cada previsão é registrada antes de o dia acontecer (para isso o computador precisa ficar ligado).
+
+O que também foi testado:
+
+- **Modelos mais complexos** (rede neural, floresta aleatória, Extra Trees, SVR, vizinhos próximos e combinações) não superaram de forma relevante o Ridge. A rede neural foi a pior: um ano de dados é pouco para ela.
+- **O clima ajuda mais nos primeiros dias.** Para o fim da semana a previsão do tempo já erra demais e o ganho quase some.
+- **Por cidade e hora** os modelos erram quase o mesmo (cerca de 0,4 ocorrência): são números pequenos, leia como tendência.
+
+O clima vem do [Open-Meteo](https://open-meteo.com/): só saem as coordenadas de cinco cidades e as datas. `CLIMA=0` desliga, e sem internet a previsão continua só com o histórico.
+
 ## Como funciona por dentro
 
 ```mermaid
@@ -274,7 +298,10 @@ flowchart TB
     M --> D["💬 Discord"]
     M --> B[("🗄️ PostgreSQL")]
     H["carga de histórico"] --> B
-    B --> A["análise e previsão"] --> P
+    B --> A["análise"] --> P
+    B --> ML["modelos<br>treina a cada 6 h"] --> P
+    W["🌦️ Open-Meteo"] --> ML
+    B --> K["cópia diária"]
 ```
 
 Algumas decisões do projeto:
@@ -341,6 +368,17 @@ SELECT extract(hour FROM data_hora) AS hora, count(*) FROM ocorrencias GROUP BY 
 
 </details>
 
+### Dias sem coleta e cópia de segurança
+
+- Ao ligar, e a cada 12 horas, o monitor busca de novo os dias que ficaram para trás (computador desligado), até 60 dias. A *Análise* avisa se ainda houver buraco.
+- O serviço `backup` salva uma cópia do banco por dia na pasta `backups/` e guarda os últimos 7 dias. Para restaurar:
+
+```sh
+docker compose exec -T banco pg_restore -U chamados -d chamados --clean --if-exists < backups/chamados-AAAA-MM-DD.dump
+```
+
+> No PowerShell o `<` não funciona: rode o comando no Git Bash ou no `cmd`.
+
 ### Trazer dias antigos
 
 O site permite consultar datas passadas. A carga busca um dia por vez, com pausa, e pula o que já foi feito. Se o site demorar a responder, a carga espera e tenta de novo (até 5 vezes):
@@ -378,6 +416,7 @@ docker compose run --rm modelos python executar.py --uma-vez
 | `analytics.fct_ocorrencias_dia` | totais por dia, município e tipo |
 | `analytics.fct_ocorrencias_hora` | totais por dia da semana e hora |
 | `analytics.dim_municipio` | totais e percentual de graves por município |
+| `modelos.previsoes` | cada previsão registrada antes do dia, para conferir depois |
 
 Para explorar com dashboards, o [Metabase](https://www.metabase.com/) é opcional (usa cerca de 1,5 GB de memória):
 
@@ -431,6 +470,7 @@ backend/
 └── e2e/              testes de tela (Playwright)
 modelos/              dbt, previsão, cobertura e configuração do Metabase (Python)
 analise/              notebook de exploração
+backups/              cópias do banco (fora do Git)
 ```
 
 Sem Docker (Node.js 20.12 ou mais novo):
@@ -465,6 +505,7 @@ A página recebe as novidades por SSE (Server-Sent Events).
 - Das vítimas, só a **quantidade e a gravidade** chegam ao painel e ao banco. Iniciais e idade são descartadas.
 - O painel e o banco aceitam conexões apenas do próprio computador.
 - Ao abrir uma ocorrência, o endereço é enviado ao OpenStreetMap para montar o mini mapa. Ao Google e ao Waze, só se você clicar no botão.
+- Para a previsão, coordenadas de cinco cidades e datas são enviadas ao Open-Meteo.
 - Os dados são de um serviço público. Para pesquisa ou publicação, peça autorização ou a base oficial ao Corpo de Bombeiros.
 - Este painel **não substitui** nenhum canal oficial. Em emergências, ligue **193**.
 
@@ -476,7 +517,8 @@ A página recebe as novidades por SSE (Server-Sent Events).
 - [x] Tabelas de análise com dbt e dashboards no Metabase
 - [x] Previsão de ocorrências por região e horário
 - [x] Posicionamento de ambulâncias (cobertura máxima)
-- [ ] Clima na previsão
+- [x] Clima na previsão e conferência dos acertos
+- [ ] Férias escolares e eventos na previsão, com um segundo ano de histórico
 - [ ] Distância por estrada e bases atuais no posicionamento
 
 ## Licença
