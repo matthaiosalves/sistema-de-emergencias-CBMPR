@@ -391,6 +391,7 @@ test("Cenário: Ver a análise no painel", async ({ page }) => {
     await expect(analise.locator("#a-vias")).toBeVisible();
     await analise.getByRole("button", { name: "Cidades" }).click();
     await expect(analise.locator("#a-taxas")).toBeVisible();
+    await expect(analise.locator("#a-cidade-hora canvas").first()).toBeVisible();
     await analise.getByRole("button", { name: "Resumo" }).click();
     await expect(analise.locator("#a-extremos tr").first()).toContainText("14/02/2026");
     await expect(analise.locator("#a-vias tr").first()).toContainText("AV BRASIL");
@@ -556,6 +557,9 @@ test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
     await expect(previsao.locator("#p-conferencia")).toBeHidden();
     await previsao.getByRole("button", { name: "Acertos e erros" }).click();
     await expect(previsao.locator("#p-conferencia")).toBeVisible();
+    // Quando o erro recente passa do que o teste mostrava, o painel avisa.
+    await expect(previsao.locator("#p-saude")).toContainText("errando mais que o normal");
+    await expect(previsao.locator("#p-saude")).toContainText("21% dos dias foram acertos");
     await expect(previsao.locator("#p-explica")).toBeHidden();
     await previsao.getByRole("button", { name: "Modelos" }).click();
     await expect(previsao.locator("#p-modelos")).toBeVisible();
@@ -566,6 +570,7 @@ test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
     await expect(explica).toContainText("cerca de 300 ocorrências no Paraná");
     await expect(explica).toContainText("maior movimento deve ser às 18h, com cerca de 75");
     await expect(explica).toContainText("não é uma certeza");
+    await expect(explica).toContainText("Com 80% de confiança, o total deve ficar entre 270 e 335");
     await expect(explica).toContainText("35 ocorrências");
     await previsao.locator("#p-dias button").last().click();
     await expect(explica).toContainText("cerca de 306 ocorrências");

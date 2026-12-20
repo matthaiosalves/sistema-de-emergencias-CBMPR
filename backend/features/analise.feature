@@ -50,3 +50,8 @@ Funcionalidade: Análise do histórico dentro do painel
   Cenário: Avisar sobre dias sem coleta
     Quando há dias sem nenhum registro no meio do histórico
     Então a análise diz quantos são
+
+  Cenário: Ver em que hora cada cidade mais chama
+    Quando abro a aba Cidades da análise do estado
+    Então vejo um mapa de calor com as maiores cidades por hora do dia
+    E dentro de uma cidade só o quadro some

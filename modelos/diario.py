@@ -133,6 +133,20 @@ def alertas(explicacao, limite_pct=10):
     return avisos
 
 
+def intervalos(total, teste, adiante, nivel=0.8):
+    """Faixa em que o total do dia deve cair, a partir de quanto o modelo errou nos dias de teste (em %).
+    O teste olha um dia à frente; para dias mais distantes a faixa abre com a raiz do horizonte."""
+    razao = np.array([total[d] / v - 1 for d, v in teste.items() if v > 0])
+    cauda = (1 - nivel) / 2
+    baixo, alto = np.quantile(razao, [cauda, 1 - cauda])
+    baixo, alto = min(baixo, -0.01), max(alto, 0.01)  # nunca uma faixa de largura zero
+    saida = {}
+    for h, (dia, v) in enumerate(adiante.items(), start=1):
+        abre = np.sqrt(h)
+        saida[dia.strftime("%Y-%m-%d")] = [round(max(0.0, v * (1 + baixo * abre)), 1), round(v * (1 + alto * abre), 1)]
+    return saida
+
+
 def prever_diario(total, clima, previsto_na_vespera, dias_teste=60):
     futuro = pd.date_range(total.index[-1] + pd.Timedelta(days=1), periods=7)
     serie = total.reindex(total.index.append(futuro))
@@ -162,7 +176,8 @@ def prever_diario(total, clima, previsto_na_vespera, dias_teste=60):
     texto = lambda d: {k.strftime("%Y-%m-%d"): round(float(v), 1) for k, v in d.items()}
     erro = float(np.mean([abs(total[d] - v) for d, v in teste.items()]))
     explicacao = {d.strftime("%Y-%m-%d"): e for d, e in explicacao.items()}
-    return {"futuro": texto(adiante), "teste": texto(teste), "erro": round(erro, 1), "explicacao": explicacao}
+    return {"futuro": texto(adiante), "teste": texto(teste), "erro": round(erro, 1), "explicacao": explicacao,
+            "intervalos": intervalos(total, teste, adiante)}
 
 
 def ajustar(previsao, totais):

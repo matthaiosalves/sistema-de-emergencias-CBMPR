@@ -20,6 +20,15 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Então vejo quanto cada fator somou ou tirou em relação a um dia médio
     E dias muito acima ou abaixo do normal para o dia da semana ganham um alerta com os motivos
 
+  Cenário: Mostrar a faixa de confiança do total do dia
+    Quando abro a previsão do Paraná
+    Então o texto diz entre quais valores o total do dia deve ficar, com 80% de confiança
+
+  Cenário: Avisar quando o erro recente do modelo sobe
+    Dado que nos últimos dias o modelo errou bem mais do que no teste
+    Quando abro Acertos e erros
+    Então vejo um aviso de que o modelo está errando mais que o normal
+
   Cenário: O alerta não fecha sozinho
     Dado que apareceu um alerta da previsão
     Então ele continua na barra do topo, sem botão para dispensar

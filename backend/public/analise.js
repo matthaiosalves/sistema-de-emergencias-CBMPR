@@ -159,6 +159,24 @@ const Analise = (() => {
       series: [{ type: "heatmap", data: a.calor.flatMap((horas, d) => horas.map((n, h) => [h, d, n])) }],
     });
 
+    const ch = a.cidadeHora;
+    document.getElementById("a-cartao-cidade-hora").hidden = !ch.cidades.length;
+    if (ch.cidades.length) {
+      const maximo = Math.max(1, ...ch.matriz.flat());
+      grafico("a-cidade-hora", {
+        ...base(),
+        tooltip: { ...base().tooltip, trigger: "item", formatter: (c) => `${ch.cidades[c.value[1]]}, ${c.value[0]}h: ${numero(c.value[2])}% das ocorrências` },
+        grid: { left: 4, right: 8, top: 4, bottom: 34, containLabel: true },
+        xAxis: { ...eixo(), type: "category", data: Array.from({ length: 24 }, (_, h) => `${h}h`) },
+        yAxis: { ...eixo(), type: "category", data: ch.cidades, inverse: true },
+        visualMap: {
+          min: 0, max: maximo, orient: "horizontal", left: "center", bottom: 0, itemHeight: 90, itemWidth: 10,
+          textStyle: { color: variavel("--fraco") }, inRange: { color: escuro ? ["#111a2e", "#3987e5", "#cfe2ff"] : ["#eef4fd", "#2a78d6", "#0b2f5e"] },
+        },
+        series: [{ type: "heatmap", data: ch.matriz.flatMap((horas, c) => horas.map((n, h) => [h, c, n])) }],
+      });
+    }
+
     GRUPOS.forEach(([grupo, , cor], i) => grafico(`a-grupo-${i}`, barras(MESES, a.meses.grupos[grupo], cor)));
     grafico("a-vegetacao", barras(MESES, a.meses.vegetacao, "#d7261e"));
 

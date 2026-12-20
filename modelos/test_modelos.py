@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 from cobertura import cenarios, cobrir, distancia_km
-from conferencia import conferir
+from conferencia import conferir, saude
 from datas import comemorativas, emendas
 from diario import ajustar, alertas, prever_diario, vies_recente
 from previsao import feriados, grade, prever, recorte_continuo
@@ -89,6 +89,34 @@ class Conferencia(unittest.TestCase):
         self.assertEqual((r[0]["acertou"], r[0]["simulada"]), (False, True))
 
 
+class Saude(unittest.TestCase):
+    def linhas(self, erros, simulada=False):
+        return [{"dia": f"2026-03-{20 - i:02d}", "previsto": 300 + e, "real": 300, "diferenca": e, "acertou": abs(e) <= 30, "simulada": simulada}
+                for i, e in enumerate(erros)]
+
+    def test_modelo_dentro_do_esperado(self):
+        r = saude(self.linhas([10, -12, 8, 15, -9, 11, 7] * 2), erro_teste=11)
+        self.assertEqual(r["nivel"], "ok")
+
+    def test_erro_recente_bem_maior_que_o_do_teste_vira_alerta(self):
+        r = saude(self.linhas([40, -45, 38, 50, -42, 47, 41] * 2), erro_teste=11)
+        self.assertEqual(r["nivel"], "alerta")
+        self.assertGreater(r["erroRecente"], 30)
+
+    def test_aumento_moderado_vira_atencao(self):
+        r = saude(self.linhas([15, -16, 14, 17, -15, 16, 14] * 2), erro_teste=11)
+        self.assertEqual(r["nivel"], "atencao")
+
+    def test_poucos_dias_nao_acusam_nada(self):
+        self.assertEqual(saude(self.linhas([90, 80]), erro_teste=11)["nivel"], "ok")
+
+    def test_prefere_as_previsoes_registradas_antes_do_dia(self):
+        mistas = self.linhas([5, -5, 4, -6, 5, -4, 6]) + self.linhas([90] * 20, simulada=True)
+        r = saude(mistas, erro_teste=11)
+        self.assertEqual(r["base"], "registradas")
+        self.assertEqual(r["nivel"], "ok")
+
+
 class Cobertura(unittest.TestCase):
     LOCAIS = {"A": (-25.0, -53.0), "B": (-25.1, -53.0), "C": (-23.0, -51.0), "D": (-26.0, -49.0)}
 
@@ -124,6 +152,20 @@ class Diario(unittest.TestCase):
         self.assertEqual(len(r["futuro"]), 7)
         self.assertEqual(len(r["teste"]), 30)
         self.assertLess(r["erro"], 5)
+
+    def test_intervalo_cobre_a_previsao_e_abre_com_os_dias(self):
+        dias = pd.date_range("2025-01-01", periods=300)
+        clima = pd.DataFrame({"chuva": 0.0, "temperatura": 25.0, "rajada": 20.0}, index=pd.date_range("2025-01-01", periods=307))
+        ruido = [(-1) ** i * (5 + i % 7) for i in range(300)]
+        total = pd.Series([100.0 + r for r in ruido], index=dias)
+        r = prever_diario(total, clima, clima, dias_teste=60)
+        dias_f = list(r["futuro"])
+        for dia in dias_f:
+            baixo, alto = r["intervalos"][dia]
+            self.assertLess(baixo, r["futuro"][dia])
+            self.assertGreater(alto, r["futuro"][dia])
+        largura = [r["intervalos"][d][1] - r["intervalos"][d][0] for d in dias_f]
+        self.assertGreater(largura[-1], largura[0])
 
     def test_explica_cada_dia_pelos_fatores(self):
         dias = pd.date_range("2025-01-01", periods=300)

@@ -38,7 +38,7 @@ const Modelos = (() => {
   const porExtenso = (iso) => `${EXTENSO[new Date(`${iso}T12:00:00Z`).getUTCDay()]}, ${iso.slice(8)}/${iso.slice(5, 7)}`;
 
   // O que os números querem dizer, em frases.
-  function explicar(dias, dia, lugar, erroEstado) {
+  function explicar(dias, dia, lugar, erroEstado, faixa) {
     const inteiro = (n) => Math.round(n).toLocaleString("pt-BR");
     const media = dias.reduce((soma, d) => soma + d.total, 0) / dias.length;
     const diferenca = Math.round((dia.total / media - 1) * 100);
@@ -54,7 +54,7 @@ const Modelos = (() => {
       `O horário de maior movimento deve ser às ${pico}h${noPico}. O mais calmo, às ${calmo}h.`,
       `Dos próximos 7 dias, o mais movimentado deve ser ${porExtenso(cheio.dia)}.`,
       erroEstado !== undefined
-        ? `É uma média esperada, não é uma certeza. Nos testes, o total do dia no estado errou em média ${inteiro(erroEstado)} ocorrências, para mais ou para menos.`
+        ? `É uma média esperada, não é uma certeza.${faixa ? ` Com 80% de confiança, o total deve ficar entre ${inteiro(faixa[0])} e ${inteiro(faixa[1])}.` : ""} Nos testes, o total do dia no estado errou em média ${inteiro(erroEstado)} ocorrências, para mais ou para menos.`
         : "É uma média esperada, não é uma certeza. Em uma cidade os números são pequenos e variam mais: leia como tendência.",
     ];
   }
@@ -163,7 +163,7 @@ const Modelos = (() => {
     el("p-titulo-horas").textContent = `Ocorrências esperadas por hora, ${curto(dia.dia)}`;
     const lugar = !cidade ? "no Paraná" : propria ? `em ${cidade}` : "nos demais municípios somados";
     const erroEstado = cidade ? undefined : d.modelos.find((m) => m.nome === (d.escolhidoDia || d.escolhido))?.erroDiaEstado;
-    el("p-explica").replaceChildren(...explicar(dias, dia, lugar, erroEstado).map((frase) => criar("li", frase)));
+    el("p-explica").replaceChildren(...explicar(dias, dia, lugar, erroEstado, !cidade ? d.intervalos?.[dia.dia] : undefined).map((frase) => criar("li", frase)));
     if (!grafico) {
       grafico = echarts.init(el("p-horas"));
       grafico.on("click", (e) => escolherHora(e.dataIndex));
@@ -181,6 +181,12 @@ const Modelos = (() => {
 
     const conferidos = d.conferencia || [];
     el("p-cartao-conferencia").hidden = Boolean(cidade) || !conferidos.length;
+    const s = d.saude;
+    el("p-saude").hidden = !s || s.nivel === "ok";
+    if (s && s.nivel !== "ok") {
+      el("p-saude").dataset.nivel = s.nivel === "alerta" ? "alto" : "atencao";
+      el("p-saude").textContent = `${s.nivel === "alerta" ? "Atenção: o modelo está errando mais que o normal" : "O erro do modelo subiu"}. Nos últimos ${s.dias} dias o erro médio foi de ${numero(s.erroRecente)} por dia (no teste era ${numero(s.erroTeste)}) e ${s.acertosRecentes}% dos dias foram acertos. Pode ter mudado o padrão das ocorrências ou o site; vale rever o treino.`;
+    }
     el("p-placar").textContent = `Acertou ${conferidos.filter((c) => c.acertou).length} de ${conferidos.length} dias.`;
     el("p-conferencia").replaceChildren(...conferidos.map((c) => {
       const linha = criar("tr");

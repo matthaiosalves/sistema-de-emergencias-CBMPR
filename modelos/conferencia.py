@@ -19,3 +19,22 @@ def conferir(registradas, simuladas, reais, limite=60):
             "acertou": bool(abs(previsto - real) <= MARGEM * real), "simulada": simulada,
         })
     return linhas[:limite]
+
+
+MINIMO_DIAS = 7  # com menos que isso uma semana ruim não diz nada
+JANELA = 14
+
+
+def saude(linhas, erro_teste):
+    """O erro das últimas semanas contra o erro que o modelo tinha no teste: avisa quando o padrão mudou."""
+    registradas = [l for l in linhas if not l["simulada"]]
+    base = "registradas" if len(registradas) >= MINIMO_DIAS else "todas"
+    recentes = (registradas if base == "registradas" else linhas)[:JANELA]  # as linhas vêm do dia mais novo ao mais antigo
+    if len(recentes) < MINIMO_DIAS:
+        return {"nivel": "ok", "dias": len(recentes), "base": base}
+    erro = sum(abs(l["diferenca"]) for l in recentes) / len(recentes)
+    acertos = sum(l["acertou"] for l in recentes) / len(recentes)
+    razao = erro / erro_teste if erro_teste else 1.0
+    nivel = "alerta" if razao >= 1.5 or acertos < 0.3 else "atencao" if razao >= 1.25 else "ok"
+    return {"nivel": nivel, "erroRecente": round(erro, 1), "erroTeste": round(float(erro_teste), 1),
+            "acertosRecentes": round(acertos * 100), "dias": len(recentes), "base": base}

@@ -13,7 +13,7 @@ import pandas as pd
 import psycopg
 
 from cobertura import cenarios
-from conferencia import conferir
+from conferencia import conferir, saude
 from diario import ajustar, alertas, prever_diario
 import clima
 from previsao import prever, recorte_continuo
@@ -76,6 +76,9 @@ def registrar(conexao, previsao, dados, hoje):
     registradas = [(str(d), t) for d, t in conexao.execute("SELECT dia, total FROM modelos.previsoes WHERE dia < %s", (hoje,))]
     reais = {str(d): n for d, n in dados.dia.value_counts().items()}
     previsao["conferencia"] = conferir(registradas, previsao.pop("simuladas"), reais)
+    em_uso = previsao.get("escolhidoDia", previsao["escolhido"])
+    erro_teste = next(m["erroDiaEstado"] for m in previsao["modelos"] if m["nome"] == em_uso)
+    previsao["saude"] = saude(previsao["conferencia"], erro_teste)
 
 
 NOME_DIARIO = "Diário com previsão do tempo"
@@ -99,6 +102,7 @@ def com_clima(previsao, dados, hoje):
         previsao["escolhidoDia"] = NOME_DIARIO
         previsao["simuladas"] = list(diario["teste"].items())
         previsao["explicacao"] = diario["explicacao"]
+        previsao["intervalos"] = diario["intervalos"]
         previsao["alertas"] = alertas(diario["explicacao"])
 
 

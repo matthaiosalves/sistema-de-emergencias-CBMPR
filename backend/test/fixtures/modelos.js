@@ -26,6 +26,8 @@ module.exports = {
             "2026-03-02": { base: 300, total: 305, tipico: 300, fatores: [{ nome: "Chuva", efeito: 3 }, { nome: "Dia da semana", efeito: 2 }] },
             "2026-03-03": { base: 300, total: 306, tipico: 300, fatores: [{ nome: "Feriado e emendas", efeito: -8 }, { nome: "Chuva", efeito: 14 }] },
         },
+        saude: { nivel: "alerta", erroRecente: 41.2, erroTeste: 26.4, acertosRecentes: 21, dias: 14, base: "registradas" },
+        intervalos: { "2026-03-02": [270, 335], "2026-03-03": [268, 340] },
         alertas: [{ dia: "2026-03-03", pct: 18, nivel: "alto", fatores: [{ nome: "Chuva", efeito: 14 }] }],
         conferencia: [
             { dia: "2026-03-01", previsto: 290, real: 300, diferenca: -10, acertou: true, simulada: false },

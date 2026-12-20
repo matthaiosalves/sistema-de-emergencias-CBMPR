@@ -23,6 +23,20 @@ test("Cenário: Resumir o histórico", () => {
     assert.strictEqual(a.meses.grupos["Incêndio"].length, 12);
 });
 
+test("Cenário: Ver em que hora cada cidade mais chama", () => {
+    const a = analisar(historico, { hoje: "2026-03-02", minimoGraves: 1 });
+    assert.ok(a.cidadeHora.cidades.length >= 1 && a.cidadeHora.cidades.length <= 10);
+    assert.strictEqual(a.cidadeHora.matriz.length, a.cidadeHora.cidades.length);
+    for (const linha of a.cidadeHora.matriz) {
+        assert.strictEqual(linha.length, 24);
+        // Cada linha é a distribuição das ocorrências da cidade pelas horas: soma 100%.
+        assert.ok(Math.abs(linha.reduce((s, n) => s + n, 0) - 100) < 1);
+    }
+    // Dentro de uma cidade só há uma linha, então o quadro some.
+    const uma = analisar(historico, { hoje: "2026-03-02", municipio: "CASCAVEL", minimoGraves: 1 });
+    assert.deepStrictEqual(uma.cidadeHora, { cidades: [], matriz: [] });
+});
+
 test("Cenário: Prever os próximos sete dias", () => {
     const { previsao } = analisar(historico, { hoje: "2026-03-02" });
 

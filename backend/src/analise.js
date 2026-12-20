@@ -127,6 +127,18 @@ function analisar(todas, { hoje, municipio = "", minimoGraves = 300, populacao =
     for (const l of linhas) calor[diaDaSemana(l.dia)][l.hora]++;
     calor.forEach((horas, d) => horas.forEach((n, h) => (horas[h] = uma(n / (diasPorSemana.get(d) || 1)))));
 
+    // Em que hora cada uma das maiores cidades mais chama: a parte (%) das ocorrências dela em cada hora.
+    const cidadeHora = { cidades: [], matriz: [] };
+    if (!municipio) {
+        for (const [nome] of [...contar(completas, (l) => l.municipio)].sort((a, b) => b[1] - a[1]).slice(0, 10)) {
+            const horas = Array(24).fill(0);
+            const dela = completas.filter((l) => l.municipio === nome);
+            for (const l of dela) horas[l.hora]++;
+            cidadeHora.cidades.push(nome);
+            cidadeHora.matriz.push(horas.map((n) => Math.round((n / dela.length) * 1000) / 10));
+        }
+    }
+
     // Média por dia de cada mês do ano, para meses com mais dias não parecerem maiores.
     const mesDe = (dia) => Number(dia.slice(5, 7)) - 1;
     const diasPorMes = contar(dias, mesDe);
@@ -165,6 +177,7 @@ function analisar(todas, { hoje, municipio = "", minimoGraves = 300, populacao =
         mediaDia: uma(media([...totais.values()])),
         porDia: [...totais],
         calor,
+        cidadeHora,
         meses: {
             grupos: Object.fromEntries(GRUPOS.map((g) => [g, mensal((l) => grupoDe(l.natureza) === g)])),
             vegetacao,
