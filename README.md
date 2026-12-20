@@ -1,6 +1,8 @@
 # 🚒 Monitoramento de Ocorrências - Discord
 
-Consulta a [grade de imprensa dos Bombeiros](http://www.bombeiroscascavel.com.br/sysbmnew/grid_imprensa/) (ocorrências do Paraná) e publica as novas em um canal do Discord. Roda sozinho: não precisa de navegador, extensão nem Tampermonkey.
+![Emblema](backend/public/emblema.svg)
+
+Consulta a [grade de imprensa dos Bombeiros](http://www.bombeiroscascavel.com.br/sysbmnew/grid_imprensa/) (ocorrências do Paraná) e publica as novas em um canal do Discord. Roda sozinho (sem extensão nem Tampermonkey) e tem um painel web em tempo real.
 
 ## Como usar
 
@@ -27,7 +29,17 @@ Sem a URL do webhook, o programa roda em **modo simulação** e só mostra as me
 
 ## Painel em tempo real
 
-Com o monitor ligado, abra **http://localhost:8787**. A página mostra as etapas do ETL (extrair, transformar, carregar), indicadores, gráficos, a lista de ocorrências com filtros e o histórico de consultas.
+Com o monitor ligado, abra **http://localhost:8787**.
+
+- **Topo:** situação da conexão, contagem para a próxima consulta, etapas do ETL (extrair, transformar, carregar) e indicadores.
+- **Lista:** ocorrências mais recentes, com busca e filtros por município e tipo. Clique em uma linha (ou use Enter) para ver os detalhes e abrir o endereço no mapa.
+- **Gráficos e histórico:** por hora, por tipo e por município, e o resultado de cada consulta.
+
+No computador tudo cabe em uma tela, com a lista ao lado dos gráficos. No celular e no tablet, essas áreas viram abas.
+
+Quando surge uma ocorrência nova, um **modal com os detalhes** abre sozinho; se chegarem várias, navegue entre elas. Para receber só um aviso no canto, desmarque *Abrir detalhes no alerta*. Atualizações são enviadas do monitor para a página por SSE, e o site dos Bombeiros é consultado a cada 90 segundos.
+
+O painel usa as cores dos bombeiros e um emblema próprio; **não é um sistema oficial**.
 
 Clique em **Ativar alertas** para receber som e notificação do sistema a cada ocorrência nova. Os alertas só funcionam com a aba aberta. O painel aceita acesso apenas deste computador.
 
@@ -44,7 +56,7 @@ Depois de alterar o `.env`, rode `docker compose up -d` de novo.
 
 ## O que é enviado
 
-Cada ocorrência vai uma única vez, com registro, município, endereço, natureza e data/hora. Os registros já enviados ficam guardados (volume `estado` no Docker, `backend/estado.json` fora dele). Se o Discord ou o site estiverem fora do ar, o envio é tentado de novo na consulta seguinte.
+Cada ocorrência vai uma única vez para o Discord, em um bloco com ícone do tipo, natureza, endereço, município, data/hora e registro. Os registros já enviados ficam guardados (volume `estado` no Docker, `backend/estado.json` fora dele). Se o Discord ou o site estiverem fora do ar, o envio é tentado de novo na consulta seguinte.
 
 Depois de 5 consultas seguidas com falha, o monitor avisa no canal, e avisa de novo quando voltar a funcionar.
 

@@ -3,11 +3,11 @@
 const $ = (id) => document.getElementById(id);
 const TITULO = document.title;
 const TIPOS = [
-  ["Incêndio", "🔥", /^inc[êe]ndio/i],
-  ["Acidente de trânsito", "🚗", /^acidente/i],
-  ["Atendimento médico", "🚑", /^aph/i],
-  ["Busca e salvamento", "🛟", /busca|salvamento/i],
-  ["Outros", "🚨", /./],
+  ["Incêndio", "🔥", /^inc[êe]ndio/i, "t-incendio"],
+  ["Acidente de trânsito", "🚗", /^acidente/i, "t-acidente"],
+  ["Atendimento médico", "🚑", /^aph/i, "t-medico"],
+  ["Busca e salvamento", "🛟", /busca|salvamento/i, "t-busca"],
+  ["Outros", "🚨", /./, "t-outros"],
 ];
 const tipoDe = (o) => TIPOS.find(([, , padrao]) => padrao.test(o.natureza)) || TIPOS[TIPOS.length - 1];
 
@@ -37,7 +37,7 @@ function passa(o) {
 function preencherOpcoes(select, valores) {
   const atual = select.value;
   const todos = [...new Set([...valores, atual].filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  select.replaceChildren(new Option("Todos", ""), ...todos.map((v) => new Option(v, v)));
+  select.replaceChildren(new Option(select.options[0].text, ""), ...todos.map((v) => new Option(v, v)));
   select.value = atual;
 }
 
@@ -85,10 +85,28 @@ function colunas(alvo, lista) {
   }));
 }
 
-function celula(texto, rotulo) {
-  const td = criar("td", texto);
-  if (rotulo && texto) td.dataset.rotulo = rotulo;
+function celula(...filhos) {
+  const td = criar("td");
+  td.append(...filhos);
   return td;
+}
+
+const textoVitimas = ({ total, gravidade }) => (total ? `${total}${gravidade ? ` (${gravidade})` : ""}` : "");
+
+function linhaOcorrencia(o) {
+  const [, icone, , classe] = tipoDe(o);
+  const linha = criar("tr", undefined, destacadas.has(o.registro) ? `${classe} nova` : classe);
+  linha.tabIndex = 0;
+  linha.dataset.registro = o.registro;
+  const [data, hora] = o.dataHora.split(" ");
+  const vitimas = textoVitimas(o.vitimas);
+  linha.append(
+    celula(criar("b", hora), criar("small", data.slice(0, 5))),
+    celula(criar("b", `${icone} ${o.natureza}`), criar("small", o.registro)),
+    celula(criar("b", o.municipio), criar("small", o.endereco)),
+    vitimas ? celula(criar("span", vitimas, "etiqueta")) : celula(),
+  );
+  return linha;
 }
 
 function desenhar() {
@@ -98,19 +116,11 @@ function desenhar() {
   $("kpi-vitimas").textContent = lista.filter((o) => o.vitimas.total > 0).length;
   colunas($("g-hora"), lista);
   barras($("g-tipo"), contar(lista, (o) => tipoDe(o)[0]));
-  barras($("g-municipio"), contar(lista, (o) => o.municipio).slice(0, 8));
+  barras($("g-municipio"), contar(lista, (o) => o.municipio).slice(0, 6));
 
   const visiveis = lista.slice(0, 300);
   $("contagem").textContent = lista.length > visiveis.length ? `(300 mais recentes de ${lista.length})` : `(${lista.length})`;
-  $("linhas").replaceChildren(...visiveis.map((o) => {
-    const linha = criar("tr", undefined, destacadas.has(o.registro) ? "nova" : "");
-    const natureza = celula(`${tipoDe(o)[1]} ${o.natureza}`);
-    if (o.veiculos) natureza.title = o.veiculos;
-    const { total, gravidade } = o.vitimas;
-    const vitimas = total ? `${total}${gravidade ? ` (${gravidade})` : ""}` : "";
-    linha.append(celula(o.dataHora), natureza, celula(o.municipio), celula(o.endereco), celula(vitimas, "Vítimas"), celula(o.registro, "Registro"));
-    return linha;
-  }));
+  $("linhas").replaceChildren(...visiveis.map(linhaOcorrencia));
 }
 
 const ROTULOS = { aguardando: "⏸ Aguardando", rodando: "⏳ Executando", ok: "✅ Concluído", erro: "❌ Falhou" };
@@ -121,7 +131,7 @@ function desenharEstado() {
     const cartao = $(`etapa-${nome}`);
     cartao.className = `etapa ${etapa.status}`;
     cartao.querySelector("strong").textContent = ROTULOS[etapa.status];
-    cartao.querySelector("span").textContent = etapa.status === "ok" ? `${etapa.total} ${UNIDADE[nome]} · ${etapa.ms} ms` : "";
+    cartao.querySelector("span").textContent = etapa.status === "ok" ? `${etapa.total} ${UNIDADE[nome]} · ${(etapa.ms / 1000).toFixed(1)} s` : "";
   }
   $("destino").textContent = estado.simulacao ? "Simulação (sem webhook)" : "Discord";
   $("kpi-enviadas").textContent = estado.simulacao ? "–" : estado.enviadas;
@@ -136,8 +146,8 @@ function desenharEstado() {
     if (e.erro) resultado.className = "falhou";
     linha.append(
       celula(new Date(e.inicio).toLocaleTimeString("pt-BR")),
-      celula(`${(e.ms / 1000).toFixed(1)} s`, "Duração"),
-      celula(String(e.extraidas), "Extraídas"), celula(String(e.novas), "Novas"), celula(String(e.enviadas), "Enviadas"),
+      celula(`${(e.ms / 1000).toFixed(1)} s`),
+      celula(String(e.extraidas)), celula(String(e.novas)), celula(String(e.enviadas)),
       resultado,
     );
     return linha;
@@ -167,27 +177,79 @@ function tocar() {
   });
 }
 
-function toast(titulo, texto) {
+// ---------- detalhes ----------
+let fila = [];
+let posicao = 0;
+
+function mostrarDetalhes() {
+  const o = fila[posicao];
+  const [tipo, icone, , classe] = tipoDe(o);
+  $("detalhes").className = classe;
+  $("d-icone").textContent = icone;
+  $("d-tipo").textContent = tipo;
+  $("d-natureza").textContent = o.natureza;
+  const campos = [
+    ["Quando", o.dataHora],
+    ["Município", o.municipio],
+    ["Endereço", o.endereco],
+    ["Vítimas", textoVitimas(o.vitimas) || "Nenhuma informada"],
+    ["Veículos", o.veiculos || "Nenhum informado"],
+    ["Unidade", o.obm || "Não informada"],
+    ["Registro", o.registro],
+  ];
+  $("d-campos").replaceChildren(...campos.flatMap(([nome, valor]) => [criar("dt", nome), criar("dd", valor)]));
+  // O endereço só é enviado ao Google se a pessoa clicar no link.
+  $("d-mapa").href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.endereco}, ${o.municipio}, PR`)}`;
+  $("d-navegacao").hidden = fila.length < 2;
+  $("d-posicao").textContent = `${posicao + 1} de ${fila.length}`;
+  $("d-anterior").disabled = posicao === 0;
+  $("d-proxima").disabled = posicao === fila.length - 1;
+}
+
+// Com o modal já aberto, as novas entram na fila sem tirar o que está sendo lido.
+function abrirDetalhes(lista) {
+  const janela = $("detalhes");
+  if (janela.open) {
+    fila.push(...lista.filter((o) => !fila.some((f) => f.registro === o.registro)));
+    mostrarDetalhes();
+    return;
+  }
+  fila = [...lista];
+  posicao = 0;
+  mostrarDetalhes();
+  janela.showModal();
+}
+
+function toast(titulo, texto, aoClicar) {
   const caixa = criar("div", undefined, "toast");
   caixa.append(criar("strong", titulo), criar("span", texto));
-  caixa.onclick = () => caixa.remove();
+  caixa.onclick = () => {
+    caixa.remove();
+    aoClicar?.();
+  };
   $("toasts").append(caixa);
   while ($("toasts").children.length > 4) $("toasts").firstChild.remove();
   setTimeout(() => caixa.remove(), 12000);
 }
 
-function notificar(titulo, texto, id) {
-  toast(titulo, texto);
+function notificar(titulo, texto, id, lista) {
   if (alertasAtivos && window.Notification?.permission === "granted") {
     const aviso = new Notification(titulo, { body: texto, tag: id });
-    aviso.onclick = () => { window.focus(); aviso.close(); };
+    aviso.onclick = () => { window.focus(); aviso.close(); abrirDetalhes(lista); };
   }
+}
+
+// Na página: abre o modal ou, se a pessoa desligou, mostra um aviso clicável.
+function avisar(titulo, texto, lista) {
+  if ($("abrir-modal").checked) abrirDetalhes(lista);
+  else toast(titulo, texto, () => abrirDetalhes(lista));
 }
 
 function marcarAba() {
   document.title = naoVistas ? `(${naoVistas}) ${TITULO}` : TITULO;
-  const cor = naoVistas ? "%23d03b3b" : "%232a78d6";
-  $("favicon").href = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='${cor}'/></svg>`;
+  $("favicon").href = naoVistas
+    ? "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23e5141f'/></svg>"
+    : "/emblema.svg";
 }
 
 function alertar(novas) {
@@ -197,9 +259,18 @@ function alertar(novas) {
   marcarAba();
   if (alertasAtivos) tocar();
   if (novas.length > 3) {
-    notificar(`🚨 ${novas.length} novas ocorrências`, [...new Set(novas.map((o) => o.municipio))].slice(0, 6).join(", "), "lote");
-  } else {
-    for (const o of novas) notificar(`${tipoDe(o)[1]} ${o.natureza}`, `${o.municipio} · ${o.endereco}`, o.registro);
+    const titulo = `🚨 ${novas.length} novas ocorrências`;
+    const texto = [...new Set(novas.map((o) => o.municipio))].slice(0, 6).join(", ");
+    avisar(titulo, texto, novas);
+    notificar(titulo, texto, "lote", novas);
+    return;
+  }
+  if ($("abrir-modal").checked) abrirDetalhes(novas);
+  for (const o of novas) {
+    const titulo = `${tipoDe(o)[1]} ${o.natureza}`;
+    const texto = `${o.municipio} · ${o.endereco}`;
+    if (!$("abrir-modal").checked) toast(titulo, texto, () => abrirDetalhes([o]));
+    notificar(titulo, texto, o.registro, [o]);
   }
 }
 
@@ -219,9 +290,47 @@ $("alertas").onclick = async () => {
   if (permissao !== "granted") toast("Notificação do sistema bloqueada", "O som e os avisos na página continuam funcionando.");
 };
 $("testar").onclick = () => {
+  const exemplo = {
+    registro: "EXEMPLO", natureza: "Incêndio - Edificação (teste)", municipio: "CASCAVEL", endereco: "Rua de Exemplo, nº 100",
+    dataHora: new Date().toLocaleString("pt-BR").slice(0, 17).replace(",", ""), obm: "", veiculos: "", vitimas: { total: 0, gravidade: "" },
+  };
   tocar();
-  notificar("🔥 Teste de alerta", "É assim que uma nova ocorrência vai aparecer.", "teste");
+  avisar("🔥 Teste de alerta", "É assim que uma nova ocorrência vai aparecer.", [exemplo]);
+  notificar("🔥 Teste de alerta", "É assim que uma nova ocorrência vai aparecer.", "teste", [exemplo]);
 };
+
+const abrirDaLista = (evento) => {
+  const linha = evento.target.closest("tr[data-registro]");
+  const o = linha && ocorrencias.find((item) => item.registro === linha.dataset.registro);
+  if (o) abrirDetalhes([o]);
+};
+$("linhas").addEventListener("click", abrirDaLista);
+$("linhas").addEventListener("keydown", (evento) => {
+  if (evento.key !== "Enter" && evento.key !== " ") return;
+  evento.preventDefault();
+  abrirDaLista(evento);
+});
+$("d-fechar").onclick = () => $("detalhes").close();
+$("d-anterior").onclick = () => { posicao--; mostrarDetalhes(); };
+$("d-proxima").onclick = () => { posicao++; mostrarDetalhes(); };
+// Clique fora do conteúdo (no fundo escurecido) fecha.
+$("detalhes").addEventListener("click", (evento) => {
+  if (evento.target === $("detalhes")) $("detalhes").close();
+});
+
+// Abas: em telas menores, uma área por vez; no computador, a lista fica sempre visível.
+const telaLarga = matchMedia("(min-width: 1100px) and (min-height: 650px)");
+function escolherAba(aba) {
+  const area = document.querySelector(".area");
+  area.dataset.aba = aba;
+  const ativa = telaLarga.matches && aba === "lista" ? "graficos" : aba;
+  for (const botao of document.querySelectorAll(".abas button")) {
+    botao.setAttribute("aria-selected", String(botao.dataset.aba === ativa));
+  }
+}
+for (const botao of document.querySelectorAll(".abas button")) botao.onclick = () => escolherAba(botao.dataset.aba);
+telaLarga.addEventListener("change", () => escolherAba(document.querySelector(".area").dataset.aba));
+escolherAba("lista");
 $("atualizar").onclick = async () => {
   const resposta = await fetch("/api/atualizar", { method: "POST", headers: { "x-painel": "1" } }).catch(() => null);
   if (!resposta?.ok) toast("Não foi possível atualizar", resposta?.status === 429 ? "Aguarde alguns segundos." : "O monitor não respondeu.");

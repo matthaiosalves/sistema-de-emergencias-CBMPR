@@ -94,7 +94,7 @@ test("Cenário: Ser alertado de uma ocorrência nova", async ({ page }) => {
     await ativarAlertas(page);
     publicar([...iniciais, nova("R3", "TOLEDO")]);
 
-    await expect(page.locator(".toast")).toContainText("TOLEDO");
+    await expect(page.locator("#detalhes")).toContainText("TOLEDO");
     await expect(page.locator("tr.nova")).toContainText("R3");
     expect(await page.evaluate(() => window.sons)).toBeGreaterThan(0);
     expect(await page.evaluate(() => window.notificacoes)).toEqual([
@@ -128,4 +128,97 @@ test("Cenário: Usar o painel no celular", async ({ page }, info) => {
     const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sobra).toBeLessThanOrEqual(0);
     await page.screenshot({ path: info.outputPath("painel.png"), fullPage: true });
+});
+
+const modal = (page) => page.locator("#detalhes");
+
+test("Cenário: Ver os detalhes pela listagem", async ({ page }) => {
+    publicar([{ ...iniciais[0], veiculos: "Automóvel - FIAT, Cor: Prata" }, iniciais[1]]);
+    await page.locator("#linhas tr", { hasText: "R1" }).click();
+
+    for (const texto of ["Incêndio - Edificação", "RUA DAS <b>FLORES</b>", "CASCAVEL", "1 (Leve)", "FIAT", "1º BBM", "R1"]) {
+        await expect(modal(page)).toContainText(texto);
+    }
+    await expect(modal(page).getByRole("link", { name: "Ver no mapa" })).toHaveAttribute("href", /google\.com\/maps.*CASCAVEL/);
+    await modal(page).getByRole("button", { name: "Fechar" }).click();
+    await expect(modal(page)).toBeHidden();
+
+    // Também pelo teclado.
+    await page.locator("#linhas tr", { hasText: "R2" }).press("Enter");
+    await expect(modal(page)).toContainText("R2");
+    await page.keyboard.press("Escape");
+    await expect(modal(page)).toBeHidden();
+});
+
+test("Cenário: Abrir o modal quando chega um alerta", async ({ page }) => {
+    publicar([...iniciais, nova("R3", "TOLEDO"), nova("R4", "LONDRINA")]);
+
+    await expect(modal(page)).toBeVisible();
+    await expect(modal(page)).toContainText("1 de 2");
+    await expect(modal(page)).toContainText("R3");
+    await modal(page).getByRole("button", { name: "Próxima" }).click();
+    await expect(modal(page)).toContainText("R4");
+});
+
+test("Cenário: Não interromper a leitura", async ({ page }) => {
+    await page.locator("#linhas tr", { hasText: "R1" }).click();
+    publicar([...iniciais, nova("R3", "TOLEDO")]);
+
+    await expect(modal(page)).toContainText("1 de 2");
+    await expect(modal(page)).toContainText("R1");
+});
+
+test("Cenário: Desligar a abertura automática", async ({ page }) => {
+    await page.getByLabel("Abrir detalhes no alerta").uncheck();
+    publicar([...iniciais, nova("R3", "TOLEDO")]);
+
+    await expect(page.locator(".toast")).toContainText("TOLEDO");
+    await expect(modal(page)).toBeHidden();
+    await page.locator(".toast").click();
+    await expect(modal(page)).toContainText("R3");
+});
+
+test("Cenário: Aproveitar a tela do computador", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "só computador");
+    await page.getByLabel("Abrir detalhes no alerta").uncheck();
+    publicar(Array.from({ length: 80 }, (_, i) => nova("X" + i, "CASCAVEL")));
+    await expect(page.locator("#linhas tr")).toHaveCount(80);
+
+    const sobra = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    expect(sobra).toBeLessThanOrEqual(0);
+    const lista = await page.locator("#painel-lista").boundingBox();
+    const graficos = await page.locator("#painel-graficos").boundingBox();
+    expect(graficos.x).toBeGreaterThanOrEqual(lista.x + lista.width);
+    await page.getByRole("tab", { name: "Histórico" }).click();
+    await expect(page.locator("#painel-historico")).toBeVisible();
+    await expect(page.locator("#painel-lista")).toBeVisible();
+});
+
+test("Cenário: Navegar por abas em telas menores", async ({ page }, info) => {
+    test.skip(info.project.name === "desktop", "só celular e tablet");
+    await expect(page.locator("#painel-lista")).toBeVisible();
+    await expect(page.locator("#painel-graficos")).toBeHidden();
+    for (const [aba, painelVisivel] of [["Gráficos", "#painel-graficos"], ["Histórico", "#painel-historico"]]) {
+        await page.getByRole("tab", { name: aba }).click();
+        await expect(page.locator(painelVisivel)).toBeVisible();
+        await expect(page.locator("#painel-lista")).toBeHidden();
+    }
+});
+
+test("Cenário: Identidade visual dos bombeiros", async ({ page }) => {
+    const emblema = page.locator("header img");
+    await expect(emblema).toBeVisible();
+    expect(await emblema.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+    await expect(page.locator("header")).toHaveCSS("background-image", /rgb\(179, 18, 27\)/);
+    await expect(page.locator("header")).toContainText("não oficial");
+});
+
+test("Cenário: Lista longa em telas menores", async ({ page }, info) => {
+    test.skip(info.project.name === "desktop", "só celular e tablet");
+    await page.getByLabel("Abrir detalhes no alerta").uncheck();
+    publicar(Array.from({ length: 80 }, (_, i) => nova("X" + i, "CASCAVEL")));
+    await expect(page.locator("#linhas tr")).toHaveCount(80);
+
+    const telas = await page.evaluate(() => document.documentElement.scrollHeight / window.innerHeight);
+    expect(telas).toBeLessThan(2.2);
 });

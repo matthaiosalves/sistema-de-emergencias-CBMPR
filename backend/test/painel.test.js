@@ -88,6 +88,7 @@ test("Cenário: Restringir o acesso ao painel", async (t) => {
     assert.match((await pedir(porta, "/")).corpo, /Painel de Ocorrências/);
     assert.strictEqual((await pedir(porta, "/app.js")).status, 200);
     assert.strictEqual((await pedir(porta, "/style.css")).status, 200);
+    assert.strictEqual((await pedir(porta, "/emblema.svg")).status, 200);
     for (const caminho of ["/.env", "/../.env", "/constructor", "/src/painel.js"]) {
         assert.strictEqual((await pedir(porta, caminho)).status, 404, caminho);
     }

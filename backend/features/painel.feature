@@ -51,3 +51,44 @@ Funcionalidade: Painel de ocorrências em tempo real
   Cenário: Usar o painel no celular
     Quando abro o painel em uma tela estreita
     Então todo o conteúdo cabe na largura da tela
+
+  Cenário: Ver os detalhes pela listagem
+    Quando clico em uma ocorrência da lista
+    Então um modal mostra natureza, endereço, município, vítimas, veículos, unidade e registro
+    E consigo fechá-lo
+
+  Cenário: Abrir o modal quando chega um alerta
+    Quando surgem duas ocorrências novas
+    Então o modal abre com a primeira
+    E consigo passar para a próxima
+
+  Cenário: Não interromper a leitura
+    Dado que estou vendo os detalhes de uma ocorrência
+    Quando surge uma ocorrência nova
+    Então o modal continua na que eu estava lendo
+    E a nova entra na fila
+
+  Cenário: Desligar a abertura automática
+    Dado que desmarquei "Abrir detalhes no alerta"
+    Quando surge uma ocorrência nova
+    Então vejo apenas um aviso no canto
+    E ao clicar no aviso o modal abre
+
+  Cenário: Aproveitar a tela do computador
+    Quando abro o painel no computador com muitas ocorrências
+    Então a página não precisa de rolagem
+    E a lista e os gráficos ficam lado a lado
+
+  Cenário: Navegar por abas em telas menores
+    Quando abro o painel no celular ou no tablet
+    Então vejo uma área de cada vez entre ocorrências, gráficos e histórico
+
+  Cenário: Identidade visual dos bombeiros
+    Quando abro o painel
+    Então vejo o emblema e as cores de emergência
+    E o painel se identifica como não oficial
+
+  Cenário: Lista longa em telas menores
+    Quando abro o painel no celular ou no tablet com muitas ocorrências
+    Então a lista rola dentro do próprio quadro
+    E a página não fica comprida

@@ -8,6 +8,7 @@ const ARQUIVOS = {
     "/": ["index.html", "text/html"],
     "/app.js": ["app.js", "text/javascript"],
     "/style.css": ["style.css", "text/css"],
+    "/emblema.svg": ["emblema.svg", "image/svg+xml"],
 };
 const GRAVIDADES = [
     [/óbito|obito/i, "Óbito"],
