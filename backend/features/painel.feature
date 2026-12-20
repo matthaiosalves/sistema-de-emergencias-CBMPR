@@ -92,3 +92,34 @@ Funcionalidade: Painel de ocorrências em tempo real
     Quando abro o painel no celular ou no tablet com muitas ocorrências
     Então a lista rola dentro do próprio quadro
     E a página não fica comprida
+
+  Cenário: Escolher entre tema claro e escuro
+    Dado que o computador está no tema escuro
+    Quando abro o painel
+    Então ele começa escuro
+    E posso trocar para claro
+    E a escolha continua depois de recarregar a página
+
+  Cenário: Ilustração de viatura no cabeçalho
+    Quando abro o painel no computador
+    Então vejo a ilustração de um caminhão de bombeiros
+
+  Cenário: Gráficos interativos
+    Quando abro a área de gráficos
+    Então vejo as ocorrências por hora separadas por tipo, a divisão por tipo e as cidades com mais casos
+    E ao clicar em uma cidade no gráfico a lista é filtrada
+
+  Cenário: Usar um brasão guardado só neste computador
+    Dado que existe o arquivo local do brasão
+    Quando abro o painel
+    Então ele aparece no lugar do emblema
+    E sem o arquivo continua o emblema próprio
+
+  Cenário: Painel com menu lateral e visões
+    Quando abro o painel no computador
+    Então vejo menu lateral, indicadores, gráficos, lista e destaques sem rolar a página
+    E posso escolher a visão de ocorrências, de gráficos ou de histórico
+
+  Cenário: Destaques do período
+    Quando abro o painel
+    Então vejo a cidade com mais ocorrências, o horário de pico e o tipo mais comum

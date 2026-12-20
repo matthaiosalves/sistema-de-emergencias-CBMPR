@@ -105,3 +105,15 @@ test("Cenário: Atualizar sob demanda", async (t) => {
     assert.strictEqual((await atualizar({ "x-painel": "1" })).status, 429);
     assert.strictEqual(chamadas, 1);
 });
+
+test("Cenário: Usar um brasão guardado só neste computador", async (t) => {
+    const fs = require("fs");
+    const pasta = fs.mkdtempSync(require("path").join(require("os").tmpdir(), "brasao-"));
+    t.after(() => fs.rmSync(pasta, { recursive: true, force: true }));
+    const { porta } = await subir(t, { pastaLocal: pasta });
+
+    assert.match((await pedir(porta, "/brasao")).corpo, /<svg/);
+    fs.writeFileSync(require("path").join(pasta, "brasao.png"), "imagem-local");
+    assert.strictEqual((await pedir(porta, "/brasao")).corpo, "imagem-local");
+    assert.strictEqual((await pedir(porta, "/vendor/echarts.js")).status, 200);
+});

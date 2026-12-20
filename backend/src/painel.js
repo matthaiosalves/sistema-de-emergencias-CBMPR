@@ -7,8 +7,10 @@ const PASTA = path.join(__dirname, "..", "public");
 const ARQUIVOS = {
     "/": ["index.html", "text/html"],
     "/app.js": ["app.js", "text/javascript"],
+    "/graficos.js": ["graficos.js", "text/javascript"],
     "/style.css": ["style.css", "text/css"],
     "/emblema.svg": ["emblema.svg", "image/svg+xml"],
+    "/viatura.svg": ["viatura.svg", "image/svg+xml"],
 };
 const GRAVIDADES = [
     [/óbito|obito/i, "Óbito"],
@@ -36,7 +38,7 @@ const publicar = ({ registro, obm, dataHora, municipio, endereco, natureza, viti
     vitimas: resumirVitimas(vitimas),
 });
 
-function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000 }) {
+function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local") }) {
     const clientes = new Set();
     const parada = () => ({ status: "aguardando" });
     const etapasParadas = () => ({ extrair: parada(), transformar: parada(), carregar: parada() });
@@ -113,6 +115,16 @@ function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}
             ultimoPedido = Date.now();
             atualizarAgora();
             return responder(202, "text/plain", "ok");
+        }
+        // Brasão opcional, guardado só neste computador; sem ele, vale o emblema próprio.
+        if (req.method === "GET" && caminho === "/brasao") {
+            const local = path.join(pastaLocal, "brasao.png");
+            return fs.existsSync(local)
+                ? responder(200, "image/png", fs.readFileSync(local))
+                : responder(200, "image/svg+xml", fs.readFileSync(path.join(PASTA, "emblema.svg")));
+        }
+        if (req.method === "GET" && caminho === "/vendor/echarts.js") {
+            return responder(200, "text/javascript", fs.readFileSync(require.resolve("echarts/dist/echarts.min.js")));
         }
         const arquivo = req.method === "GET" && Object.hasOwn(ARQUIVOS, caminho) && ARQUIVOS[caminho];
         if (!arquivo) return responder(404, "text/plain", "Não encontrado.");

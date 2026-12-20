@@ -55,36 +55,6 @@ function contar(lista, chave) {
   return [...total].sort((a, b) => b[1] - a[1]);
 }
 
-function barras(alvo, dados) {
-  const maior = Math.max(1, ...dados.map(([, n]) => n));
-  alvo.replaceChildren(...dados.map(([nome, n]) => {
-    const linha = criar("div");
-    linha.title = `${nome}: ${n}`;
-    const trilho = criar("span");
-    const barra = criar("i");
-    barra.style.width = `${(n / maior) * 100}%`;
-    trilho.append(barra);
-    linha.append(criar("span", nome), trilho, criar("b", n));
-    return linha;
-  }));
-  if (!dados.length) alvo.textContent = "Sem dados.";
-}
-
-function colunas(alvo, lista) {
-  const ultimoDia = lista.length ? lista[0].dataHora.slice(0, 10) : "";
-  const horas = Array(24).fill(0);
-  for (const o of lista) if (o.dataHora.startsWith(ultimoDia)) horas[Number(o.dataHora.slice(11, 13))]++;
-  const maior = Math.max(1, ...horas);
-  alvo.replaceChildren(...horas.map((n, hora) => {
-    const coluna = criar("div");
-    coluna.title = `${hora}h: ${n} ocorrência(s)`;
-    const barra = criar("i");
-    barra.style.height = `${(n / maior) * 85}%`;
-    coluna.append(barra, criar("span", hora % 6 === 0 ? `${hora}h` : ""));
-    return coluna;
-  }));
-}
-
 function celula(...filhos) {
   const td = criar("td");
   td.append(...filhos);
@@ -109,14 +79,51 @@ function linhaOcorrencia(o) {
   return linha;
 }
 
+function anel(id, parte, total) {
+  const porcento = total ? Math.round((parte / total) * 100) : 0;
+  $(id).style.setProperty("--p", porcento);
+  if (id === "anel-vitimas" || id === "anel-graves") $(id).textContent = `${porcento}%`;
+}
+
+// Resumo em frases curtas: onde, quando e o que mais acontece.
+function destacar(lista) {
+  const graves = lista.filter((o) => /Grave|Óbito/.test(o.vitimas.gravidade)).length;
+  $("kpi-graves").textContent = graves;
+  anel("anel-hora", lista.filter((o) => Date.now() - instante(o) <= 3600000).length, lista.length);
+  anel("anel-vitimas", lista.filter((o) => o.vitimas.total > 0).length, lista.length);
+  anel("anel-graves", graves, lista.length);
+
+  const lider = (chave) => contar(lista, chave)[0] || ["–", 0];
+  const [cidade, naCidade] = lider((o) => o.municipio);
+  const [hora, naHora] = lider((o) => Number(o.dataHora.slice(11, 13)));
+  const [tipo, doTipo] = lider((o) => tipoDe(o)[0]);
+  const itens = [
+    ["📍", "Cidade com mais casos", cidade, naCidade],
+    ["⏰", "Horário de pico", naHora ? `${hora}h` : "–", naHora],
+    [TIPOS.find(([nome]) => nome === tipo)?.[1] || "🚨", "Tipo mais comum", tipo, doTipo],
+    ["🕐", "Última ocorrência", lista[0] ? `${lista[0].dataHora.slice(11)} · ${lista[0].municipio}` : "–", 0],
+  ];
+  $("destaques").replaceChildren(...itens.map(([icone, rotulo, valor, quantidade]) => {
+    const item = criar("li");
+    const texto = criar("div");
+    texto.append(criar("span", rotulo), criar("b", quantidade ? `${valor} (${quantidade})` : valor));
+    item.append(criar("i", icone), texto);
+    return item;
+  }));
+}
+
 function desenhar() {
   const lista = ocorrencias.filter(passa);
   $("kpi-total").textContent = lista.length;
   $("kpi-hora").textContent = lista.filter((o) => Date.now() - instante(o) <= 3600000).length;
   $("kpi-vitimas").textContent = lista.filter((o) => o.vitimas.total > 0).length;
-  colunas($("g-hora"), lista);
-  barras($("g-tipo"), contar(lista, (o) => tipoDe(o)[0]));
-  barras($("g-municipio"), contar(lista, (o) => o.municipio).slice(0, 6));
+  destacar(lista);
+  Graficos.desenhar(lista, {
+    tipos: TIPOS.map(([nome, , , classe]) => ({ nome, classe })),
+    tipoDe: (o) => tipoDe(o)[0],
+    porTipo: contar(lista, (o) => tipoDe(o)[0]),
+    municipios: contar(lista, (o) => o.municipio).slice(0, 6),
+  });
 
   const visiveis = lista.slice(0, 300);
   $("contagem").textContent = lista.length > visiveis.length ? `(300 mais recentes de ${lista.length})` : `(${lista.length})`;
@@ -279,6 +286,25 @@ function botaoAlertas() {
   $("alertas").textContent = alertasAtivos ? "🔔 Alertas ativos" : "🔕 Ativar alertas";
 }
 
+// ---------- tema ----------
+// Sem escolha salva, acompanha o tema do computador.
+const temaDoSistema = matchMedia("(prefers-color-scheme: dark)");
+function aplicarTema() {
+  const tema = localStorage.getItem("tema") || (temaDoSistema.matches ? "escuro" : "claro");
+  document.documentElement.dataset.tema = tema;
+  const outro = tema === "escuro" ? "claro" : "escuro";
+  $("tema").textContent = outro === "claro" ? "☀️" : "🌙";
+  $("tema").title = `Usar tema ${outro}`;
+  $("tema").setAttribute("aria-label", `Usar tema ${outro}`);
+  if (ocorrencias.length) desenhar();
+}
+$("tema").onclick = () => {
+  localStorage.setItem("tema", document.documentElement.dataset.tema === "escuro" ? "claro" : "escuro");
+  aplicarTema();
+};
+temaDoSistema.addEventListener("change", aplicarTema);
+aplicarTema();
+
 // ---------- ligações ----------
 $("alertas").onclick = async () => {
   alertasAtivos = !alertasAtivos;
@@ -323,14 +349,21 @@ const telaLarga = matchMedia("(min-width: 1100px) and (min-height: 650px)");
 function escolherAba(aba) {
   const area = document.querySelector(".area");
   area.dataset.aba = aba;
-  const ativa = telaLarga.matches && aba === "lista" ? "graficos" : aba;
+  // Em telas menores não há "visão geral": ela equivale à lista.
+  const ativa = !telaLarga.matches && aba === "geral" ? "lista" : aba;
   for (const botao of document.querySelectorAll(".abas button")) {
     botao.setAttribute("aria-selected", String(botao.dataset.aba === ativa));
   }
 }
 for (const botao of document.querySelectorAll(".abas button")) botao.onclick = () => escolherAba(botao.dataset.aba);
 telaLarga.addEventListener("change", () => escolherAba(document.querySelector(".area").dataset.aba));
-escolherAba("lista");
+escolherAba("geral");
+
+// Clicar no gráfico filtra a lista; clicar de novo desfaz.
+Graficos.aoClicar((campo, valor) => {
+  $(campo).value = $(campo).value === valor ? "" : valor;
+  desenhar();
+});
 $("atualizar").onclick = async () => {
   const resposta = await fetch("/api/atualizar", { method: "POST", headers: { "x-painel": "1" } }).catch(() => null);
   if (!resposta?.ok) toast("Não foi possível atualizar", resposta?.status === 429 ? "Aguarde alguns segundos." : "O monitor não respondeu.");

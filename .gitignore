@@ -4,3 +4,5 @@ estado.json
 estado.json.tmp
 test-results/
 playwright-report/
+backend/public/local/
+CLAUDE.md

@@ -11,78 +11,91 @@
 <body>
 <header>
   <div class="marca">
-    <img src="/emblema.svg" alt="Emblema do painel" width="46" height="46">
+    <img src="/brasao" alt="Emblema do painel" width="42" height="42">
     <div>
       <h1>Painel de Ocorrências</h1>
       <p>Bombeiros do Paraná · painel não oficial</p>
     </div>
   </div>
+  <img class="viatura" src="/viatura.svg" alt="" width="100" height="42">
   <p class="situacao"><span id="conexao" class="selo">Conectando…</span><span id="proxima"></span></p>
   <div class="acoes">
     <button id="atualizar">↻ Atualizar agora</button>
     <button id="alertas" aria-pressed="false">🔕 Ativar alertas</button>
     <button id="testar">Testar alerta</button>
+    <button id="tema"></button>
   </div>
 </header>
-<main>
-  <p id="aviso" class="aviso" hidden></p>
 
-  <div class="topo">
+<div class="casca">
+  <aside class="lateral">
     <section class="pipeline" aria-label="Etapas do ETL">
-      <article class="etapa" id="etapa-extrair"><h2>1 · Extrair</h2><p>Site dos Bombeiros</p><strong></strong><span></span></article>
-      <article class="etapa" id="etapa-transformar"><h2>2 · Transformar</h2><p>Filtro e novidades</p><strong></strong><span></span></article>
-      <article class="etapa" id="etapa-carregar"><h2>3 · Carregar</h2><p id="destino">Discord</p><strong></strong><span></span></article>
+      <h2>Fluxo de dados</h2>
+      <article class="etapa" id="etapa-extrair"><h3>1 · Extrair</h3><p>Site dos Bombeiros</p><strong></strong><span></span></article>
+      <article class="etapa" id="etapa-transformar"><h3>2 · Transformar</h3><p>Filtro e novidades</p><strong></strong><span></span></article>
+      <article class="etapa" id="etapa-carregar"><h3>3 · Carregar</h3><p id="destino">Discord</p><strong></strong><span></span></article>
     </section>
-    <section class="indicadores" aria-label="Indicadores">
-      <div><strong id="kpi-total">–</strong><span>no período</span></div>
-      <div><strong id="kpi-hora">–</strong><span>na última hora</span></div>
-      <div><strong id="kpi-vitimas">–</strong><span>com vítimas</span></div>
-      <div><strong id="kpi-enviadas">–</strong><span>enviadas ao Discord</span></div>
-    </section>
-  </div>
-
-  <section class="filtros" aria-label="Filtros">
-    <input id="busca" type="search" placeholder="🔎 Buscar endereço, natureza ou registro" aria-label="Buscar">
-    <select id="municipio" aria-label="Município"><option value="">Todos os municípios</option></select>
-    <select id="tipo" aria-label="Tipo"><option value="">Todos os tipos</option></select>
-    <label><input id="so-filtrado" type="checkbox" checked> Alertar só o filtrado</label>
-    <label><input id="abrir-modal" type="checkbox" checked> Abrir detalhes no alerta</label>
-  </section>
-
-  <div class="area" data-aba="lista">
-    <nav class="abas" role="tablist" aria-label="Áreas do painel">
-      <button role="tab" data-aba="lista">Ocorrências</button>
-      <button role="tab" data-aba="graficos">Gráficos</button>
-      <button role="tab" data-aba="historico">Histórico</button>
+    <nav class="abas" role="tablist" aria-label="Visões do painel">
+      <button role="tab" data-aba="geral"><i aria-hidden="true">▦</i> Visão geral</button>
+      <button role="tab" data-aba="lista"><i aria-hidden="true">☰</i> Ocorrências</button>
+      <button role="tab" data-aba="graficos"><i aria-hidden="true">◔</i> Gráficos</button>
+      <button role="tab" data-aba="historico"><i aria-hidden="true">↺</i> Histórico</button>
     </nav>
+  </aside>
 
-    <section id="painel-lista" class="cartao">
-      <h2>Ocorrências <small id="contagem"></small></h2>
-      <div class="rolagem">
-        <table class="lista">
-          <thead><tr><th>Hora</th><th>Ocorrência</th><th>Local</th><th>Vítimas</th></tr></thead>
-          <tbody id="linhas"></tbody>
-        </table>
-      </div>
+  <main>
+    <p id="aviso" class="aviso" hidden></p>
+
+    <section class="filtros" aria-label="Filtros">
+      <input id="busca" type="search" placeholder="🔎 Buscar endereço, natureza ou registro" aria-label="Buscar">
+      <select id="municipio" aria-label="Município"><option value="">Todos os municípios</option></select>
+      <select id="tipo" aria-label="Tipo"><option value="">Todos os tipos</option></select>
+      <label><input id="so-filtrado" type="checkbox" checked> Alertar só o filtrado</label>
+      <label><input id="abrir-modal" type="checkbox" checked> Abrir detalhes no alerta</label>
     </section>
 
-    <section id="painel-graficos">
-      <article class="cartao"><h2>Por hora do dia mais recente</h2><div id="g-hora" class="colunas"></div></article>
-      <article class="cartao"><h2>Por tipo</h2><div id="g-tipo" class="barras"></div></article>
-      <article class="cartao"><h2>Municípios com mais ocorrências</h2><div id="g-municipio" class="barras"></div></article>
+    <section class="indicadores" aria-label="Indicadores">
+      <div><i class="anel" id="anel-total" aria-hidden="true">🚨</i><p><strong id="kpi-total">–</strong><span>no período</span></p></div>
+      <div><i class="anel" id="anel-hora" aria-hidden="true">⏱</i><p><strong id="kpi-hora">–</strong><span>na última hora</span></p></div>
+      <div><i class="anel" id="anel-vitimas"></i><p><strong id="kpi-vitimas">–</strong><span>com vítimas</span></p></div>
+      <div><i class="anel" id="anel-graves"></i><p><strong id="kpi-graves">–</strong><span>graves ou com óbito</span></p></div>
+      <div><i class="anel" aria-hidden="true">💬</i><p><strong id="kpi-enviadas">–</strong><span>enviadas ao Discord</span></p></div>
     </section>
 
-    <section id="painel-historico" class="cartao">
-      <h2>Histórico de consultas</h2>
-      <div class="rolagem">
-        <table class="historico">
-          <thead><tr><th>Início</th><th>Duração</th><th>Extraídas</th><th>Novas</th><th>Enviadas</th><th>Resultado</th></tr></thead>
-          <tbody id="execucoes"></tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-</main>
+    <div class="area" data-aba="geral">
+      <section id="painel-graficos">
+        <article class="cartao"><h2>Por hora do dia mais recente</h2><div id="g-hora" class="grafico"></div></article>
+        <article class="cartao"><h2>Por tipo</h2><div id="g-tipo" class="grafico"></div></article>
+        <article class="cartao"><h2>Municípios com mais ocorrências</h2><div id="g-municipio" class="grafico"></div></article>
+      </section>
+
+      <section id="painel-lista" class="cartao">
+        <h2>Ocorrências <small id="contagem"></small></h2>
+        <div class="rolagem">
+          <table class="lista">
+            <thead><tr><th>Hora</th><th>Ocorrência</th><th>Local</th><th>Vítimas</th></tr></thead>
+            <tbody id="linhas"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="painel-destaques" class="cartao">
+        <h2>Destaques do período</h2>
+        <ul id="destaques"></ul>
+      </section>
+
+      <section id="painel-historico" class="cartao">
+        <h2>Histórico de consultas</h2>
+        <div class="rolagem">
+          <table class="historico">
+            <thead><tr><th>Início</th><th>Duração</th><th>Extraídas</th><th>Novas</th><th>Enviadas</th><th>Resultado</th></tr></thead>
+            <tbody id="execucoes"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
 
 <dialog id="detalhes" aria-labelledby="d-natureza">
   <div class="d-topo">
@@ -102,6 +115,8 @@
 </dialog>
 
 <div id="toasts" aria-live="polite"></div>
+<script src="/vendor/echarts.js"></script>
+<script src="/graficos.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

@@ -1,109 +1,309 @@
-# 🚒 Monitoramento de Ocorrências - Discord
+<p align="center">
+  <img src="backend/public/emblema.svg" alt="" width="84">
+</p>
 
-![Emblema](backend/public/emblema.svg)
+<h1 align="center">Painel de Ocorrências dos Bombeiros do Paraná</h1>
 
-Consulta a [grade de imprensa dos Bombeiros](http://www.bombeiroscascavel.com.br/sysbmnew/grid_imprensa/) (ocorrências do Paraná) e publica as novas em um canal do Discord. Roda sozinho (sem extensão nem Tampermonkey) e tem um painel web em tempo real.
+<p align="center">
+  Acompanhe as ocorrências em tempo real, receba alertas e guarde o histórico para análise.<br>
+  Tudo roda no seu computador. <b>Projeto pessoal, não é um sistema oficial.</b>
+</p>
 
-## Como usar
+<p align="center">
+  <img src="docs/imagens/painel.png" alt="Painel com as etapas da coleta, indicadores, lista de ocorrências e gráficos" width="900">
+</p>
 
-1. Crie um webhook no Discord: *Editar canal → Integrações → Webhooks → Novo webhook → Copiar URL*.
-2. Copie `backend/.env.example` para `backend/.env` e cole a URL em `DISCORD_WEBHOOK_URL`.
-3. Inicie com Docker, na raiz do projeto:
+<p align="center"><sub>As imagens desta página usam ocorrências fictícias.</sub></p>
 
-   ```sh
-   docker compose up -d --build
-   docker compose logs -f     # acompanhar
-   docker compose down        # parar
-   ```
+---
 
-   O container reinicia sozinho em caso de queda ou quando o Docker é reiniciado.
+## Sumário
 
-Sem Docker (Node.js 20.12 ou mais novo, não há dependências para instalar):
+- [O que ele faz](#o-que-ele-faz)
+- [Como ligar](#como-ligar)
+- [Usando o painel](#usando-o-painel)
+- [Avisos no Discord](#avisos-no-discord)
+- [Banco de dados e histórico](#banco-de-dados-e-histórico)
+- [Ajustes](#ajustes)
+- [Problemas comuns](#problemas-comuns)
+- [Para quem vai mexer no código](#para-quem-vai-mexer-no-código)
+- [Privacidade e uso responsável](#privacidade-e-uso-responsável)
+- [Próximos passos](#próximos-passos)
 
-```sh
-cd backend
-npm start
+## O que ele faz
+
+O Corpo de Bombeiros publica as ocorrências em uma [página de imprensa](http://www.bombeiroscascavel.com.br/sysbmnew/grid_imprensa/). Em vez de ficar recarregando aquela página, este projeto faz isso por você, a cada 90 segundos:
+
+```mermaid
+flowchart LR
+    A["🌐 Site dos Bombeiros"] -->|consulta| B["⚙️ Monitor"]
+    B --> C["🖥️ Painel no navegador"]
+    B --> D["💬 Canal do Discord"]
+    B --> E[("🗄️ Banco de dados")]
 ```
 
-Sem a URL do webhook, o programa roda em **modo simulação** e só mostra as mensagens no terminal.
+| Você ganha | Como |
+|---|---|
+| **Visão ao vivo** | um painel que se atualiza sozinho |
+| **Alertas** | som, notificação do Windows e uma janela com os detalhes |
+| **Aviso no celular** | mensagens no Discord, só com o que é novo |
+| **Histórico** | um banco local para estudar os dados |
 
-## Painel em tempo real
+## Como ligar
 
-Com o monitor ligado, abra **http://localhost:8787**.
+Você precisa do [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado e aberto.
 
-- **Topo:** situação da conexão, contagem para a próxima consulta, etapas do ETL (extrair, transformar, carregar) e indicadores.
-- **Lista:** ocorrências mais recentes, com busca e filtros por município e tipo. Clique em uma linha (ou use Enter) para ver os detalhes e abrir o endereço no mapa.
-- **Gráficos e histórico:** por hora, por tipo e por município, e o resultado de cada consulta.
+**1. Baixe o projeto**
 
-No computador tudo cabe em uma tela, com a lista ao lado dos gráficos. No celular e no tablet, essas áreas viram abas.
+```sh
+git clone https://github.com/matthaiosalves/sistema-de-emergencias-CBMPR.git
+cd sistema-de-emergencias-CBMPR
+```
 
-Quando surge uma ocorrência nova, um **modal com os detalhes** abre sozinho; se chegarem várias, navegue entre elas. Para receber só um aviso no canto, desmarque *Abrir detalhes no alerta*. Atualizações são enviadas do monitor para a página por SSE, e o site dos Bombeiros é consultado a cada 90 segundos.
+**2. (Opcional) Configure o Discord**
 
-O painel usa as cores dos bombeiros e um emblema próprio; **não é um sistema oficial**.
+No Discord: *Editar canal → Integrações → Webhooks → Novo webhook → Copiar URL*.
 
-Clique em **Ativar alertas** para receber som e notificação do sistema a cada ocorrência nova. Os alertas só funcionam com a aba aberta. O painel aceita acesso apenas deste computador.
+Depois copie o arquivo `backend/.env.example` para `backend/.env` e cole a URL:
 
-## Banco de dados
+```ini
+DISCORD_WEBHOOK_URL=cole-a-url-aqui
+```
 
-Com o Docker, toda ocorrência coletada é gravada em um **PostgreSQL** local, sem nenhum serviço externo. Das vítimas são guardadas apenas a quantidade e a maior gravidade.
+Sem isso o painel e o banco funcionam do mesmo jeito; só não há mensagens no Discord.
 
-| Dado de acesso | Valor |
+> ⚠️ A URL do webhook funciona como uma senha: quem a tiver consegue postar no seu canal. Não a publique.
+
+**3. Ligue**
+
+```sh
+docker compose up -d --build
+```
+
+**4. Abra o painel:** <http://localhost:8787>
+
+Para parar: `docker compose down`. O monitor volta sozinho quando o Docker é reiniciado, mas fica parado enquanto o computador estiver desligado ou suspenso.
+
+## Usando o painel
+
+### A tela
+
+| Parte | O que mostra |
+|---|---|
+| **Cabeçalho** | se está ao vivo, quanto falta para a próxima consulta e o botão ☀️/🌙 de tema claro ou escuro |
+| **Menu lateral** | as visões *Visão geral*, *Ocorrências*, *Gráficos* e *Histórico* |
+| **Fluxo de dados** | o andamento de cada consulta (Extrair → Transformar → Carregar); fica vermelho onde falhar |
+| **Indicadores** | total, última hora, com vítimas, graves ou com óbito e enviadas ao Discord; os anéis mostram o percentual |
+| **Gráficos** | por hora, por tipo e por cidade |
+| **Lista e destaques** | as ocorrências mais recentes e, ao lado, a cidade líder, o horário de pico, o tipo mais comum e a última ocorrência |
+
+Use a busca e os filtros de **município** e **tipo** para ver só o que interessa.
+
+| Ícone | Tipo |
+|:---:|---|
+| 🔥 | Incêndio |
+| 🚗 | Acidente de trânsito |
+| 🚑 | Atendimento médico |
+| 🛟 | Busca e salvamento |
+| 🚨 | Outros |
+
+### Tema claro e escuro
+
+O painel começa com o tema do computador; o botão ☀️/🌙 no cabeçalho troca e guarda a escolha.
+
+<p align="center">
+  <img src="docs/imagens/painel-escuro.png" alt="Painel no tema escuro" width="760">
+</p>
+
+### Gráficos
+
+Feitos com [Apache ECharts](https://echarts.apache.org/), instalado junto com o projeto (sem CDN): ocorrências por hora separadas por tipo, rosca com a divisão por tipo e as cidades com mais casos. Passe o mouse para ver os valores e **clique em um tipo ou cidade para filtrar** a lista (clique de novo para desfazer).
+
+### Detalhes de uma ocorrência
+
+Clique em qualquer linha. A janela mostra horário, endereço, vítimas, veículos e a unidade que atende, com um botão para abrir o local no mapa.
+
+<p align="center">
+  <img src="docs/imagens/detalhes.png" alt="Janela com os detalhes de uma ocorrência" width="760">
+</p>
+
+### Alertas
+
+1. Clique em **Ativar alertas** e permita as notificações quando o navegador pedir.
+2. Clique em **Testar alerta** para conferir o som e a notificação.
+3. Deixe a aba aberta (pode ficar minimizada).
+
+| Opção | Efeito |
+|---|---|
+| **Alertar só o filtrado** | avisa apenas o que passa nos filtros, como incêndios em uma cidade |
+| **Abrir detalhes no alerta** | abre a janela sozinha; desmarque para receber só um aviso no canto |
+
+São centenas de ocorrências por dia no estado: filtre por cidade ou tipo para não ser interrompido o tempo todo.
+
+### No celular e no tablet
+
+O menu lateral vira abas no topo, e as áreas aparecem uma de cada vez.
+
+<p align="center">
+  <img src="docs/imagens/celular.png" alt="Painel no celular, aba de ocorrências" width="260">
+  &nbsp;&nbsp;
+  <img src="docs/imagens/celular-graficos.png" alt="Painel no celular, aba de gráficos" width="260">
+</p>
+
+> Hoje o painel abre **apenas no computador onde está rodando**. As imagens acima mostram o ajuste a telas pequenas; acessar pelo celular exigiria publicar o painel com senha.
+
+## Avisos no Discord
+
+Cada ocorrência é enviada uma única vez:
+
+```text
+🚗 Acidente de Transito - Colisão
+📍 RUA DAS ARAUCÁRIAS, nº 100 — CURITIBA
+🕐 19/12/2026 23:50 · DEMO1000
+```
+
+- Na primeira vez vão só as **10 mais recentes**, para não lotar o canal.
+- Se o Discord ou o site falharem, o envio é tentado de novo depois.
+- Após **5 falhas seguidas**, o canal recebe um aviso, e outro quando voltar.
+
+## Banco de dados e histórico
+
+Toda ocorrência é guardada em um **PostgreSQL** que sobe junto com o Docker.
+
+| Acesso | |
 |---|---|
 | Endereço | `localhost:5433` |
 | Banco e usuário | `chamados` |
-| Senha | `chamados` (troque com `POSTGRES_PASSWORD` antes da primeira subida) |
+| Senha | `chamados` |
 
-Tabela `ocorrencias`: `registro`, `data_hora`, `municipio`, `endereco`, `natureza`, `obm`, `veiculos`, `vitimas_total`, `gravidade`, `coletada_em`, `atualizada_em`.
+Para trocar a senha, defina `POSTGRES_PASSWORD` em um `.env` na raiz **antes da primeira subida**.
 
-Terminal SQL:
+**Abrir o terminal SQL e fazer uma consulta:**
 
 ```sh
 docker compose exec banco psql -U chamados
 ```
 
 ```sql
+-- As 10 cidades com mais ocorrências
 SELECT municipio, count(*) FROM ocorrencias GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
+
+-- Em que hora do dia acontece mais
+SELECT extract(hour FROM data_hora) AS hora, count(*) FROM ocorrencias GROUP BY 1 ORDER BY 1;
 ```
 
-### Carregar o histórico
+<details>
+<summary><b>Colunas da tabela <code>ocorrencias</code></b></summary>
 
-O site permite consultar dias antigos. A carga busca um dia por vez, com 5 segundos de pausa, e pula o que já foi carregado:
+| Coluna | Conteúdo |
+|---|---|
+| `registro` | número da ocorrência (não repete) |
+| `data_hora` | quando foi recebida |
+| `municipio`, `endereco` | onde foi |
+| `natureza` | o que aconteceu |
+| `obm` | unidade dos bombeiros |
+| `veiculos` | veículos envolvidos |
+| `vitimas_total`, `gravidade` | quantidade e maior gravidade |
+| `coletada_em`, `atualizada_em` | quando o monitor gravou e atualizou |
+
+</details>
+
+### Trazer dias antigos
+
+O site permite consultar datas passadas. A carga busca um dia por vez, com pausa, e pula o que já foi feito:
 
 ```sh
 docker compose run --rm monitor node historico.js --de 2025-01-01 --ate 2025-01-31
 ```
 
-Carregue aos poucos: o site é um serviço público pequeno.
+Cada dia leva cerca de 15 segundos (um ano, por volta de 1h30). Carregue com moderação: é um serviço público pequeno.
 
-**Cuidado:** `docker compose down` mantém os dados, mas `docker compose down -v` **apaga o banco**.
+> ⚠️ `docker compose down` mantém os dados. **`docker compose down -v` apaga o banco inteiro.**
 
-## Configuração (`backend/.env`)
+## Ajustes
 
-| Variável              | Padrão  | Para que serve                                                   |
-| --------------------- | ------- | ---------------------------------------------------------------- |
-| `DISCORD_WEBHOOK_URL` | vazio   | Canal que recebe as mensagens                                    |
-| `INTERVALO_SEGUNDOS`  | `90`    | Tempo entre consultas (mínimo 30)                                |
-| `ENVIAR_AO_INICIAR`   | `10`    | Quantas ocorrências recentes enviar na primeira execução         |
-| `MUNICIPIOS`          | todos   | Lista separada por vírgula, por exemplo `Cascavel,Toledo`        |
+Edite `backend/.env` e rode `docker compose up -d` de novo.
 
-Depois de alterar o `.env`, rode `docker compose up -d` de novo.
+| Variável | Padrão | Para que serve |
+|---|---|---|
+| `DISCORD_WEBHOOK_URL` | vazio | canal que recebe as mensagens |
+| `INTERVALO_SEGUNDOS` | `90` | tempo entre consultas (mínimo 30) |
+| `ENVIAR_AO_INICIAR` | `10` | quantas enviar na primeira execução |
+| `MUNICIPIOS` | todos | enviar ao Discord só estas cidades, ex.: `Cascavel,Toledo` |
 
-## O que é enviado
+O filtro `MUNICIPIOS` vale para o Discord; o painel e o banco continuam com o estado inteiro.
 
-Cada ocorrência vai uma única vez para o Discord, em um bloco com ícone do tipo, natureza, endereço, município, data/hora e registro. Os registros já enviados ficam guardados (volume `estado` no Docker, `backend/estado.json` fora dele). Se o Discord ou o site estiverem fora do ar, o envio é tentado de novo na consulta seguinte.
+### Brasão no cabeçalho
 
-Depois de 5 consultas seguidas com falha, o monitor avisa no canal, e avisa de novo quando voltar a funcionar.
+O projeto usa um emblema próprio. Se quiser ver outro brasão **apenas no seu computador**, salve a imagem como `backend/public/local/brasao.png` e rode `docker compose up -d --build`. Essa pasta fica fora do Git. Brasões oficiais são de uso restrito: não publique o painel com eles sem autorização.
 
-## Testes
+## Problemas comuns
+
+| O que acontece | O que fazer |
+|---|---|
+| O painel não abre | confirme que o Docker Desktop está aberto e rode `docker compose ps` |
+| "Sem conexão com o monitor" | veja o motivo em `docker compose logs monitor` |
+| Uma etapa aparece vermelha | o aviso no topo do painel diz o motivo |
+| Não toca som | clique na página uma vez; o navegador só libera o som depois disso |
+| Não aparece notificação | permita no navegador e confira o "Não incomodar" do Windows |
+| Nada chega no Discord | confira a URL no `backend/.env` e rode `docker compose up -d` |
+| Porta 8787 ou 5433 ocupada | troque o primeiro número da porta no `docker-compose.yml` |
+
+## Para quem vai mexer no código
+
+<details>
+<summary><b>Estrutura, testes e execução sem Docker</b></summary>
+
+```
+backend/
+├── index.js          agenda as consultas e liga o painel
+├── historico.js      carga de dias antigos
+├── src/              coleta, Discord, banco, painel, alertas
+├── public/           a página do painel (HTML, CSS, JS)
+├── features/         cenários em Gherkin
+├── test/             testes de unidade
+└── e2e/              testes de tela (Playwright)
+```
+
+Sem Docker (Node.js 20.12 ou mais novo):
 
 ```sh
 cd backend
-npm test           # unidade (BANCO_TESTE_URL=postgres://chamados:chamados@localhost:5433/chamados inclui o teste do banco)
-npm install        # só na primeira vez, para os testes de tela
-npm run test:tela  # Playwright, usa o Chrome instalado
+npm install
+npm start
 ```
 
-Os cenários em Gherkin estão em `backend/features/`.
+Sem `DATABASE_URL` nada é gravado no banco; sem webhook, as mensagens aparecem no terminal.
+
+Testes:
+
+```sh
+npm test            # unidade
+npm run test:tela   # telas, usa o Chrome instalado
+```
+
+Para incluir o teste do banco, defina `BANCO_TESTE_URL=postgres://chamados:chamados@localhost:5433/chamados`.
+
+A página recebe as novidades por SSE (Server-Sent Events).
+
+</details>
+
+## Privacidade e uso responsável
+
+- Das vítimas, só a **quantidade e a gravidade** chegam ao painel e ao banco. Iniciais e idade são descartadas.
+- O painel e o banco aceitam conexões apenas do próprio computador.
+- O endereço só é enviado ao Google se você clicar em "Ver no mapa".
+- Os dados são de um serviço público. Para pesquisa ou publicação, peça autorização ou a base oficial ao Corpo de Bombeiros.
+- Este painel **não substitui** nenhum canal oficial. Em emergências, ligue **193**.
+
+## Próximos passos
+
+- [x] Coleta automática, painel e alertas
+- [x] Banco de dados local e carga de histórico
+- [ ] Exploração dos dados em notebooks (Jupyter)
+- [ ] Tabelas de análise com dbt e dashboards no Metabase
+- [ ] Previsão de ocorrências por região e horário
+- [ ] Posicionamento de ambulâncias (cobertura máxima)
 
 ## Licença
 

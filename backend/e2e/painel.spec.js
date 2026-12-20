@@ -178,22 +178,6 @@ test("Cenário: Desligar a abertura automática", async ({ page }) => {
     await expect(modal(page)).toContainText("R3");
 });
 
-test("Cenário: Aproveitar a tela do computador", async ({ page }, info) => {
-    test.skip(info.project.name !== "desktop", "só computador");
-    await page.getByLabel("Abrir detalhes no alerta").uncheck();
-    publicar(Array.from({ length: 80 }, (_, i) => nova("X" + i, "CASCAVEL")));
-    await expect(page.locator("#linhas tr")).toHaveCount(80);
-
-    const sobra = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-    expect(sobra).toBeLessThanOrEqual(0);
-    const lista = await page.locator("#painel-lista").boundingBox();
-    const graficos = await page.locator("#painel-graficos").boundingBox();
-    expect(graficos.x).toBeGreaterThanOrEqual(lista.x + lista.width);
-    await page.getByRole("tab", { name: "Histórico" }).click();
-    await expect(page.locator("#painel-historico")).toBeVisible();
-    await expect(page.locator("#painel-lista")).toBeVisible();
-});
-
 test("Cenário: Navegar por abas em telas menores", async ({ page }, info) => {
     test.skip(info.project.name === "desktop", "só celular e tablet");
     await expect(page.locator("#painel-lista")).toBeVisible();
@@ -206,7 +190,7 @@ test("Cenário: Navegar por abas em telas menores", async ({ page }, info) => {
 });
 
 test("Cenário: Identidade visual dos bombeiros", async ({ page }) => {
-    const emblema = page.locator("header img");
+    const emblema = page.locator("header .marca img");
     await expect(emblema).toBeVisible();
     expect(await emblema.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
     await expect(page.locator("header")).toHaveCSS("background-image", /rgb\(179, 18, 27\)/);
@@ -221,4 +205,84 @@ test("Cenário: Lista longa em telas menores", async ({ page }, info) => {
 
     const telas = await page.evaluate(() => document.documentElement.scrollHeight / window.innerHeight);
     expect(telas).toBeLessThan(2.2);
+});
+
+test("Cenário: Escolher entre tema claro e escuro", async ({ page }) => {
+    const fundo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.reload();
+    await expect.poll(fundo).toBe("rgb(11, 18, 32)");
+
+    await page.getByRole("button", { name: "Usar tema claro" }).click();
+    await expect.poll(fundo).toBe("rgb(238, 241, 246)");
+    await page.reload();
+    await expect.poll(fundo).toBe("rgb(238, 241, 246)");
+
+    await page.getByRole("button", { name: "Usar tema escuro" }).click();
+    await expect.poll(fundo).toBe("rgb(11, 18, 32)");
+});
+
+test("Cenário: Ilustração de viatura no cabeçalho", async ({ page }, info) => {
+    const viatura = page.locator("header .viatura");
+    if (info.project.name !== "desktop") return expect(viatura).toBeHidden();
+    await expect(viatura).toBeVisible();
+    expect(await viatura.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+});
+
+test("Cenário: Gráficos interativos", async ({ page }, info) => {
+    if (info.project.name !== "desktop") await page.getByRole("tab", { name: "Gráficos" }).click();
+    for (const id of ["#g-hora", "#g-tipo", "#g-municipio"]) await expect(page.locator(`${id} canvas`)).toBeVisible();
+
+    const opcao = (id) => page.evaluate((seletor) => {
+        const { series, yAxis } = echarts.getInstanceByDom(document.querySelector(seletor)).getOption();
+        return { nomes: series.map((s) => s.name), dados: series[0].data, eixo: yAxis?.[0]?.data };
+    }, id);
+    expect((await opcao("#g-hora")).nomes).toEqual(["Incêndio", "Acidente de trânsito"]);
+    expect((await opcao("#g-tipo")).dados.map((d) => d.value)).toEqual([1, 1]);
+    expect((await opcao("#g-municipio")).eixo).toEqual(["CASCAVEL", "MARINGA"]);
+
+    // Clica na barra de MARINGA.
+    await page.locator("#g-municipio").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    const [x, y] = await page.evaluate(() => {
+        const grafico = echarts.getInstanceByDom(document.querySelector("#g-municipio"));
+        return grafico.convertToPixel({ seriesIndex: 0 }, [0.5, "MARINGA"]);
+    });
+    await page.locator("#g-municipio canvas").click({ position: { x, y } });
+    await expect(page.getByLabel("Município", { exact: true })).toHaveValue("MARINGA");
+    await expect(page.locator("#linhas tr")).toHaveCount(1);
+});
+
+test("Cenário: Painel com menu lateral e visões", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "só computador");
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.getByLabel("Abrir detalhes no alerta").uncheck();
+    publicar(Array.from({ length: 80 }, (_, i) => nova("X" + i, "CASCAVEL")));
+    await expect(page.locator("#linhas tr")).toHaveCount(80);
+
+    const sobra = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    const paineis = ["#painel-lista", "#painel-graficos", "#painel-destaques", ".indicadores"];
+    for (const id of paineis) await expect(page.locator(id)).toBeInViewport({ ratio: 0.99 });
+    expect(await sobra()).toBeLessThanOrEqual(0);
+    const menu = await page.locator(".lateral").boundingBox();
+    const lista = await page.locator("#painel-lista").boundingBox();
+    expect(lista.x).toBeGreaterThanOrEqual(menu.x + menu.width);
+
+    for (const [aba, visivel, oculto] of [["Ocorrências", "#painel-lista", "#painel-graficos"], ["Gráficos", "#painel-graficos", "#painel-lista"], ["Histórico", "#painel-historico", "#painel-lista"]]) {
+        await page.getByRole("tab", { name: aba }).click();
+        await expect(page.locator(visivel)).toBeVisible();
+        await expect(page.locator(oculto)).toBeHidden();
+        expect(await sobra()).toBeLessThanOrEqual(0);
+    }
+    await page.getByRole("tab", { name: "Visão geral" }).click();
+    await expect(page.locator("#painel-lista")).toBeVisible();
+    await expect(page.locator("#painel-graficos")).toBeVisible();
+});
+
+test("Cenário: Destaques do período", async ({ page }) => {
+    publicar([...iniciais, nova("R3", "CASCAVEL")]);
+    const destaques = page.locator("#painel-destaques");
+    await expect(destaques).toContainText("CASCAVEL");
+    await expect(destaques).toContainText("0h");
+    await expect(destaques).toContainText("Incêndio");
 });
