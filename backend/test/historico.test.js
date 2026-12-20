@@ -34,6 +34,10 @@ test("Cenário: Não duplicar e acompanhar atualizações", { skip: !process.env
     const { rows } = await banco.consultar("SELECT veiculos, to_char(data_hora AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') AS quando FROM ocorrencias");
     assert.deepStrictEqual(rows, [{ veiculos: "Moto", quando: "20/12/2026 00:46" }]);
 
+    assert.deepStrictEqual(await banco.linhasParaAnalise(), [
+        { dia: "2026-12-20", hora: 0, municipio: "CASCAVEL", natureza: "Incêndio", vitimas_total: 1, gravidade: "Leve" },
+    ]);
+
     await banco.marcarDia("2026-12-19", 1);
     assert.deepStrictEqual([...(await banco.diasCarregados())], ["2026-12-19"]);
 });
@@ -75,4 +79,30 @@ test("Cenário: Carregar o histórico por período", async () => {
     assert.deepStrictEqual(pausas, [3000, 3000]);
     // Hoje e ontem ainda podem receber ocorrências, então não ficam marcados como completos.
     assert.deepStrictEqual(marcados, ["2026-12-18"]);
+});
+
+test("Cenário: Tentar de novo quando o site demora", async () => {
+    const banco = {
+        diasCarregados: async () => new Set(),
+        salvar: async (lista) => ({ novas: lista.length, atualizadas: 0 }),
+        marcarDia: async () => {},
+    };
+    const carregar = (buscar, pausas) => carregarHistorico({
+        datas: ["2026-12-01"], hoje: "2026-12-20", buscar, banco,
+        pausaMs: 3000, esperar: async (ms) => pausas.push(ms), log: () => {},
+    });
+
+    let chamadas = 0;
+    const pausas = [];
+    await carregar(async () => {
+        if (++chamadas < 3) throw new Error("timeout");
+        return [ocorrencia("R1")];
+    }, pausas);
+    assert.strictEqual(chamadas, 3);
+    assert.deepStrictEqual(pausas, [30000, 60000]);
+
+    // Se o site continua fora, a carga desiste e mostra o erro.
+    chamadas = 0;
+    await assert.rejects(carregar(async () => { chamadas++; throw new Error("fora do ar"); }, []), /fora do ar/);
+    assert.strictEqual(chamadas, 5);
 });

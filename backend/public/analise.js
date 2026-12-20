@@ -1,0 +1,170 @@
+"use strict";
+// Visão "Análise": o histórico do banco em achados, gráficos e previsão.
+const Analise = (() => {
+  const el = (id) => document.getElementById(id);
+  const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const SEMANA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+  const GRUPOS = [["Acidente de Transito", "Acidentes de trânsito", "#e08a00"], ["APH", "Atendimento médico", "#2a78d6"],
+    ["Busca e Salvamento", "Busca e salvamento", "#0e8f83"], ["Incêndio", "Incêndios", "#d7261e"]];
+  const instancias = new Map();
+  let dados = null;
+  let municipio = "";
+  let pedido = 0;
+
+  const variavel = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+  const numero = (n) => n.toLocaleString("pt-BR");
+  const data = (iso) => iso.split("-").reverse().join("/");
+  const diaCurto = (iso) => `${SEMANA[(new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7]} ${data(iso).slice(0, 5)}`;
+
+  function criar(tag, texto, classe) {
+    const elemento = document.createElement(tag);
+    if (texto !== undefined) elemento.textContent = texto;
+    if (classe) elemento.className = classe;
+    return elemento;
+  }
+
+  function grafico(id, opcoes) {
+    if (!instancias.has(id)) {
+      const instancia = echarts.init(el(id));
+      new ResizeObserver(() => instancia.resize()).observe(el(id));
+      instancias.set(id, instancia);
+    }
+    instancias.get(id).setOption(opcoes, true);
+  }
+
+  function base() {
+    return {
+      animationDuration: 300,
+      textStyle: { fontFamily: 'system-ui, "Segoe UI", sans-serif' },
+      tooltip: { renderMode: "richText", trigger: "axis", backgroundColor: variavel("--cartao"), borderColor: variavel("--linha"), textStyle: { color: variavel("--texto") } },
+      grid: { left: 4, right: 8, top: 24, bottom: 2, containLabel: true },
+    };
+  }
+  const eixo = () => ({ axisLine: { lineStyle: { color: variavel("--linha") } }, axisTick: { show: false }, axisLabel: { color: variavel("--fraco"), fontSize: 11 } });
+  const valores = () => ({ ...eixo(), type: "value", axisLine: { show: false }, splitLine: { lineStyle: { color: variavel("--linha") } } });
+  const barras = (categorias, serie, cor) => ({
+    ...base(),
+    xAxis: { ...eixo(), type: "category", data: categorias },
+    yAxis: valores(),
+    series: [{ type: "bar", name: "média por dia", data: serie, barMaxWidth: 28, itemStyle: { color: cor, borderRadius: [4, 4, 0, 0] } }],
+  });
+
+  function achados(a) {
+    const hora = (h) => (h === null ? "–" : `${h}h`);
+    const pct = (p) => (p === null ? "–" : `${numero(p)}%`);
+    const nomes = a.achados.nomesForaDaLista;
+    return [
+      ["Média por dia", numero(a.mediaDia)],
+      ["Pico geral", hora(a.achados.picoGeral)],
+      ["Pico dos acidentes de trânsito", hora(a.achados.picoTransito)],
+      ["Graves no fim de semana", `${pct(a.achados.graveFimDeSemana)} (dia útil: ${pct(a.achados.graveDiaUtil)})`],
+      ["Mês com mais fogo em vegetação", a.achados.mesPicoVegetacao ? MESES[a.achados.mesPicoVegetacao - 1] : "–"],
+      ["Vítimas sem gravidade informada", numero(a.achados.semGravidade)],
+      ["Nomes de cidade fora da lista oficial", numero(nomes.length), nomes.join(", ")],
+    ];
+  }
+
+  function desenhar() {
+    const a = dados;
+    if (!a || !el("painel-analise").offsetWidth) return;
+    el("a-conteudo").hidden = false;
+    el("a-resumo").textContent = a.periodo.de
+      ? `${municipio || "Paraná"}: ${numero(a.total)} ocorrências de ${data(a.periodo.de)} a ${data(a.periodo.ate)} (${a.periodo.dias} dias completos).`
+      : "O banco ainda não tem dias completos.";
+
+    el("a-achados").replaceChildren(...achados(a).map(([rotulo, valor, detalhe]) => {
+      const item = criar("li");
+      // Os nomes aparecem ao passar o mouse.
+      if (detalhe) item.title = detalhe;
+      item.append(criar("span", rotulo), criar("b", valor));
+      return item;
+    }));
+
+    const p = a.previsao;
+    el("a-previsao").replaceChildren(...(p?.dias || []).map((d) => {
+      const item = criar("li");
+      item.append(criar("span", diaCurto(d.data)), criar("b", numero(d.esperado)));
+      return item;
+    }));
+    el("a-erro").textContent = p
+      ? `Média do mesmo dia da semana nas 8 semanas anteriores. Erro médio nos últimos 90 dias: ${numero(p.erro)} por dia (repetindo o dia anterior seria ${numero(p.erroRepetindoOntem)}).`
+      : "Ainda não há semanas suficientes para prever.";
+
+    const sete = a.porDia.map((_, i) => {
+      const janela = a.porDia.slice(Math.max(0, i - 6), i + 1);
+      return Math.round((janela.reduce((s, [, n]) => s + n, 0) / janela.length) * 10) / 10;
+    });
+    grafico("a-dia", {
+      ...base(),
+      legend: { top: 0, right: 0, textStyle: { color: variavel("--texto") } },
+      xAxis: { ...eixo(), type: "category", data: a.porDia.map(([d]) => data(d)) },
+      yAxis: valores(),
+      series: [
+        { type: "line", name: "por dia", data: a.porDia.map(([, n]) => n), showSymbol: false, lineStyle: { width: 1 }, itemStyle: { color: "#9aa3b5" } },
+        { type: "line", name: "média de 7 dias", data: sete, showSymbol: false, lineStyle: { width: 2 }, itemStyle: { color: variavel("--serie") } },
+      ],
+    });
+
+    const escuro = document.documentElement.dataset.tema === "escuro";
+    grafico("a-calor", {
+      ...base(),
+      tooltip: { ...base().tooltip, trigger: "item", formatter: (c) => `${SEMANA[c.value[1]]}, ${c.value[0]}h: ${numero(c.value[2])} por dia` },
+      grid: { left: 4, right: 8, top: 4, bottom: 34, containLabel: true },
+      xAxis: { ...eixo(), type: "category", data: Array.from({ length: 24 }, (_, h) => `${h}h`) },
+      yAxis: { ...eixo(), type: "category", data: SEMANA, inverse: true },
+      visualMap: {
+        min: 0, max: Math.max(1, ...a.calor.flat()), orient: "horizontal", left: "center", bottom: 0, itemHeight: 90, itemWidth: 10,
+        textStyle: { color: variavel("--fraco") }, inRange: { color: escuro ? ["#111a2e", "#3987e5", "#cfe2ff"] : ["#eef4fd", "#2a78d6", "#0b2f5e"] },
+      },
+      series: [{ type: "heatmap", data: a.calor.flatMap((horas, d) => horas.map((n, h) => [h, d, n])) }],
+    });
+
+    GRUPOS.forEach(([grupo, , cor], i) => grafico(`a-grupo-${i}`, barras(MESES, a.meses.grupos[grupo], cor)));
+    grafico("a-vegetacao", barras(MESES, a.meses.vegetacao, "#d7261e"));
+
+    const linha = (...textos) => {
+      const tr = criar("tr");
+      tr.append(...textos.map((t) => criar("td", t)));
+      return tr;
+    };
+    el("a-cidades").replaceChildren(...(a.cidadesGraves.length
+      ? a.cidadesGraves.map((c) => linha(c.municipio, numero(c.ocorrencias), `${numero(c.pct)}%`))
+      : [linha("Poucos casos para calcular um percentual confiável.", "", "")]));
+    const nomeGrupo = (g) => GRUPOS.find(([id]) => id === g)?.[1] || g;
+    el("a-extremos").replaceChildren(...a.extremos.map((e) =>
+      linha(`${data(e.data)} (${diaCurto(e.data).slice(0, 3)})`, numero(e.total), e.tipos.map(([g, n]) => `${nomeGrupo(g)} ${n}`).join(" · "))));
+  }
+
+  function semDados(mensagem) {
+    dados = null;
+    el("a-conteudo").hidden = true;
+    el("a-resumo").textContent = mensagem;
+  }
+
+  // Busca de novo ao abrir a visão ou trocar de município.
+  async function carregar(cidade) {
+    municipio = cidade;
+    const meu = ++pedido;
+    if (!dados) el("a-resumo").textContent = "Calculando a análise…";
+    const resposta = await fetch(`/api/analise?municipio=${encodeURIComponent(cidade)}`, { headers: { "x-painel": "1" } }).catch(() => null);
+    const corpo = resposta?.ok ? await resposta.json() : null;
+    if (meu !== pedido) return; // já há um pedido mais novo
+    if (!corpo) {
+      return semDados(resposta?.status === 404
+        ? "Sem banco de dados. Suba com docker compose up -d para ver a análise."
+        : "Não foi possível ler o banco. Confira se ele está no ar e abra a visão de novo.");
+    }
+    dados = corpo;
+    desenhar();
+  }
+
+  // Linhas da planilha: o total de cada dia e os dias previstos.
+  function tabela() {
+    if (!dados) return null;
+    return [["Dia", "Ocorrências", "Tipo"],
+      ...dados.porDia.map(([d, n]) => [data(d), n, "registrado"]),
+      ...(dados.previsao?.dias || []).map((d) => [data(d.data), numero(d.esperado), "previsão"])];
+  }
+
+  return { carregar, desenhar, tabela };
+})();

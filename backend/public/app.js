@@ -323,6 +323,7 @@ function aplicarTema() {
   $("tema").title = `Usar tema ${outro}`;
   $("tema").setAttribute("aria-label", `Usar tema ${outro}`);
   if (ocorrencias.length) desenhar();
+  Analise.desenhar();
 }
 $("tema").onclick = () => {
   localStorage.setItem("tema", document.documentElement.dataset.tema === "escuro" ? "claro" : "escuro");
@@ -349,6 +350,78 @@ $("recolher").onclick = () => {
   aplicarMenu();
 };
 aplicarMenu();
+
+// ---------- relatórios ----------
+const naAnalise = () => document.querySelector(".area").dataset.aba === "analise";
+
+// Planilha em CSV com ";" e BOM, que o Excel em português abre direto.
+function baixarCsv(nome, linhas) {
+  // Um valor começado por = + - @ seria lido como fórmula.
+  const campo = (v) => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`;
+  const texto = "\ufeff" + linhas.map((linha) => linha.map(campo).join(";")).join("\r\n");
+  const link = criar("a");
+  link.href = URL.createObjectURL(new Blob([texto], { type: "text/csv;charset=utf-8" }));
+  link.download = `${nome}-${new Date().toLocaleDateString("en-CA")}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+$("csv").onclick = () => {
+  if (naAnalise()) {
+    const linhas = Analise.tabela();
+    return linhas ? baixarCsv("analise", linhas) : toast("Nada para exportar", "A análise ainda não carregou.");
+  }
+  baixarCsv("ocorrencias", [
+    ["Data e hora", "Município", "Endereço", "Natureza", "Vítimas", "Gravidade", "Veículos", "Unidade", "Registro"],
+    ...ocorrencias.filter(passa).map((o) => [o.dataHora, o.municipio, o.endereco, o.natureza, o.vitimas.total, o.vitimas.gravidade, o.veiculos, o.obm, o.registro]),
+  ]);
+};
+
+function tituloDoRelatorio() {
+  const partes = [naAnalise() ? "Relatório de análise do histórico" : "Relatório de ocorrências das últimas 24h",
+    $("municipio").value || "Paraná", !naAnalise() && $("tipo").value, `gerado em ${new Date().toLocaleString("pt-BR")}`];
+  $("relatorio-titulo").textContent = partes.filter(Boolean).join(" · ");
+}
+// Os gráficos são desenhados na largura da tela; no papel entra uma imagem que se ajusta à folha.
+function fotografarGraficos() {
+  document.querySelectorAll("img.impresso").forEach((imagem) => imagem.remove());
+  const imagens = [];
+  for (const area of document.querySelectorAll(".grafico, .a-grafico")) {
+    const grafico = area.offsetWidth && echarts.getInstanceByDom(area);
+    if (!grafico) continue;
+    const imagem = criar("img", undefined, "impresso");
+    imagem.alt = area.closest(".cartao")?.querySelector("h2")?.textContent || "Gráfico";
+    imagem.src = grafico.getDataURL({ pixelRatio: 2, backgroundColor: "#fff" });
+    area.after(imagem);
+    imagens.push(imagem);
+  }
+  return Promise.all(imagens.map((imagem) => imagem.decode().catch(() => {})));
+}
+
+// Vale também para quem imprime pelo atalho do navegador.
+window.addEventListener("beforeprint", () => {
+  tituloDoRelatorio();
+  if (!document.querySelector("img.impresso")) fotografarGraficos();
+});
+window.addEventListener("afterprint", () => document.querySelectorAll("img.impresso").forEach((imagem) => imagem.remove()));
+
+// O PDF sai pela impressão do navegador, sempre no tema claro para economizar tinta.
+$("pdf").onclick = () => {
+  const tema = document.documentElement.dataset.tema;
+  const redesenhar = (novo) => {
+    document.documentElement.dataset.tema = novo;
+    desenhar();
+    Analise.desenhar();
+  };
+  tituloDoRelatorio();
+  redesenhar("claro");
+  // Espera a animação dos gráficos terminar antes de imprimir.
+  setTimeout(async () => {
+    await fotografarGraficos();
+    window.print();
+    redesenhar(tema);
+  }, 700);
+};
 
 // ---------- ligações ----------
 $("alertas").onclick = async () => {
@@ -399,6 +472,8 @@ function escolherAba(aba) {
   for (const botao of document.querySelectorAll(".abas button")) {
     botao.setAttribute("aria-selected", String(botao.dataset.aba === ativa));
   }
+  if (aba === "analise") Analise.carregar($("municipio").value);
+  if (aba === "batalhoes") Batalhoes.desenhar(ocorrencias, $("busca").value);
 }
 for (const botao of document.querySelectorAll(".abas button")) botao.onclick = () => escolherAba(botao.dataset.aba);
 telaLarga.addEventListener("change", () => escolherAba(document.querySelector(".area").dataset.aba));
@@ -418,6 +493,13 @@ $("atualizar").onclick = async () => {
   if (!resposta?.ok) toast("Não foi possível atualizar", resposta?.status === 429 ? "Aguarde alguns segundos." : "O monitor não respondeu.");
 };
 for (const id of ["municipio", "tipo", "busca"]) $(id).addEventListener("input", desenhar);
+$("busca").addEventListener("input", () => {
+  if (document.querySelector(".area").dataset.aba === "batalhoes") Batalhoes.desenhar(ocorrencias, $("busca").value);
+});
+// A análise do histórico acompanha o filtro de município.
+$("municipio").addEventListener("input", () => {
+  if (document.querySelector(".area").dataset.aba === "analise") Analise.carregar($("municipio").value);
+});
 preencherOpcoes($("tipo"), TIPOS.map(([nome]) => nome));
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) { naoVistas = 0; marcarAba(); }

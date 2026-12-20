@@ -1,6 +1,8 @@
 // Cenários de tela de features/painel.feature
 const { test, expect } = require("@playwright/test");
 const { criarPainel } = require("../src/painel");
+const { analisar } = require("../src/analise");
+const historico = require("../test/fixtures/historico");
 
 const nova = (registro, municipio, natureza = "Incêndio - Edificação") => ({
     registro, municipio, natureza, obm: "1º BBM", endereco: "RUA DAS <b>FLORES</b>, nº 10",
@@ -27,6 +29,7 @@ test.beforeEach(async ({ page }) => {
     painel = criarPainel({
         intervaloMs: 90000,
         atualizarAgora: () => pedidos++,
+        analise: async (municipio) => analisar(historico, { hoje: "2026-03-02", municipio, minimoGraves: 1 }),
         localizar: async (o) => ({ lat: -24.95, lon: -53.45, preciso: o.registro !== "R2" }),
     });
     // Os testes não acessam o servidor de mapas.
@@ -130,6 +133,7 @@ test("Cenário: Alertar apenas o que passa no filtro", async ({ page }) => {
 test("Cenário: Usar o painel no celular", async ({ page }, info) => {
     publicar([...iniciais, nova("R3", "SAO MIGUEL DO IGUAÇU", "APH - Queda de pessoa de mesmo nível")]);
     await expect(page.locator("#linhas tr")).toHaveCount(3);
+    await page.locator("#d-fechar").click();
 
     const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sobra).toBeLessThanOrEqual(0);
@@ -352,4 +356,97 @@ test("Cenário: Recolher o menu lateral", async ({ page }, info) => {
     await expect.poll(() => largura(".lateral")).toBeLessThan(80);
     await page.getByRole("button", { name: "Expandir menu" }).click();
     await expect.poll(() => largura(".lateral")).toBeGreaterThan(180);
+});
+
+test("Cenário: Ver a análise no painel", async ({ page }) => {
+    await page.getByRole("tab", { name: "Análise" }).click();
+    const analise = page.locator("#painel-analise");
+    await expect(analise).toContainText("01/01/2026 a 01/03/2026");
+    await expect(analise).toContainText("Pico dos acidentes de trânsito");
+    await expect(analise.locator("#a-previsao li")).toHaveCount(7);
+    await expect(analise.locator("canvas").first()).toBeVisible();
+    await expect(analise.locator("#a-extremos tr").first()).toContainText("14/02/2026");
+
+    await page.getByLabel("Município").selectOption("MARINGA");
+    await expect(analise.locator("#a-resumo")).toContainText("60 ocorrências");
+});
+
+async function baixar(page) {
+    const [arquivo] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Baixar Excel/ }).click()]);
+    const partes = [];
+    for await (const parte of await arquivo.createReadStream()) partes.push(parte);
+    return { nome: arquivo.suggestedFilename(), texto: Buffer.concat(partes).toString("utf8") };
+}
+
+test("Cenário: Baixar os dados em planilha", async ({ page }) => {
+    publicar([...iniciais, nova("=R3", "CASCAVEL")]);
+    await expect(page.locator("#linhas tr")).toHaveCount(3);
+    await page.locator("#d-fechar").click();
+    await page.getByLabel("Município").selectOption("CASCAVEL");
+    const lista = await baixar(page);
+    expect(lista.nome).toMatch(/^ocorrencias-.*\.csv$/);
+    expect(lista.texto).toContain('"Data e hora";"Município"');
+    expect(lista.texto).toContain('"R1"');
+    // Texto do site não pode virar fórmula na planilha.
+    expect(lista.texto).toContain(`"'=R3"`);
+    expect(lista.texto).not.toMatch(/MARINGA|Masculino|30 anos/);
+
+    await page.getByRole("tab", { name: "Análise" }).click();
+    await expect(page.locator("#a-previsao li")).toHaveCount(7);
+    const analise = await baixar(page);
+    expect(analise.nome).toMatch(/^analise-.*\.csv$/);
+    expect(analise.texto).toContain('"Dia";"Ocorrências"');
+    expect(analise.texto).toContain("previsão");
+});
+
+test("Cenário: Gerar relatório em PDF", async ({ page }) => {
+    await page.evaluate(() => {
+        localStorage.setItem("tema", "escuro");
+        window.print = () => (window.impresso = document.documentElement.dataset.tema);
+    });
+    await page.reload();
+    await page.evaluate(() => (window.print = () => (window.impresso = document.documentElement.dataset.tema)));
+    await expect(page.locator("#linhas tr")).toHaveCount(2);
+    await page.getByRole("tab", { name: "Gráficos" }).click();
+    await page.getByRole("button", { name: /Gerar PDF/ }).click();
+    await expect.poll(() => page.evaluate(() => window.impresso)).toBe("claro");
+    await expect(page.locator("html")).toHaveAttribute("data-tema", "escuro");
+    // Os gráficos vão para o papel como imagens, com conteúdo.
+    const larguras = await page.locator("img.impresso").evaluateAll((imagens) => imagens.map((i) => i.naturalWidth));
+    expect(larguras.length).toBeGreaterThan(0);
+    expect(Math.min(...larguras)).toBeGreaterThan(100);
+
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".filtros")).toBeHidden();
+    await expect(page.locator(".lateral")).toBeHidden();
+    await expect(page.locator("#relatorio-titulo")).toContainText("Relatório");
+});
+
+test("Cenário: Consultar os batalhões", async ({ page }) => {
+    await page.getByRole("tab", { name: "Batalhões" }).click();
+    const painelUnidades = page.locator("#painel-batalhoes");
+    await expect(painelUnidades).toContainText("193");
+    await expect(painelUnidades.locator(".unidade")).toHaveCount(21);
+    const cascavel = painelUnidades.locator(".unidade", { hasText: /^4º BBM/ });
+    await expect(cascavel).toContainText("Rua General Osório, 2791");
+    await expect(cascavel.getByRole("link", { name: "(45) 3220-0000" })).toHaveAttribute("href", "tel:4532200000");
+    // As duas ocorrências de teste são do 1º BBM.
+    await expect(painelUnidades.locator(".unidade", { hasText: "1º BBM" }).first()).toContainText("2 ocorrências nas últimas 24h");
+    await expect(painelUnidades.locator(".unidade", { hasText: "14º BBM" })).toContainText("não informa");
+
+    await page.getByRole("searchbox").fill("maringa");
+    await expect(painelUnidades.locator(".unidade:visible")).toHaveCount(1);
+});
+
+test("Cenário: Relatório da visão geral leva os gráficos", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "a visão geral só existe no computador");
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.evaluate(() => (window.print = () => (window.impresso = true)));
+    await page.getByRole("button", { name: /Gerar PDF/ }).click();
+    await expect.poll(() => page.evaluate(() => window.impresso)).toBe(true);
+    // Largura de uma folha A4.
+    await page.setViewportSize({ width: 760, height: 1000 });
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("#painel-graficos img.impresso").first()).toBeVisible();
+    await expect(page.locator("#linhas tr").first()).toBeVisible();
 });

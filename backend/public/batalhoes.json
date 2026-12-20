@@ -1,0 +1,26 @@
+{
+  "conferidoEm": "20/12/2026",
+  "unidades": [
+    { "nome": "1º BBM", "cidade": "Curitiba", "endereco": "Av. Presidente Wenceslau Braz, 3968 B - Portão, CEP 81010-001", "telefones": ["(41) 3212-2900"], "whatsapp": "(41) 99107-6440", "obs": "A página oficial traz dois CEPs para a sede. O telefone vem da lista da página inicial.", "fonte": "https://www.bombeiros.pr.gov.br/1BBM" },
+    { "nome": "2º BBM", "cidade": "Ponta Grossa", "endereco": "Praça Roosevelt, 43 - Centro, CEP 84010-690", "telefones": ["(42) 3220-1200"], "whatsapp": "(42) 99484-3464", "fonte": "https://www.bombeiros.pr.gov.br/2BBM" },
+    { "nome": "3º BBM", "cidade": "Londrina", "endereco": "R. Jaguaribe, 473 - Vila Nova, CEP 86025-490", "telefones": ["(43) 3373-2927"], "whatsapp": "(43) 3373-2929", "fonte": "https://www.bombeiros.pr.gov.br/3BBM" },
+    { "nome": "4º BBM", "cidade": "Cascavel", "endereco": "Rua General Osório, 2791 - Ciro Nardi, CEP 85802-070", "telefones": ["(45) 3220-0000"], "fonte": "https://www.bombeiros.pr.gov.br/4BBM" },
+    { "nome": "5º BBM", "cidade": "Maringá", "endereco": "Av. Guaíra, 63 - Zona 07, CEP 87020-050", "telefones": ["(44) 3218-6150"], "fonte": "https://www.bombeiros.pr.gov.br/5BBM" },
+    { "nome": "6º BBM", "cidade": "São José dos Pinhais", "endereco": "Av. Rui Barbosa, 4995 - Afonso Pena, CEP 83040-550", "telefones": ["(41) 3282-0356", "(41) 3299-8050"], "fonte": "https://www.bombeiros.pr.gov.br/6BBM" },
+    { "nome": "7º BBM", "cidade": "Colombo", "endereco": "Rua Aurora Budel Alberti, 732 - São Dimas, CEP 83411-115", "telefones": ["(41) 3281-1977", "(41) 3562-1274"], "fonte": "https://www.bombeiros.pr.gov.br/7BBM" },
+    { "nome": "8º BBM", "cidade": "Paranaguá", "endereco": "Av. Bento Munhoz da Rocha Neto, 5417, CEP 83215-000", "telefones": ["(41) 3427-2006"], "fonte": "https://www.bombeiros.pr.gov.br/8BBM" },
+    { "nome": "9º BBM", "cidade": "Foz do Iguaçu", "endereco": "Av. Paraná, 5725 - Vila A, CEP 85860-290", "telefones": ["(45) 3422-3800"], "whatsapp": "(45) 3422-3801", "obs": "A página oficial traz também o número 6851 para a sede. Confirme antes de ir.", "fonte": "https://www.bombeiros.pr.gov.br/9BBM" },
+    { "nome": "10º BBM", "cidade": "Francisco Beltrão", "endereco": "Av. Prefeito Guiomar de Jesus Lopes, 700, CEP 85602-510", "telefones": ["(46) 3905-2100", "(46) 3905-2111"], "fonte": "https://www.bombeiros.pr.gov.br/10GB" },
+    { "nome": "11º BBM", "cidade": "Apucarana", "endereco": "Rua Ponta Grossa, 1949 - Centro, CEP 86800-030", "telefones": ["(43) 3202-5600", "(43) 3202-5624"], "fonte": "https://www.bombeiros.pr.gov.br/11BBM" },
+    { "nome": "12º BBM", "cidade": "Guarapuava", "endereco": "Rua Senador Pinheiro Machado, 1230, CEP 85010-100", "telefones": ["(42) 3141-1970"], "whatsapp": "(42) 3630-2407", "fonte": "https://www.bombeiros.pr.gov.br/12BBM" },
+    { "nome": "13º BBM", "cidade": "Pato Branco", "endereco": "Rua Presidente Kennedy, 170 - Bortot, CEP 85504-240", "telefones": ["(46) 3272-3000"], "fonte": "https://www.bombeiros.pr.gov.br/13BBM" },
+    { "nome": "14º BBM", "cidade": "Toledo", "endereco": "", "telefones": [], "fonte": "https://www.bombeiros.pr.gov.br/14BBM" },
+    { "nome": "15º BBM", "cidade": "Irati", "endereco": "Rua Coronel Emílio Gomes, 13 - Centro, CEP 84500-054", "telefones": ["(42) 3422-8458"], "fonte": "https://www.bombeiros.pr.gov.br/6CIBM" },
+    { "nome": "1ª CIBM", "cidade": "Ivaiporã", "endereco": "Rod. Celso Fumio Makita, 135 - Centro, CEP 86870-000", "telefones": ["(43) 3472-0810"], "fonte": "https://www.bombeiros.pr.gov.br/1CIBM" },
+    { "nome": "2ª CIBM", "cidade": "Umuarama", "endereco": "Av. Presidente Castelo Branco, 3603 - Centro, CEP 87501-170", "telefones": ["(44) 3621-4150", "(44) 3621-4155"], "fonte": "https://www.bombeiros.pr.gov.br/2CIBM" },
+    { "nome": "3ª CIBM", "cidade": "Santo Antônio da Platina", "endereco": "Rua Marechal Deodoro da Fonseca, 241 - Centro, CEP 86430-000", "telefones": ["(43) 3534-4677"], "fonte": "https://www.bombeiros.pr.gov.br/3CIBM" },
+    { "nome": "4ª CIBM", "cidade": "Cianorte", "endereco": "Av. Allan Kardec, 700 - Parque Industrial, CEP 87207-044", "telefones": ["(44) 3351-3350"], "fonte": "https://www.bombeiros.pr.gov.br/4CIBM" },
+    { "nome": "5ª CIBM", "cidade": "Paranavaí", "endereco": "Av. John Kennedy, 565 - Jardim Iguaçu, CEP 87705-370", "telefones": ["(41) 99564-0319"], "obs": "Número do serviço de prevenção, como publicado.", "fonte": "https://www.bombeiros.pr.gov.br/5CIBM" },
+    { "nome": "GOST", "cidade": "Curitiba", "endereco": "Rua Fortaleza, 1000 - Cajuru, CEP 82930-230", "telefones": ["(41) 3226-7685"], "fonte": "https://www.bombeiros.pr.gov.br/GOST" }
+  ]
+}

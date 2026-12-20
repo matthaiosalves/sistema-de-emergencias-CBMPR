@@ -6,3 +6,5 @@ test-results/
 playwright-report/
 backend/public/local/
 CLAUDE.md
+.venv/
+.ipynb_checkpoints/

@@ -91,7 +91,7 @@ Para parar: `docker compose down`. O monitor volta sozinho quando o Docker é re
 | Parte | O que mostra |
 |---|---|
 | **Cabeçalho** | se está ao vivo, quanto falta para a próxima consulta e o botão ☀️/🌙 de tema claro ou escuro |
-| **Menu lateral** (recolhe no botão **Recolher menu**) | as visões *Visão geral*, *Ocorrências*, *Gráficos*, *Mapa* e *Histórico* |
+| **Menu lateral** (recolhe no botão **Recolher menu**) | as visões *Visão geral*, *Ocorrências*, *Gráficos*, *Mapa*, *Histórico*, *Análise* e *Batalhões* |
 | **Fluxo de dados** | o andamento de cada consulta (Extrair → Transformar → Carregar); fica vermelho onde falhar |
 | **Indicadores** (últimas 24h) | total, última hora, com vítimas, graves ou com óbito e enviadas ao Discord; os anéis mostram o percentual |
 | **Gráficos** | por hora, por tipo e por cidade |
@@ -108,6 +108,21 @@ Use a busca e os filtros de **município** e **tipo** para ver só o que interes
 | 🚑 | Atendimento médico |
 | 🛟 | Busca e salvamento |
 | 🚨 | Outros |
+
+### Análise do histórico
+
+A visão **Análise** resume o banco inteiro: médias e horários de pico, ocorrências por dia, hora e mês, municípios com mais vítimas graves, dias fora do comum e uma **previsão para os próximos 7 dias**. O filtro de município vale para ela também.
+
+A previsão é simples de propósito: a média do mesmo dia da semana nas 8 semanas anteriores. O erro medido nos últimos 90 dias aparece junto. Precisa do banco ligado.
+
+### Batalhões
+
+Endereço, telefone, mapa e página oficial de cada batalhão e companhia, com quantas ocorrências cada um atendeu nas últimas 24h. A busca do topo filtra por nome ou cidade. Os contatos foram copiados de [bombeiros.pr.gov.br](https://www.bombeiros.pr.gov.br/) em 20/12/2026 e ficam em `backend/public/batalhoes.json`. **Em emergência, ligue 193.**
+
+### Relatórios
+
+- **Gerar PDF:** abre a impressão do navegador; escolha *Salvar como PDF*. Sai o que está na tela (ocorrências, gráficos ou análise), sempre no tema claro.
+- **Baixar Excel:** arquivo CSV com as ocorrências filtradas ou, na visão *Análise*, o total por dia e a previsão.
 
 ### Tema claro e escuro
 
@@ -224,7 +239,7 @@ SELECT extract(hour FROM data_hora) AS hora, count(*) FROM ocorrencias GROUP BY 
 
 ### Trazer dias antigos
 
-O site permite consultar datas passadas. A carga busca um dia por vez, com pausa, e pula o que já foi feito:
+O site permite consultar datas passadas. A carga busca um dia por vez, com pausa, e pula o que já foi feito. Se o site demorar a responder, a carga espera e tenta de novo (até 5 vezes):
 
 ```sh
 docker compose run --rm monitor node historico.js --de 2025-01-01 --ate 2025-01-31
@@ -233,6 +248,17 @@ docker compose run --rm monitor node historico.js --de 2025-01-01 --ate 2025-01-
 Cada dia leva cerca de 15 segundos (um ano, por volta de 1h30). Carregue com moderação: é um serviço público pequeno.
 
 > ⚠️ `docker compose down` mantém os dados. **`docker compose down -v` apaga o banco inteiro.**
+
+### Explorar os dados no Jupyter
+
+O notebook [analise/01-exploracao.ipynb](analise/01-exploracao.ipynb) percorre o histórico com texto explicativo, gráficos e as respostas. Com o banco no ar (`docker compose up -d banco`):
+
+```sh
+cd analise
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt     # no Linux/macOS: .venv/bin/pip
+.venv\Scripts\jupyter lab 01-exploracao.ipynb
+```
 
 ## Ajustes
 
@@ -314,7 +340,7 @@ A página recebe as novidades por SSE (Server-Sent Events).
 
 - [x] Coleta automática, painel e alertas
 - [x] Banco de dados local e carga de histórico
-- [ ] Exploração dos dados em notebooks (Jupyter)
+- [x] Exploração dos dados em notebooks (Jupyter)
 - [ ] Tabelas de análise com dbt e dashboards no Metabase
 - [ ] Previsão de ocorrências por região e horário
 - [ ] Posicionamento de ambulâncias (cobertura máxima)

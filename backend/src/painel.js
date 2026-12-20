@@ -10,6 +10,9 @@ const ARQUIVOS = {
     "/app.js": ["app.js", "text/javascript"],
     "/graficos.js": ["graficos.js", "text/javascript"],
     "/mapa.js": ["mapa.js", "text/javascript"],
+    "/analise.js": ["analise.js", "text/javascript"],
+    "/batalhoes.js": ["batalhoes.js", "text/javascript"],
+    "/batalhoes.json": ["batalhoes.json", "application/json"],
     "/style.css": ["style.css", "text/css"],
     "/emblema.svg": ["emblema.svg", "image/svg+xml"],
     "/viatura.svg": ["viatura.svg", "image/svg+xml"],
@@ -45,7 +48,7 @@ const publicar = ({ registro, obm, dataHora, municipio, endereco, natureza, viti
     vitimas: resumirVitimas(vitimas),
 });
 
-function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local"), localizar = criarLocalizador() }) {
+function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local"), localizar = criarLocalizador(), analise }) {
     const clientes = new Set();
     const parada = () => ({ status: "aguardando" });
     const etapasParadas = () => ({ extrair: parada(), transformar: parada(), carregar: parada() });
@@ -136,6 +139,19 @@ function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}
         }
         if (req.method === "GET" && caminho === "/api/municipios") {
             return responder(200, "application/json", JSON.stringify(MUNICIPIOS));
+        }
+        if (req.method === "GET" && caminho === "/api/analise") {
+            if (req.headers["x-painel"] !== "1") return responder(403, "text/plain", "Acesso negado.");
+            if (!analise) return responder(404, "text/plain", "Sem banco de dados.");
+            const municipio = new URL(req.url, "http://localhost").searchParams.get("municipio") || "";
+            analise(municipio).then(
+                (resultado) => responder(200, "application/json", JSON.stringify(resultado)),
+                (erro) => {
+                    console.error(`Análise: ${erro.message || erro.code}`);
+                    responder(502, "text/plain", "Falha ao analisar.");
+                },
+            );
+            return;
         }
         if (req.method === "GET" && caminho === "/api/local") {
             if (req.headers["x-painel"] !== "1") return responder(403, "text/plain", "Acesso negado.");

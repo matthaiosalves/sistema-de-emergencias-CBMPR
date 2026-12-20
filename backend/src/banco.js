@@ -74,6 +74,16 @@ function criarBanco(url, { esquema } = {}) {
             const novas = rows.filter((r) => r.nova).length;
             return { novas, atualizadas: rows.length - novas };
         },
+        // Só o necessário para os números agregados, no horário do Paraná.
+        async linhasParaAnalise() {
+            await preparar();
+            const { rows } = await consultar(`
+                SELECT to_char(local, 'YYYY-MM-DD') AS dia, extract(hour FROM local)::int AS hora,
+                       municipio, natureza, vitimas_total, gravidade
+                FROM (SELECT *, data_hora AT TIME ZONE 'America/Sao_Paulo' AS local FROM ocorrencias) o
+                ORDER BY data_hora`);
+            return rows;
+        },
         async diasCarregados() {
             await preparar();
             const { rows } = await consultar("SELECT to_char(dia, 'YYYY-MM-DD') AS dia FROM dias_carregados");

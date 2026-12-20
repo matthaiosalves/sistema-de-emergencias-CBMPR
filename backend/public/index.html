@@ -43,11 +43,14 @@
       <button role="tab" data-aba="graficos"><i aria-hidden="true">◔</i> <span class="rotulo">Gráficos</span></button>
       <button role="tab" data-aba="mapa"><i aria-hidden="true">🗺</i> <span class="rotulo">Mapa</span></button>
       <button role="tab" data-aba="historico"><i aria-hidden="true">↺</i> <span class="rotulo">Histórico</span></button>
+      <button role="tab" data-aba="analise"><i aria-hidden="true">∿</i> <span class="rotulo">Análise</span></button>
+      <button role="tab" data-aba="batalhoes"><i aria-hidden="true">☎</i> <span class="rotulo">Batalhões</span></button>
     </nav>
   </aside>
 
   <main>
     <p id="aviso" class="aviso" hidden></p>
+    <p id="relatorio-titulo"></p>
 
     <section class="filtros" aria-label="Filtros">
       <input id="busca" type="search" placeholder="🔎 Buscar endereço, natureza ou registro" aria-label="Buscar">
@@ -55,6 +58,7 @@
       <select id="tipo" aria-label="Tipo"><option value="">Todos os tipos</option></select>
       <label><input id="so-filtrado" type="checkbox" checked> Alertar só o filtrado</label>
       <label><input id="abrir-modal" type="checkbox" checked> Abrir detalhes no alerta</label>
+      <span class="exportar"><button id="pdf">📄 Gerar PDF</button> <button id="csv">⬇ Baixar Excel</button></span>
     </section>
 
     <section class="indicadores" aria-label="Indicadores">
@@ -85,6 +89,29 @@
       <section id="painel-destaques" class="cartao">
         <h2>Destaques do período</h2>
         <ul id="destaques"></ul>
+      </section>
+
+      <section id="painel-analise">
+        <p id="a-resumo" class="cartao"></p>
+        <div id="a-conteudo" hidden>
+          <article class="cartao a-largo"><h2>O que os dados mostram</h2><ul id="a-achados" class="a-numeros"></ul></article>
+          <article class="cartao a-largo"><h2>Previsão para os próximos 7 dias</h2><ul id="a-previsao" class="a-numeros"></ul><p id="a-erro" class="a-nota"></p></article>
+          <article class="cartao a-largo"><h2>Ocorrências por dia</h2><div id="a-dia" class="a-grafico"></div></article>
+          <article class="cartao a-largo"><h2>Média por dia da semana e hora</h2><div id="a-calor" class="a-grafico alto"></div></article>
+          <article class="cartao"><h2>Acidentes de trânsito por mês (média por dia)</h2><div id="a-grupo-0" class="a-grafico"></div></article>
+          <article class="cartao"><h2>Atendimento médico por mês (média por dia)</h2><div id="a-grupo-1" class="a-grafico"></div></article>
+          <article class="cartao"><h2>Busca e salvamento por mês (média por dia)</h2><div id="a-grupo-2" class="a-grafico"></div></article>
+          <article class="cartao"><h2>Incêndios por mês (média por dia)</h2><div id="a-grupo-3" class="a-grafico"></div></article>
+          <article class="cartao a-largo"><h2>Fogo em vegetação por mês (média por dia)</h2><div id="a-vegetacao" class="a-grafico"></div></article>
+          <article class="cartao"><h2>Onde há mais vítimas graves</h2><table><thead><tr><th>Município</th><th>Com vítima</th><th>Graves ou óbito</th></tr></thead><tbody id="a-cidades"></tbody></table><p class="a-nota">Municípios com pelo menos 300 ocorrências com vítima.</p></article>
+          <article class="cartao"><h2>Dias fora do comum</h2><table><thead><tr><th>Dia</th><th>Total</th><th>O que puxou</th></tr></thead><tbody id="a-extremos"></tbody></table></article>
+        </div>
+      </section>
+
+      <section id="painel-batalhoes">
+        <p class="cartao b-emergencia">Emergência? Ligue <a href="tel:193">193</a>.</p>
+        <p id="b-nota" class="a-nota"></p>
+        <div id="b-lista"></div>
       </section>
 
       <section id="painel-mapa" class="cartao">
@@ -132,6 +159,8 @@
 <script src="/vendor/leaflet.js"></script>
 <script src="/graficos.js"></script>
 <script src="/mapa.js"></script>
+<script src="/analise.js"></script>
+<script src="/batalhoes.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

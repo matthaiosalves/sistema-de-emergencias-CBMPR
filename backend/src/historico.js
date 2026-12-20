@@ -1,5 +1,21 @@
 // Carga de dias passados para o banco, um dia por vez e com pausa para não sobrecarregar o site.
 const DIA_MS = 24 * 60 * 60 * 1000;
+const TENTATIVAS = 5;
+const ESPERA_MS = 30000;
+
+// Uma resposta lenta do site não pode derrubar uma carga de centenas de dias.
+async function comNovasTentativas(acao, esperar, log) {
+    for (let tentativa = 1; ; tentativa++) {
+        try {
+            return await acao();
+        } catch (erro) {
+            if (tentativa === TENTATIVAS) throw erro;
+            const espera = ESPERA_MS * 2 ** (tentativa - 1);
+            log(`Falha: ${erro.message}. Nova tentativa em ${espera / 1000}s.`);
+            await esperar(espera);
+        }
+    }
+}
 
 function datasEntre(de, ate) {
     const ler = (texto) => {
@@ -22,7 +38,7 @@ async function carregarHistorico({ datas, hoje, buscar, banco, pausaMs, esperar,
     for (const [i, dia] of pendentes.entries()) {
         if (i > 0) await esperar(pausaMs);
         const [ano, mes, numero] = dia.split("-");
-        const ocorrencias = await buscar({ dia: numero, mes, ano });
+        const ocorrencias = await comNovasTentativas(() => buscar({ dia: numero, mes, ano }), esperar, log);
         const { novas } = await banco.salvar(ocorrencias);
         if (dia < ontem) await banco.marcarDia(dia, ocorrencias.length);
         log(`[${i + 1}/${pendentes.length}] ${dia}: ${ocorrencias.length} ocorrência(s), ${novas} nova(s).`);

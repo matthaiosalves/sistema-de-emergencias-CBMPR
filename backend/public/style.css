@@ -253,3 +253,77 @@ button.principal { background: var(--vermelho); border-color: var(--vermelho); c
   .etapa p { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .lateral, .lateral * { transition: none !important; } }
+
+/* ---------- análise do histórico ---------- */
+#painel-analise { display: none; }
+.area[data-aba="analise"] > :not(#painel-analise) { display: none; }
+.area[data-aba="analise"] > #painel-analise { display: flex; flex-direction: column; gap: 10px; }
+/* Os indicadores são das últimas 24 h e confundiriam ao lado dos números do ano. */
+main:has(.area[data-aba="analise"]) .indicadores { display: none; }
+#a-resumo { margin: 0; font-weight: 600; }
+#a-conteudo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#a-conteudo > * { min-width: 0; }
+.a-largo { grid-column: 1 / -1; }
+.a-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.a-numeros li { padding: 6px 10px; border-radius: 10px; background: var(--realce); }
+.a-numeros span { display: block; font-size: 11px; text-transform: uppercase; color: var(--fraco); }
+.a-numeros b { display: block; font-size: 18px; overflow-wrap: anywhere; }
+.a-nota { margin: 6px 0 0; font-size: 12px; color: var(--fraco); }
+.a-grafico { width: 100%; height: 190px; }
+.a-grafico.alto { height: 280px; }
+@media (max-width: 800px) { #a-conteudo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .abas { overflow-x: auto; } }
+@media (min-width: 1100px) and (min-height: 650px) {
+  .area[data-aba="analise"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .area[data-aba="analise"] > #painel-analise { min-height: 0; overflow: auto; }
+  #painel-analise > * { flex: none; }
+}
+
+/* ---------- relatórios ---------- */
+.exportar { display: flex; gap: 6px; margin-left: auto; }
+#relatorio-titulo, img.impresso { display: none; }
+@media print {
+  @page { margin: 10mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { display: block; height: auto; overflow: visible; background: #fff; }
+  header, .lateral, .filtros, #toasts, .aviso, #painel-historico { display: none !important; }
+  .casca, main { display: block; }
+  main { padding: 0; }
+  main > * { margin-bottom: 8px; }
+  #relatorio-titulo { display: block; font-weight: 700; font-size: 15px; }
+  .area, .area > #painel-analise { display: block !important; overflow: visible; }
+  .area:not([data-aba="analise"]) > #painel-analise { display: none !important; }
+  .area > section, #painel-analise > * { margin-bottom: 8px; }
+  .area[data-aba="analise"] > :not(#painel-analise) { display: none !important; }
+  .rolagem { max-height: none; overflow: visible; }
+  .cartao { box-shadow: none; }
+  .cartao:not(#painel-lista), tr { break-inside: avoid; }
+  th { position: static; }
+  #a-conteudo:not([hidden]) { display: block; }
+  #a-conteudo > * { margin-bottom: 8px; }
+  .grafico, .a-grafico { display: none !important; }
+  img.impresso { display: block; max-width: 100%; margin: 0 auto; }
+  /* O relatório da visão geral leva os gráficos, mesmo com a folha estreita. */
+  .area[data-aba="geral"] > #painel-graficos { display: grid !important; }
+  .area[data-aba="geral"] > #painel-destaques { display: block !important; }
+}
+
+/* ---------- batalhões ---------- */
+#painel-batalhoes { display: none; }
+.area[data-aba="batalhoes"] > :not(#painel-batalhoes) { display: none !important; }
+.area[data-aba="batalhoes"] > #painel-batalhoes { display: flex; flex-direction: column; gap: 10px; }
+main:has(.area[data-aba="batalhoes"]) :is(.indicadores, #municipio, #tipo, .filtros label, .exportar) { display: none; }
+.b-emergencia { margin: 0; font-size: 18px; font-weight: 700; border-left: 6px solid var(--vermelho); }
+.b-emergencia a { color: var(--critico); font-size: 24px; }
+#b-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.unidade h3 { margin: 0 0 6px; font-size: 15px; text-transform: uppercase; }
+.unidade p { margin: 0 0 6px; }
+.unidade a { color: inherit; }
+.contatos { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.atendidas { font-weight: 600; color: var(--critico); }
+@media (min-width: 1100px) and (min-height: 650px) {
+  .area[data-aba="batalhoes"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .area[data-aba="batalhoes"] > #painel-batalhoes { min-height: 0; overflow: auto; }
+  #painel-batalhoes > * { flex: none; }
+}
+@media print { .area:not([data-aba="batalhoes"]) > #painel-batalhoes { display: none !important; } }

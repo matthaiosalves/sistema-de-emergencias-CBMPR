@@ -22,3 +22,8 @@ Funcionalidade: Guardar as ocorrências para análise de dados
     Então cada dia é consultado uma vez, com pausa entre as consultas
     E os dias já carregados são pulados
     E um dia ainda em andamento pode ser consultado de novo depois
+
+  Cenário: Tentar de novo quando o site demora
+    Quando uma consulta da carga falha
+    Então ela é repetida depois de uma espera cada vez maior
+    E só desiste se o site continuar fora depois de cinco tentativas

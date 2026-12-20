@@ -117,3 +117,18 @@ test("Cenário: Usar um brasão guardado só neste computador", async (t) => {
     assert.strictEqual((await pedir(porta, "/brasao")).corpo, "imagem-local");
     assert.strictEqual((await pedir(porta, "/vendor/echarts.js")).status, 200);
 });
+
+test("Cenário: Painel sem banco de dados", async (t) => {
+    const { porta } = await subir(t);
+    const resposta = await pedir(porta, "/api/analise", { headers: { "x-painel": "1" } });
+    assert.strictEqual(resposta.status, 404);
+});
+
+test("Cenário: Analisar um município (servidor)", async (t) => {
+    const pedidos = [];
+    const { porta } = await subir(t, { analise: async (municipio) => (pedidos.push(municipio), { total: 1 }) });
+    assert.strictEqual((await pedir(porta, "/api/analise")).status, 403);
+    const resposta = await pedir(porta, "/api/analise?municipio=Maring%C3%A1", { headers: { "x-painel": "1" } });
+    assert.deepStrictEqual([resposta.status, JSON.parse(resposta.corpo)], [200, { total: 1 }]);
+    assert.deepStrictEqual(pedidos, ["Maringá"]);
+});

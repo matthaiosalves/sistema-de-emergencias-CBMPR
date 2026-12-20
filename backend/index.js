@@ -6,6 +6,7 @@ const { abrirEstado } = require("./src/estado");
 const { executarCiclo } = require("./src/monitor");
 const { criarPainel } = require("./src/painel");
 const { criarBanco, comGravacao } = require("./src/banco");
+const { criarAnalise } = require("./src/analise");
 
 const config = carregarConfig();
 const umaVez = process.argv.includes("--uma-vez");
@@ -13,9 +14,10 @@ const simulacao = !config.webhook;
 
 const buscarUltimas24h = criarBuscador();
 const buscar = () => buscarUltimas24h();
+const banco = config.bancoUrl ? criarBanco(config.bancoUrl) : null;
 
 const dependencias = {
-    buscar: config.bancoUrl ? comGravacao(buscar, criarBanco(config.bancoUrl)) : buscar,
+    buscar: banco ? comGravacao(buscar, banco) : buscar,
     enviar: simulacao ? async (texto) => console.log(texto) : (texto) => enviarMensagem(config.webhook, texto),
     estado: abrirEstado(simulacao ? null : config.arquivoEstado),
     municipios: config.municipios,
@@ -34,6 +36,7 @@ let temporizador;
 const painel = criarPainel({
     intervaloMs: config.intervaloMs,
     simulacao,
+    analise: banco && criarAnalise({ carregar: () => banco.linhasParaAnalise() }),
     atualizarAgora: () => {
         if (rodando) return;
         clearTimeout(temporizador);
