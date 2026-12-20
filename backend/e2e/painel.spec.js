@@ -557,6 +557,12 @@ test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
     await expect(previsao.locator("#p-conferencia")).toBeHidden();
     await previsao.getByRole("button", { name: "Acertos e erros" }).click();
     await expect(previsao.locator("#p-conferencia")).toBeVisible();
+    // Previsão por tipo de ocorrência, só no total do estado.
+    await previsao.getByRole("button", { name: "Próximos dias" }).click();
+    await expect(previsao.locator("#p-grupos tr")).toHaveCount(2);
+    await expect(previsao.locator("#p-grupos tr").first()).toContainText("Atendimento médico");
+    await expect(previsao.locator("#p-grupos tr").first()).toContainText("120");
+    await previsao.getByRole("button", { name: "Acertos e erros" }).click();
     // Quando o erro recente passa do que o teste mostrava, o painel avisa.
     await expect(previsao.locator("#p-saude")).toContainText("errando mais que o normal");
     await expect(previsao.locator("#p-saude")).toContainText("21% dos dias foram acertos");
@@ -619,6 +625,10 @@ test("Cenário: Escolher as bases de ambulância", async ({ page }) => {
     const bases = page.locator("#painel-cobertura");
     await expect(bases).toContainText("pelas estradas");
     await expect(bases.locator("#c-explica")).toContainText("Hoje, com unidades em 1 cidade");
+    // Teste com o tempo: as bases escolhidas no passado contra os últimos dias.
+    await expect(bases.locator("#c-explica")).toContainText("Teste com o tempo");
+    await expect(bases.locator("#c-explica")).toContainText("cobririam 58,2% do que aconteceu depois");
+    await expect(bases.locator("#c-explica")).toContainText("a escolha do passado continua valendo");
     await page.locator("#c-bases").fill("1");
     await expect(bases.locator("#c-resumo")).toContainText("60%");
     await expect(bases.locator("#c-lista li")).toHaveCount(1);

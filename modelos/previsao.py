@@ -169,7 +169,7 @@ def explicar_horas(predizer, conhecido, futuro, fundo=60, avaliacoes=57):
     return {"colunas": COLUNAS, "regioes": {"PARANA": estado, **regioes}}
 
 
-def prever(dados, cidades=30, dias_teste=60):
+def prever(dados, cidades=50, dias_teste=60):
     nomes = list(dados.municipio.value_counts().head(cidades).index)
     t = grade(dados, nomes, adiante=HORIZONTE)
     # As primeiras semanas não têm passado suficiente.

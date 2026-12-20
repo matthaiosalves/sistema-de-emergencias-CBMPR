@@ -26,6 +26,10 @@ module.exports = {
             "2026-03-02": { base: 300, total: 305, tipico: 300, fatores: [{ nome: "Chuva", efeito: 3 }, { nome: "Dia da semana", efeito: 2 }] },
             "2026-03-03": { base: 300, total: 306, tipico: 300, fatores: [{ nome: "Feriado e emendas", efeito: -8 }, { nome: "Chuva", efeito: 14 }] },
         },
+        grupos: {
+            APH: { futuro: { "2026-03-02": 120, "2026-03-03": 118 }, erro: 9.1, media: 115.5 },
+            "Acidente de Transito": { futuro: { "2026-03-02": 60, "2026-03-03": 55 }, erro: 7.2, media: 58 },
+        },
         saude: { nivel: "alerta", erroRecente: 41.2, erroTeste: 26.4, acertosRecentes: 21, dias: 14, base: "registradas" },
         intervalos: { "2026-03-02": [270, 335], "2026-03-03": [268, 340] },
         alertas: [{ dia: "2026-03-03", pct: 18, nivel: "alto", fatores: [{ nome: "Chuva", efeito: 14 }] }],
@@ -37,6 +41,7 @@ module.exports = {
     },
     cobertura: {
         geradoEm: "2026-03-02T08:00", periodo: ["2025-03-02", "2026-03-01"], raios: [20, 30], maximo: 3, total: 1000, estradas: true, atual: { bases: ["TOLEDO"], pct: { 20: 10, 30: 10 }, otimo: { 20: 60, 30: 60 } }, semCoordenada: 0,
+        validacao: { dias: 60, bases: 1, raios: { 20: { bases: ["CURITIBA"], passado: 60, recente: 55, otimoRecente: 58, perda: 3 }, 30: { bases: ["CURITIBA"], passado: 60, recente: 58.2, otimoRecente: 58.4, perda: 0.2 } } },
         locais: { CURITIBA: [-25.43, -49.27, 600], CASCAVEL: [-24.95, -53.46, 300], TOLEDO: [-24.72, -53.74, 100] },
         cenarios: {
             20: { 1: { bases: ["CURITIBA"], pct: 60 }, 2: { bases: ["CURITIBA", "CASCAVEL"], pct: 90 }, 3: { bases: ["CURITIBA", "CASCAVEL", "TOLEDO"], pct: 100 } },

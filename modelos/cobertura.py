@@ -80,3 +80,29 @@ def cenarios(demanda, locais, raios=RAIOS_KM, maximo=MAXIMO_BASES, estradas=None
         "locais": {m: [*locais[m], n] for m, n in conhecida.items()},
         "cenarios": resposta,
     }
+
+
+def validar(passado, recente, locais, raios=RAIOS_KM, bases=20, estradas=None):
+    """As bases escolhidas com o passado ainda servem para o período mais recente?
+
+    Escolhe as bases só com a demanda do passado e mede quanto elas cobrem do que aconteceu depois,
+    contra o que as melhores bases para o período recente cobririam."""
+    km = medida(locais, estradas)
+    antes = {m: n for m, n in passado.items() if m in locais}
+    depois = {m: n for m, n in recente.items() if m in locais}
+    total_antes, total_depois = sum(antes.values()), sum(depois.values())
+    pct = lambda coberto, total: round(100 * coberto / total, 1) if total else 0.0
+    saida = {}
+    for raio in raios:
+        escolhidas = cobrir(antes, locais, raio, bases, km)
+        otimo = cobrir(depois, locais, raio, bases, km)
+        no_recente = pct(cobertos_por(depois, escolhidas["bases"], raio, km), total_depois)
+        melhor = max(pct(otimo["coberto"], total_depois), no_recente)  # o solver tem limite de tempo
+        saida[str(raio)] = {
+            "bases": escolhidas["bases"],
+            "passado": pct(escolhidas["coberto"], total_antes),
+            "recente": no_recente,
+            "otimoRecente": melhor,
+            "perda": round(melhor - no_recente, 1),
+        }
+    return saida

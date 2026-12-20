@@ -29,6 +29,14 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Quando abro Acertos e erros
     Então vejo um aviso de que o modelo está errando mais que o normal
 
+  Cenário: Testar com o tempo se as bases escolhidas continuam valendo
+    Quando abro Ambulâncias
+    Então o texto compara as bases escolhidas com o passado e as melhores para os últimos 60 dias
+
+  Cenário: Prever cada tipo de ocorrência
+    Quando abro a previsão do Paraná
+    Então vejo uma tabela com a previsão dos próximos dias para cada tipo de ocorrência
+
   Cenário: O alerta não fecha sozinho
     Dado que apareceu um alerta da previsão
     Então ele continua na barra do topo, sem botão para dispensar

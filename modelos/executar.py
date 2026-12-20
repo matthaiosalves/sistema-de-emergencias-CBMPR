@@ -5,16 +5,16 @@ import subprocess
 import sys
 import time
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import unquote, urlparse
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 import psycopg
 
-from cobertura import cenarios
+from cobertura import cenarios, validar
 from conferencia import conferir, saude
-from diario import ajustar, alertas, prever_diario
+from diario import ajustar, alertas, prever_diario, prever_grupos
 import clima
 from previsao import prever, recorte_continuo
 
@@ -82,6 +82,7 @@ def registrar(conexao, previsao, dados, hoje):
 
 
 NOME_DIARIO = "Diário com previsão do tempo"
+DIAS_VALIDACAO = 60
 
 
 def com_clima(previsao, dados, hoje):
@@ -92,9 +93,11 @@ def com_clima(previsao, dados, hoje):
         total = pd.to_datetime(dados.dia).value_counts().sort_index().asfreq("D", fill_value=0).astype(float)
         observado, na_vespera = clima.buscar(total.index[0].date(), hoje)
         diario = prever_diario(total, observado, na_vespera)
+        grupos = prever_grupos(dados, observado, na_vespera)
     except Exception as erro:  # sem internet ou serviço fora: fica o modelo por hora
         print(f"Sem o clima: {erro}", file=sys.stderr)
         return
+    previsao["grupos"] = grupos
     atual = next(m for m in previsao["modelos"] if m["nome"] == previsao["escolhido"])
     previsao["modelos"].append({"nome": NOME_DIARIO, "erroHora": None, "desvio": None, "erroDiaEstado": diario["erro"]})
     if diario["erro"] < atual["erroDiaEstado"]:
@@ -135,6 +138,15 @@ def ciclo(url):
             atuais={chave(u["cidade"]) for u in unidades if u.get("cidade")},
         )
         cobertura["periodo"] = [str(dados.dia.min()), str(dados.dia.max())]
+        # As bases escolhidas com o passado ainda servem para os últimos 60 dias?
+        corte = atendimentos.dia.max() - timedelta(days=DIAS_VALIDACAO)
+        n_bases = len(cobertura["atual"]["bases"]) if cobertura["atual"] else 20
+        cobertura["validacao"] = {
+            "dias": DIAS_VALIDACAO, "bases": n_bases,
+            "raios": validar(atendimentos[atendimentos.dia <= corte].municipio.value_counts().to_dict(),
+                             atendimentos[atendimentos.dia > corte].municipio.value_counts().to_dict(),
+                             locais, raios=cobertura["raios"], bases=n_bases, estradas=ler("DISTANCIAS_JSON", "src", "distancias-pr.json")),
+        }
         gravar(conexao, "cobertura", cobertura)
         print(f"Cobertura: {cobertura['total']} atendimentos, {cobertura['semCoordenada']} sem coordenada.")
 

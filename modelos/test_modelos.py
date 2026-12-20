@@ -4,10 +4,10 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-from cobertura import cenarios, cobrir, distancia_km
+from cobertura import cenarios, cobrir, distancia_km, validar
 from conferencia import conferir, saude
 from datas import comemorativas, emendas
-from diario import ajustar, alertas, prever_diario, vies_recente
+from diario import ajustar, alertas, prever_diario, prever_grupos, vies_recente
 from previsao import feriados, grade, prever, recorte_continuo
 
 
@@ -133,6 +133,25 @@ class Cobertura(unittest.TestCase):
         self.assertEqual(r["cenarios"]["30"]["1"]["bases"], ["C"])
         self.assertEqual(r["atual"], {"bases": ["D"], "pct": {"30": 2.8}, "otimo": {"30": 41.7}})
 
+    def test_bases_do_passado_contra_o_periodo_mais_recente(self):
+        # No passado A/B pesava mais; no período recente a demanda foi para C.
+        passado = {"A": 20, "B": 20, "C": 5, "D": 1}
+        recente = {"A": 2, "B": 2, "C": 30, "D": 1}
+        r = validar(passado, recente, self.LOCAIS, raios=[30], bases=1)
+        v = r["30"]
+        self.assertIn(v["bases"][0], ["A", "B"])  # as duas cobrem as duas cidades
+        self.assertEqual(v["passado"], 87.0)   # 40 de 46: A e B
+        self.assertEqual(v["recente"], 11.4)   # 4 de 35: A e B pouco chamaram
+        self.assertEqual(v["otimoRecente"], 85.7)  # 30 de 35: só C
+        self.assertEqual(v["perda"], 74.3)
+
+    def test_otimo_do_periodo_recente_nunca_fica_abaixo_das_bases_do_passado(self):
+        # O solver tem limite de tempo e pode devolver uma solução pior; a perda não pode ser negativa.
+        demanda = {"A": 10, "B": 10, "C": 15, "D": 1}
+        r = validar(demanda, demanda, self.LOCAIS, raios=[30], bases=2)["30"]
+        self.assertGreaterEqual(r["perda"], 0)
+        self.assertGreaterEqual(r["otimoRecente"], r["recente"])
+
     def test_escolhe_as_bases_que_cobrem_mais(self):
         demanda = {"A": 10, "B": 10, "C": 15, "D": 1}
         uma = cobrir(demanda, self.LOCAIS, raio_km=30, bases=1)
@@ -152,6 +171,22 @@ class Diario(unittest.TestCase):
         self.assertEqual(len(r["futuro"]), 7)
         self.assertEqual(len(r["teste"]), 30)
         self.assertLess(r["erro"], 5)
+
+    def test_preve_cada_tipo_de_ocorrencia_separado(self):
+        dias = pd.date_range("2025-01-01", periods=300)
+        clima = pd.DataFrame({"chuva": 0.0, "temperatura": 25.0, "rajada": 20.0}, index=pd.date_range("2025-01-01", periods=307))
+        linhas = []
+        for i, d in enumerate(dias):
+            linhas += [{"dia": d.date(), "grupo": "APH"}] * (60 + i % 5)
+            linhas += [{"dia": d.date(), "grupo": "Incêndio"}] * (10 + i % 3)
+        linhas += [{"dia": dias[0].date(), "grupo": "Raro"}] * 2   # tipo com quase nada fica de fora
+        r = prever_grupos(pd.DataFrame(linhas), clima, clima, minimo=500)
+        self.assertEqual(sorted(r), ["APH", "Incêndio"])
+        self.assertEqual(len(r["APH"]["futuro"]), 7)
+        primeiro = list(r["APH"]["futuro"])[0]
+        self.assertAlmostEqual(r["APH"]["futuro"][primeiro], 62, delta=6)
+        self.assertAlmostEqual(r["Incêndio"]["futuro"][primeiro], 11, delta=3)
+        self.assertIn("erro", r["APH"])
 
     def test_intervalo_cobre_a_previsao_e_abre_com_os_dias(self):
         dias = pd.date_range("2025-01-01", periods=300)

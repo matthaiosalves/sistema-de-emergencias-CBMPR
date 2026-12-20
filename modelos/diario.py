@@ -196,3 +196,17 @@ def ajustar(previsao, totais):
                 fator = totais[dia] / estado[dia]
                 e["base"] = [round(v * fator, 3) for v in e["base"]]
                 e["efeitos"] = [[round(v * fator, 3) for v in linha] for linha in e["efeitos"]]
+
+
+def prever_grupos(dados, clima, previsto_na_vespera, minimo=1000):
+    """O mesmo modelo diário, para cada tipo de ocorrência com volume suficiente."""
+    saida = {}
+    for grupo, linhas in dados.groupby("grupo"):
+        if len(linhas) < minimo:
+            continue
+        total = pd.to_datetime(linhas.dia).value_counts().sort_index()
+        inicio = pd.to_datetime(dados.dia).min()
+        total = total.reindex(pd.date_range(inicio, total.index.max()), fill_value=0).astype(float)
+        r = prever_diario(total, clima, previsto_na_vespera)
+        saida[grupo] = {"futuro": r["futuro"], "erro": r["erro"], "media": round(float(total.iloc[-28:].mean()), 1)}
+    return saida

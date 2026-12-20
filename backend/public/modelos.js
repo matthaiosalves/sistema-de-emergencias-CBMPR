@@ -179,6 +179,21 @@ const Modelos = (() => {
       series: [{ type: "bar", name: "esperado", data: dia.horas.map((v, h) => ({ value: v, itemStyle: { color: h === horaEscolhida ? variavel("--n-alto") : variavel("--serie"), borderRadius: [4, 4, 0, 0] } })), barMaxWidth: 22 }],
     }, true);
 
+    const grupos = Object.entries(d.grupos || {});
+    el("p-cartao-grupos").hidden = Boolean(cidade) || !grupos.length;
+    if (grupos.length) {
+      const diasGrupo = Object.keys(grupos[0][1].futuro);
+      const rotulo = { APH: "Atendimento médico", "Acidente de Transito": "Acidente de trânsito" };
+      const cabeca = criar("tr");
+      cabeca.append(...["Tipo", "Últimos 28 dias", ...diasGrupo.map(curto)].map((t) => criar("th", t)));
+      el("p-grupos-cab").replaceChildren(cabeca);
+      el("p-grupos").replaceChildren(...grupos.map(([nome, g]) => {
+        const linha = criar("tr");
+        linha.append(...[rotulo[nome] || nome, numero(g.media), ...diasGrupo.map((x) => numero(Math.round(g.futuro[x])))].map((t) => criar("td", t)));
+        return linha;
+      }));
+    }
+
     const conferidos = d.conferencia || [];
     el("p-cartao-conferencia").hidden = Boolean(cidade) || !conferidos.length;
     const s = d.saude;
@@ -225,6 +240,10 @@ const Modelos = (() => {
     if (d.atual) {
       const n = d.atual.bases.length;
       frases.push(`Hoje, com unidades em ${n} cidade${n > 1 ? "s" : ""}, o alcance nesse raio é de ${numero(d.atual.pct[raio])}%. Escolhendo as cidades só por esta conta, o mesmo número chegaria a ${numero(d.atual.otimo[raio])}%.`);
+    }
+    const v = d.validacao?.raios?.[raio];
+    if (v) {
+      frases.push(`Teste com o tempo: escolhendo ${d.validacao.bases} bases só com os atendimentos de antes dos últimos ${d.validacao.dias} dias, elas cobririam ${numero(v.recente)}% do que aconteceu depois. As melhores para esse período cobririam ${numero(v.otimoRecente)}%${v.perda >= 1 ? `: a demanda mudou e a escolha do passado perde ${numero(v.perda)} pontos` : ": a escolha do passado continua valendo"}.`);
     }
     frases.push(d.estradas ? "A distância é medida pelas estradas, do centro de uma cidade ao de outra, sem considerar o trânsito."
       : "A conta usa distância em linha reta: pelas estradas, o alcance real é menor.");

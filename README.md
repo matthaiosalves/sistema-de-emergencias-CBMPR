@@ -170,6 +170,8 @@ Dado um raio de atendimento e um número de bases, onde colocá-las para cobrir 
 
 A distância é a **pelas estradas**, calculada uma vez com [OSRM](https://project-osrm.org/) rodando localmente sobre o mapa do OpenStreetMap e guardada em `backend/src/distancias-pr.json`. O painel compara o resultado com as cidades que **hoje têm unidade dos bombeiros** (lista de batalhões): em 20/12/2026, com raio de 30 km, as 20 cidades atuais alcançavam 78% dos atendimentos, e 20 cidades escolhidas só por esta conta chegariam a 86%.
 
+**Teste com o tempo:** as bases são escolhidas só com os atendimentos de antes dos últimos 60 dias e medidas contra o que aconteceu depois, comparando com as melhores bases para esse período. Mostra se a escolha do passado continua valendo ou se a demanda mudou de lugar.
+
 > ⚠️ É um estudo, não uma recomendação: mede do centro de uma cidade ao de outra e não considera trânsito, quantidade de viaturas, população nem outros serviços (como o SAMU). Nem toda unidade da lista tem ambulância.
 
 ### Batalhões
@@ -253,7 +255,7 @@ O menu lateral vira abas no topo, e as áreas aparecem uma de cada vez.
 
 ## Machine learning: a previsão
 
-A aba **Previsão** responde "quantas ocorrências esperar nos próximos 7 dias?", para o estado e para as 30 cidades com mais movimento (as outras são somadas). Ela é dividida em *Próximos dias*, *Acertos e erros* e *Modelos*, e o quadro **O que isso significa** traduz os números em frases.
+A aba **Previsão** responde "quantas ocorrências esperar nos próximos 7 dias?", para o estado e para as 50 cidades com mais movimento (as outras são somadas). Ela é dividida em *Próximos dias*, *Acertos e erros* e *Modelos*, e o quadro **O que isso significa** traduz os números em frases.
 
 Tudo é treinado no seu computador, no serviço `modelos`, que a cada 6 horas retreina do zero com os dados novos:
 
@@ -270,7 +272,7 @@ Ao escolher um dia, o quadro **Por que esse número?** mostra quanto cada fator 
 
 Como o modelo do total do dia é linear, a contribuição de cada fator (coeficiente × quanto o fator se afasta do normal) **é exatamente o valor SHAP**, sem precisar da biblioteca. Vale para o total do estado. Para cada **cidade e hora** (gradient boosting) usa-se a biblioteca `shap` (explicador por permutação, com horas recentes da própria cidade como referência): ao escolher uma cidade, o quadro mostra quanto cada fator (hora do dia, dia da semana, mês, feriado, média das últimas semanas…) somou ou tirou, e clicar numa barra do gráfico por hora mostra aquela hora. Base + efeitos fecham com a previsão. O alerta fica fixo na barra do topo e o aviso na página só fecha pelo ×.
 
-Cada alerta tem um **peso**, pelo tamanho do desvio: **atenção** (amarelo, 10 a 15%), **alto** (laranja, 15 a 25%) e **crítico** (vermelho, 25% ou mais). Uma **barra de alertas** no topo, visível em qualquer visão, lista os do mais pesado ao mais leve, com os motivos; clicar leva ao dia na previsão, e o **×** dispensa só aquele aviso.
+Cada alerta tem um **peso**, pelo tamanho do desvio: **atenção** (amarelo, 10 a 15%), **alto** (laranja, 15 a 25%) e **crítico** (vermelho, 25% ou mais). Uma **barra de alertas** no topo, visível em qualquer visão, lista os do mais pesado ao mais leve, com os motivos; clicar leva ao dia na previsão. Alerta não se dispensa: fica na barra enquanto a previsão o mantiver.
 
 A página confere a previsão a cada 5 minutos, sem recarregar: um dia fora do normal que ainda não foi avisado vira um aviso na tela (com som, se os alertas estiverem ativos). Os modelos recalculam a cada 6 horas, então é nesse ritmo que o alerta pode surgir.
 
@@ -279,6 +281,12 @@ Dias previstos a **10% ou mais** do normal para o mesmo dia da semana ganham um 
 <p align="center">
   <img src="docs/imagens/previsao.png" alt="Previsão com o alerta de dia atípico e o quadro Por que esse número" width="820">
 </p>
+
+### Faixa de confiança, tipos de ocorrência e saúde do modelo
+
+- **Faixa de confiança:** o total do dia no estado vem com um intervalo de 80% ("entre 270 e 335"), calculado pelos erros dos dias de teste; a faixa abre com a raiz do número de dias à frente.
+- **Por tipo de ocorrência:** atendimento médico, acidente de trânsito, incêndio etc. são previstos separadamente, com o mesmo modelo diário com clima, numa tabela de 7 dias.
+- **Saúde do modelo:** em *Acertos e erros*, um aviso aparece quando o erro das últimas 2 semanas passa de 1,25 vez o do teste (atenção) ou 1,5 vez (alerta), ou quando menos de 30% dos dias foram acertos. É o sinal de que o padrão das ocorrências, ou o site, mudou.
 
 ### Quanto ela acerta
 
@@ -536,6 +544,8 @@ A página recebe as novidades por SSE (Server-Sent Events).
 - [x] Clima na previsão e conferência dos acertos
 - [ ] Férias escolares e eventos na previsão, com um segundo ano de histórico
 - [x] Distância por estrada e bases atuais no posicionamento
+- [x] Faixa de confiança, previsão por tipo de ocorrência, saúde do modelo e mapa de calor por cidade e hora
+- [x] SHAP por cidade e hora (biblioteca `shap`)
 
 ## Licença
 
