@@ -20,6 +20,16 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Então vejo quanto cada fator somou ou tirou em relação a um dia médio
     E dias muito acima ou abaixo do normal para o dia da semana ganham um alerta com os motivos
 
+  Cenário: Receber o alerta da previsão sem recarregar
+    Dado o painel aberto em qualquer visão
+    Quando o serviço de modelos calcula um dia fora do normal que ainda não foi avisado
+    Então aparece um aviso na página, com som se os alertas estiverem ativos
+    E o mesmo alerta não avisa duas vezes
+
+  Cenário: Os arquivos do painel não ficam velhos no navegador
+    Quando o painel é atualizado
+    Então um recarregamento comum já traz a versão nova
+
   Cenário: Conferir o que a previsão acertou
     Dado previsões registradas antes de cada dia
     Quando o dia termina

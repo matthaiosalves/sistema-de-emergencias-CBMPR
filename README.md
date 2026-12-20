@@ -270,6 +270,8 @@ Ao escolher um dia, o quadro **Por que esse número?** mostra quanto cada fator 
 
 Como o modelo do total do dia é linear, a contribuição de cada fator (coeficiente × quanto o fator se afasta do normal) **é exatamente o valor SHAP**, sem precisar da biblioteca. Vale só para o total do estado; a divisão por cidade e hora (gradient boosting) não tem essa explicação.
 
+A página confere a previsão a cada 5 minutos, sem recarregar: um dia fora do normal que ainda não foi avisado vira um aviso na tela (com som, se os alertas estiverem ativos). Os modelos recalculam a cada 6 horas, então é nesse ritmo que o alerta pode surgir.
+
 Dias previstos a **10% ou mais** do normal para o mesmo dia da semana ganham um alerta amarelo no topo e um ⚠ no botão do dia, com os motivos que mais pesam. É uma estimativa, não uma certeza.
 
 <p align="center">

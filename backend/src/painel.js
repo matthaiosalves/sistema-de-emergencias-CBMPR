@@ -105,7 +105,8 @@ function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}
 
     const servidor = http.createServer((req, res) => {
         const responder = (status, tipo, corpo) => {
-            res.writeHead(status, { ...SEGURANCA, "content-type": `${tipo}; charset=utf-8` });
+            // no-cache: o navegador confere a versão nova a cada recarregamento, sem precisar de Ctrl+F5.
+            res.writeHead(status, { ...SEGURANCA, "content-type": `${tipo}; charset=utf-8`, "cache-control": "no-cache" });
             res.end(corpo);
         };
         // Só aceita acesso pelo endereço local, o que também barra DNS rebinding.

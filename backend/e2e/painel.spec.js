@@ -469,6 +469,31 @@ test("Cenário: Relatório da visão geral leva os gráficos", async ({ page }, 
     await expect(page.locator("#linhas tr").first()).toBeVisible();
 });
 
+test("Cenário: Receber o alerta da previsão sem recarregar", async ({ page }) => {
+    // A primeira leitura só guarda o que já existe; um alerta novo vira aviso na página.
+    await page.evaluate(() => conferirAlertasPrevisao());
+    await expect(page.locator(".toast")).toHaveCount(0);
+    modelos.previsao.alertas.push({ dia: "2026-03-05", pct: -22, fatores: [{ nome: "Feriado e emendas", efeito: -30 }] });
+    try {
+        await page.evaluate(() => conferirAlertasPrevisao());
+        await expect(page.locator(".toast")).toContainText("05/03");
+        await expect(page.locator(".toast")).toContainText("22% abaixo");
+        // O mesmo alerta não avisa de novo.
+        await page.locator(".toast").click();
+        await page.evaluate(() => conferirAlertasPrevisao());
+        await expect(page.locator(".toast")).toHaveCount(0);
+    } finally {
+        modelos.previsao.alertas.pop();
+    }
+});
+
+test("Cenário: Os arquivos do painel não ficam velhos no navegador", async ({ page }) => {
+    for (const caminho of ["/app.js", "/modelos.js", "/"]) {
+        const resposta = await page.request.get(endereco + caminho);
+        expect(resposta.headers()["cache-control"]).toBe("no-cache");
+    }
+});
+
 test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
     await page.getByRole("tab", { name: "Previsão" }).click();
     const previsao = page.locator("#painel-previsao");

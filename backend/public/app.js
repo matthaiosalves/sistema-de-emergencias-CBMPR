@@ -425,6 +425,37 @@ $("pdf").onclick = () => {
   Relatorio.ocorrencias(ocorrencias.filter(passa), municipio, $("tipo").value);
 };
 
+// ---------- atualização sozinha ----------
+const ABERTA = () => document.querySelector(".area").dataset.aba;
+const diaCurto = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
+
+// Avisa quando a previsão passa a ter um dia fora do normal que ainda não foi avisado.
+async function conferirAlertasPrevisao() {
+  const resposta = await fetch("/api/modelos?nome=previsao", { headers: { "x-painel": "1" } }).catch(() => null);
+  if (!resposta?.ok) return;
+  const alertas = (await resposta.json()).alertas || [];
+  const vistos = JSON.parse(localStorage.getItem("alertasPrevisao") || "null");
+  localStorage.setItem("alertasPrevisao", JSON.stringify(alertas.map((a) => a.dia)));
+  if (!vistos) return; // primeira leitura: só guarda
+  for (const a of alertas.filter((x) => !vistos.includes(x.dia))) {
+    const motivos = a.fatores.map((f) => f.nome).join(", ");
+    if (alertasAtivos) tocar();
+    toast("⚠ Previsão: dia fora do normal",
+      `${diaCurto(a.dia)}: cerca de ${Math.abs(a.pct)}% ${a.pct > 0 ? "acima" : "abaixo"} do normal${motivos ? `. Pesa mais: ${motivos}` : ""}.`,
+      () => document.querySelector('[data-aba="previsao"]').click());
+  }
+}
+conferirAlertasPrevisao();
+setInterval(conferirAlertasPrevisao, 5 * 60 * 1000);
+
+// A visão aberta se atualiza sozinha; os modelos recalculam a cada 6 horas e a análise, a cada 10 minutos.
+setInterval(() => {
+  const aba = ABERTA();
+  if (aba === "analise") Analise.carregar($("municipio").value);
+  if (aba === "previsao") Modelos.previsao($("municipio").value);
+  if (aba === "cobertura") Modelos.cobertura();
+}, 5 * 60 * 1000);
+
 // ---------- abas internas (análise e previsão) ----------
 for (const botao of document.querySelectorAll(".sub-abas button")) {
   botao.onclick = () => {
