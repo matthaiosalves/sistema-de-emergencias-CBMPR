@@ -42,6 +42,15 @@ class Previsao(unittest.TestCase):
         self.assertEqual(cascavel[0]["dia"], "2026-07-20")
         self.assertAlmostEqual(cascavel[0]["horas"][18], 4, delta=0.6)
         self.assertAlmostEqual(r["regioes"]["PARANA"][0]["total"], 5, delta=0.8)
+        # SHAP por cidade, dia e hora: base + efeitos fecham com a previsão de cada hora.
+        h = r["horas"]
+        self.assertEqual(h["colunas"][1], "hora")
+        for regiao in ("CASCAVEL", "PARANA"):
+            dia = r["regioes"][regiao][0]
+            e = h["regioes"][regiao][dia["dia"]]
+            self.assertEqual(len(e["efeitos"]), 24)
+            for hora in (8, 18):
+                self.assertAlmostEqual(e["base"][hora] + sum(e["efeitos"][hora]), dia["horas"][hora], delta=0.15)
         # Os dias de teste viram previsões simuladas, para conferir com o que aconteceu.
         self.assertEqual(len(r["simuladas"]), 30)
         self.assertEqual(r["simuladas"][-1][0], "2026-07-19")
@@ -126,7 +135,12 @@ class Diario(unittest.TestCase):
         dia = list(r["futuro"])[0]
         e = r["explicacao"][dia]
         efeitos = {f["nome"]: f["efeito"] for f in e["fatores"]}
-        self.assertGreater(efeitos["Chuva"], 5)
+        self.assertGreater(efeitos["Chuva prevista"], 5)
+        # Cada fator traz o valor que o explica, e o nível recente fica à parte dos motivos.
+        chuva = next(f for f in e["fatores"] if f["nome"] == "Chuva prevista")
+        self.assertEqual(chuva["detalhe"], "30,0 mm")
+        self.assertFalse(chuva["nivel"])
+        self.assertTrue(all(f["detalhe"] for f in e["fatores"]))
         # A base mais os efeitos fecham com a previsão.
         self.assertAlmostEqual(e["base"] + sum(efeitos.values()), r["futuro"][dia], delta=0.5)
 
@@ -140,6 +154,7 @@ class Diario(unittest.TestCase):
         self.assertEqual(avisos[0]["pct"], 20)
         self.assertEqual(avisos[0]["nivel"], "alto")
         self.assertEqual(avisos[0]["fatores"][0]["nome"], "Feriado e emendas")
+        self.assertEqual(len(avisos[0]["fatores"]), 2)
 
     def test_classifica_o_peso_do_alerta(self):
         def nivel(pct):

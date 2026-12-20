@@ -253,17 +253,26 @@ function abrirDetalhes(lista) {
   janela.showModal();
 }
 
-function toast(titulo, texto, aoClicar, nivel) {
+function toast(titulo, texto, aoClicar, nivel, fixo = false) {
   const caixa = criar("div", undefined, "toast");
   if (nivel) caixa.dataset.nivel = nivel;
   caixa.append(criar("strong", titulo), criar("span", texto));
   caixa.onclick = () => {
-    caixa.remove();
+    if (!fixo) caixa.remove();
     aoClicar?.();
   };
+  // O × só fecha o aviso; clicar no resto dele leva até o assunto.
+  const fechar = criar("button", "×", "toast-fechar");
+  fechar.title = "Fechar este aviso";
+  fechar.setAttribute("aria-label", "Fechar este aviso");
+  fechar.onclick = (e) => {
+    e.stopPropagation();
+    caixa.remove();
+  };
+  caixa.append(fechar);
   $("toasts").append(caixa);
   while ($("toasts").children.length > 4) $("toasts").firstChild.remove();
-  setTimeout(() => caixa.remove(), 12000);
+  if (!fixo) setTimeout(() => caixa.remove(), 12000);
 }
 
 function notificar(titulo, texto, id, lista) {
@@ -432,14 +441,11 @@ const diaCurto = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
 
 const NIVEL = { atencao: "Atenção", alto: "Alto", critico: "Crítico" };
 const PESO = { atencao: 1, alto: 2, critico: 3 };
-const dispensados = () => JSON.parse(localStorage.getItem("alertasDispensados") || "[]");
 
 // Barra fixa no topo, em qualquer visão: do alerta mais pesado ao mais leve, um chip por dia.
 function desenharBarraAlertas(alertas) {
-  const fora = dispensados();
-  const ativos = alertas.filter((a) => !fora.includes(a.dia)).sort((a, b) => (PESO[b.nivel] || 0) - (PESO[a.nivel] || 0) || a.dia.localeCompare(b.dia));
-  // Alerta que saiu da previsão deixa de ocupar a lista de dispensados.
-  localStorage.setItem("alertasDispensados", JSON.stringify(fora.filter((d) => alertas.some((a) => a.dia === d))));
+  // Alerta não se dispensa: fica na barra enquanto a previsão o mantiver.
+  const ativos = [...alertas].sort((a, b) => (PESO[b.nivel] || 0) - (PESO[a.nivel] || 0) || a.dia.localeCompare(b.dia));
   $("barra-alertas").hidden = !ativos.length;
   $("barra-alertas").replaceChildren(...ativos.map((a) => {
     const chip = criar("div", undefined, "alerta-chip");
@@ -452,14 +458,7 @@ function desenharBarraAlertas(alertas) {
       document.querySelector('[data-aba="previsao"]').click();
       Modelos.previsao($("municipio").value).then(() => Modelos.escolherDia(a.dia));
     };
-    const fechar = criar("button", "×", "fechar");
-    fechar.title = "Dispensar este alerta";
-    fechar.setAttribute("aria-label", "Dispensar este alerta");
-    fechar.onclick = () => {
-      localStorage.setItem("alertasDispensados", JSON.stringify([...dispensados(), a.dia]));
-      desenharBarraAlertas(alertas);
-    };
-    chip.append(abrir, fechar);
+    chip.append(abrir);
     return chip;
   }));
 }
@@ -478,7 +477,7 @@ async function conferirAlertasPrevisao() {
     if (alertasAtivos) tocar();
     toast(`⚠ Previsão: alerta ${(NIVEL[a.nivel] || "Atenção").toLowerCase()}`,
       `${diaCurto(a.dia)}: cerca de ${Math.abs(a.pct)}% ${a.pct > 0 ? "acima" : "abaixo"} do normal${motivos ? `. Pesa mais: ${motivos}` : ""}.`,
-      () => document.querySelector('[data-aba="previsao"]').click(), a.nivel);
+      () => document.querySelector('[data-aba="previsao"]').click(), a.nivel, true);
   }
 }
 conferirAlertasPrevisao();

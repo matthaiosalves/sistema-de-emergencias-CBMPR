@@ -16,23 +16,37 @@ def vies_recente(real, previsto):
     return float((real - previsto).iloc[-JANELA_VIES:].mean())
 
 
-def _grupo(coluna):
-    """Nome, em português, do fator a que a variável pertence."""
-    if coluna in ("chuva", "chuva_ontem"):
-        return "Chuva"
-    if coluna == "temperatura":
-        return "Temperatura"
-    if coluna == "rajada":
-        return "Vento"
-    if coluna.startswith("semana") and coluna != "semana_atual":
-        return "Dia da semana"
-    if coluna in ("feriado", "vespera", "pos", "emenda"):
-        return "Feriado e emendas"
-    if coluna == "comemorativa":
-        return "Data comemorativa"
-    if coluna == "pagamento":
-        return "Início do mês (pagamentos)"
-    return "Movimento recente"
+DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
+# Nível recente do movimento: explica o ponto de partida, não o que há de especial no dia.
+RECENTES = {"media_semanas", "ultimo", "ultimos7", "ultimos28"}
+
+
+def _numero(v, casas=0):
+    return f"{v:.{casas}f}".replace(".", ",")
+
+
+def _fator(coluna, valor, dia):
+    """(nome, detalhe, nível recente) de uma variável, com o valor que a explica."""
+    if coluna.startswith("semana") and coluna[6:].isdigit():
+        return "Dia da semana", DIAS[dia.dayofweek], False
+    nomes = {
+        "chuva": ("Chuva prevista", f"{_numero(valor, 1)} mm"),
+        "chuva_ontem": ("Chuva do dia anterior", f"{_numero(valor, 1)} mm"),
+        "temperatura": ("Temperatura máxima", f"{_numero(valor)} °C"),
+        "rajada": ("Rajadas de vento", f"{_numero(valor)} km/h"),
+        "feriado": ("Feriado", "sim" if valor else "não"),
+        "vespera": ("Véspera de feriado", "sim" if valor else "não"),
+        "pos": ("Dia depois de feriado", "sim" if valor else "não"),
+        "emenda": ("Emenda de feriado", "sim" if valor else "não"),
+        "comemorativa": ("Data comemorativa", "sim" if valor else "não"),
+        "pagamento": ("Início do mês (pagamentos)", "sim" if valor else "não"),
+        "media_semanas": ("Mesmo dia da semana nas últimas semanas", f"{_numero(valor)} por dia"),
+        "ultimo": ("Dia mais recente conhecido", f"{_numero(valor)} por dia"),
+        "ultimos7": ("Média dos últimos 7 dias", f"{_numero(valor)} por dia"),
+        "ultimos28": ("Média dos últimos 28 dias", f"{_numero(valor)} por dia"),
+    }
+    nome, detalhe = nomes[coluna]
+    return nome, detalhe, coluna in RECENTES
 
 
 def _variaveis(total, clima, h, datas=True):
@@ -84,13 +98,20 @@ def _prever(x, total, treino, alvo):
     base_media = float(base.mean() + modelo.intercept_)
     detalhe = []
     for i in range(len(b)):
-        fatores = {"Movimento recente": float(b.media_semanas.iloc[i] - base.mean()), "Correção do erro recente": vies}
+        dia = pd.Timestamp(alvo[i])
+        fatores = {}
         for coluna in b.columns:
-            nome = _grupo(coluna)
-            fatores[nome] = fatores.get(nome, 0.0) + float(efeitos.iloc[i][coluna])
+            efeito = float(efeitos.iloc[i][coluna])
+            if coluna == "media_semanas":
+                efeito += float(b.media_semanas.iloc[i] - base.mean())  # o ponto de partida também é dessa variável
+            nome, texto, recente = _fator(coluna, float(b[coluna].iloc[i]), dia)
+            antigo = fatores.get(nome)
+            fatores[nome] = {"nome": nome, "efeito": (antigo["efeito"] if antigo else 0.0) + efeito, "detalhe": texto, "nivel": recente}
+        fatores["Correção do erro recente"] = {"nome": "Correção do erro recente", "efeito": vies,
+                                               "detalhe": f"{_numero(vies, 1)} por dia nas últimas 4 semanas", "nivel": True}
         detalhe.append({
             "base": round(base_media, 1), "total": round(float(previsto[i]), 1), "tipico": round(float(b.media_semanas.iloc[i]), 1),
-            "fatores": sorted(({"nome": n, "efeito": round(v, 1)} for n, v in fatores.items() if abs(v) >= 0.05),
+            "fatores": sorted(({**f, "efeito": round(f["efeito"], 1)} for f in fatores.values() if abs(f["efeito"]) >= 0.05),
                               key=lambda f: -abs(f["efeito"])),
         })
     return previsto, detalhe
@@ -107,7 +128,7 @@ def alertas(explicacao, limite_pct=10):
     for dia, e in explicacao.items():
         pct = round(100 * (e["total"] / e["tipico"] - 1))
         if abs(pct) >= limite_pct:
-            motivos = [f for f in e["fatores"] if f["nome"] != "Movimento recente"][:3]
+            motivos = [f for f in e["fatores"] if not f.get("nivel")][:3]
             avisos.append({"dia": dia, "pct": pct, "nivel": nivel_do_alerta(pct), "fatores": motivos})
     return avisos
 
@@ -153,3 +174,10 @@ def ajustar(previsao, totais):
                 fator = totais[d["dia"]] / estado[d["dia"]]
                 d["total"] = round(d["total"] * fator, 1)
                 d["horas"] = [round(h * fator, 2) for h in d["horas"]]
+    # A explicação por hora acompanha o ajuste: tudo é multiplicado pelo mesmo fator.
+    for regiao, dias in ((previsao.get("horas") or {}).get("regioes") or {}).items():
+        for dia, e in dias.items():
+            if dia in totais and estado.get(dia):
+                fator = totais[dia] / estado[dia]
+                e["base"] = [round(v * fator, 3) for v in e["base"]]
+                e["efeitos"] = [[round(v * fator, 3) for v in linha] for linha in e["efeitos"]]

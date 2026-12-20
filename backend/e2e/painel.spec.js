@@ -488,11 +488,10 @@ test("Cenário: Barra de alertas da previsão com o peso de cada um", async ({ p
         await barra.locator(".alerta-chip").first().locator("button.abrir").click();
         await expect(page.locator("#painel-previsao")).toBeVisible();
         await expect(page.locator("#p-dias button").nth(3)).toHaveAttribute("aria-pressed", "true");
-        // Dispensar tira só aquele aviso.
-        await barra.locator(".alerta-chip").first().locator("button.fechar").click();
-        await expect(barra.locator(".alerta-chip")).toHaveCount(1);
+        // Alerta não tem como ser dispensado: continua na barra, mesmo depois de recarregar.
+        await expect(barra.locator("button.fechar")).toHaveCount(0);
         await page.reload();
-        await expect(page.locator("#barra-alertas .alerta-chip")).toHaveCount(1);
+        await expect(page.locator("#barra-alertas .alerta-chip")).toHaveCount(2);
     } finally {
         modelos.previsao.alertas.pop();
     }
@@ -507,8 +506,14 @@ test("Cenário: Receber o alerta da previsão sem recarregar", async ({ page }) 
         await page.evaluate(() => conferirAlertasPrevisao());
         await expect(page.locator(".toast")).toContainText("05/03");
         await expect(page.locator(".toast")).toContainText("22% abaixo");
+        // O aviso do alerta não some sozinho nem ao clicar; só o × o fecha, sem mudar de visão.
+        await page.waitForTimeout(500);
+        await expect(page.locator(".toast")).toHaveCount(1);
+        const aba = await page.locator("[data-aba].ativa, [data-aba][aria-selected=true]").first().getAttribute("data-aba");
+        await page.getByLabel("Fechar este aviso").click();
+        await expect(page.locator(".toast")).toHaveCount(0);
+        expect(await page.locator("[data-aba].ativa, [data-aba][aria-selected=true]").first().getAttribute("data-aba")).toBe(aba);
         // O mesmo alerta não avisa de novo.
-        await page.locator(".toast").click();
         await page.evaluate(() => conferirAlertasPrevisao());
         await expect(page.locator(".toast")).toHaveCount(0);
     } finally {
@@ -573,6 +578,15 @@ test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
     await page.getByLabel("Município").selectOption("CASCAVEL");
     await expect(previsao.locator("#p-resumo")).toContainText("CASCAVEL");
     await expect(previsao.locator("#p-cartao-conferencia")).toBeHidden();
+    // Numa cidade o quadro vem do SHAP do modelo por hora: o dia inteiro e, ao clicar numa barra, aquela hora.
+    await expect(previsao.locator("#p-porque")).toContainText("Mesmo dia da semana nas últimas 8 semanas");
+    await expect(previsao.locator("#p-titulo-porque")).toContainText("CASCAVEL");
+    await previsao.evaluate(() => Modelos.escolherHora(18));
+    await expect(previsao.locator("#p-titulo-porque")).toContainText("18h");
+    await expect(previsao.locator("#p-porque")).toContainText("Média desta hora nas últimas 8 semanas");
+    await expect(previsao.locator("#p-porque")).toContainText("4,2 por hora");
+    await previsao.evaluate(() => Modelos.escolherHora(null));
+    await expect(previsao.locator("#p-titulo-porque")).not.toContainText("18h");
     await expect(previsao.locator("#p-dias button").first()).toContainText("20");
     // Cidade sem previsão própria usa o conjunto das demais.
     await page.getByLabel("Município").selectOption("MARINGA");

@@ -64,11 +64,11 @@ NUMERICAS = ["media_semana", "semana_anterior", "media_28d", "feriado", "vespera
 CATEGORIAS = ["codigo", "hora", "dia_semana", "mes"]
 
 
-def media(treino, alvo):
-    return alvo.media_semana.to_numpy()
+def media(treino):
+    return lambda alvo: alvo.media_semana.to_numpy()
 
 
-def poisson(treino, alvo):
+def poisson(treino):
     def matriz(t):
         partes = [np.log(t[c].to_numpy() + 0.05) for c in ("media_semana", "media_28d")]
         partes += [t.feriado.to_numpy(), t.vespera.to_numpy()]
@@ -76,23 +76,29 @@ def poisson(treino, alvo):
             partes += list(np.eye(tamanho)[t[coluna].to_numpy()].T)
         return np.column_stack(partes)
 
-    return PoissonRegressor(alpha=1e-4, max_iter=500).fit(matriz(treino), treino.total).predict(matriz(alvo))
+    modelo = PoissonRegressor(alpha=1e-4, max_iter=500).fit(matriz(treino), treino.total)
+    return lambda alvo: modelo.predict(matriz(alvo))
 
 
-def boosting(treino, alvo):
+def boosting(treino):
     colunas = CATEGORIAS + NUMERICAS
     modelo = HistGradientBoostingRegressor(
         loss="poisson", learning_rate=0.05, max_iter=300, min_samples_leaf=100,
         categorical_features=[True] * len(CATEGORIAS) + [False] * len(NUMERICAS), random_state=0,
     )
-    return modelo.fit(treino[colunas], treino.total).predict(alvo[colunas])
+    modelo.fit(treino[colunas], treino.total)
+    return lambda alvo: modelo.predict(alvo[colunas])
 
 
-def corrigido(treino, alvo):
+def corrigido(treino):
     """Poisson ajustado pelo quanto errou o total nas últimas quatro semanas já conhecidas."""
+    return lambda alvo: _corrigido(treino, alvo)
+
+
+def _corrigido(treino, alvo):
     recentes = treino[treino.dia > treino.dia.max() - pd.Timedelta(days=35)]
     todos = pd.concat([recentes, alvo])
-    previsto = poisson(treino, todos)
+    previsto = poisson(treino)(todos)
     diario = todos.assign(previsto=previsto).dropna(subset=["total"]).groupby("dia")[["total", "previsto"]].sum()
 
     def fator(dia):
@@ -118,6 +124,51 @@ def recorte_continuo(dados):
     return dados[dados.dia >= inicio]
 
 
+COLUNAS = CATEGORIAS + NUMERICAS
+INTEIRAS = {c: int for c in ("codigo", "hora", "dia_semana", "mes")}
+
+
+def explicar_horas(predizer, conhecido, futuro, fundo=60, avaliacoes=57):
+    """Valores SHAP de cada fator, para cada região, dia e hora prevista.
+
+    O fundo de cada região são horas recentes dela mesma: o efeito de um fator é o quanto ele afasta aquela hora
+    de uma hora normal da própria cidade. A base mais os efeitos fecham com a previsão da hora."""
+    import shap
+
+    def funcao(matriz):
+        tabela = pd.DataFrame(matriz, columns=COLUNAS).astype(INTEIRAS)
+        return np.asarray(predizer(tabela), dtype=float)
+
+    regioes = {}
+    for regiao, alvo in futuro.groupby("regiao"):
+        passado = conhecido[conhecido.regiao == regiao].tail(24 * 56)
+        referencia = passado[COLUNAS].sample(min(fundo, len(passado)), random_state=0).to_numpy(float)
+        explicador = shap.Explainer(funcao, shap.maskers.Independent(referencia, max_samples=fundo), algorithm="permutation")
+        alvo = alvo.sort_values(["dia", "hora"])
+        valores = explicador(alvo[COLUNAS].to_numpy(float), max_evals=avaliacoes, silent=True)
+        efeitos = np.round(valores.values, 3)
+        base = np.round(valores.base_values, 3)
+        numericas = alvo[["media_semana", "semana_anterior", "media_28d"]].to_numpy(float).round(2)
+        dias = {}
+        for dia in alvo.dia.drop_duplicates():
+            linhas = np.where((alvo.dia == dia).to_numpy())[0]
+            dias[dia.strftime("%Y-%m-%d")] = {
+                "base": base[linhas].tolist(), "efeitos": efeitos[linhas].tolist(), "valores": numericas[linhas].tolist(),
+            }
+        regioes[regiao] = dias
+
+    # O estado é a soma das regiões, hora a hora.
+    estado = {}
+    for dia in next(iter(regioes.values())):
+        partes = [r[dia] for r in regioes.values()]
+        estado[dia] = {
+            "base": np.sum([p["base"] for p in partes], axis=0).round(3).tolist(),
+            "efeitos": np.sum([p["efeitos"] for p in partes], axis=0).round(3).tolist(),
+            "valores": np.sum([p["valores"] for p in partes], axis=0).round(2).tolist(),
+        }
+    return {"colunas": COLUNAS, "regioes": {"PARANA": estado, **regioes}}
+
+
 def prever(dados, cidades=30, dias_teste=60):
     nomes = list(dados.municipio.value_counts().head(cidades).index)
     t = grade(dados, nomes, adiante=HORIZONTE)
@@ -128,7 +179,7 @@ def prever(dados, cidades=30, dias_teste=60):
 
     resultados, diarios = [], {}
     for nome, modelo in MODELOS:
-        previsto = np.clip(modelo(treino, teste), 1e-6, None)
+        previsto = np.clip(modelo(treino)(teste), 1e-6, None)
         por_dia = teste.assign(previsto=previsto).groupby("dia")[["total", "previsto"]].sum()
         diarios[nome] = por_dia.previsto
         resultados.append({
@@ -140,14 +191,18 @@ def prever(dados, cidades=30, dias_teste=60):
     escolhido = min(resultados, key=lambda r: r["desvio"])["nome"]
 
     futuro = t[t.total.isna()].copy()
-    futuro["previsto"] = np.clip(dict(MODELOS)[escolhido](conhecido, futuro), 0, None)
+    predizer = dict(MODELOS)[escolhido](conhecido)
+    futuro["previsto"] = np.clip(predizer(futuro), 0, None)
 
     def dias_de(linhas):
         tabela = linhas.pivot_table(index="dia", columns="hora", values="previsto", aggfunc="sum")
         return [{"dia": d.strftime("%Y-%m-%d"), "total": round(float(v.sum()), 1), "horas": [round(float(x), 2) for x in v]}
                 for d, v in tabela.iterrows()]
 
+    horas = explicar_horas(predizer, conhecido, futuro) if escolhido != "Poisson com correção de erros" else None
+
     return {
+        "horas": horas,
         "teste": [teste.dia.min().strftime("%Y-%m-%d"), teste.dia.max().strftime("%Y-%m-%d")],
         "modelos": resultados,
         "escolhido": escolhido,

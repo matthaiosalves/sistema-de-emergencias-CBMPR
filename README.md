@@ -268,7 +268,7 @@ Um modelo só é usado se errar menos que os outros em dias que não viu no trei
 
 Ao escolher um dia, o quadro **Por que esse número?** mostra quanto cada fator somou ou tirou em relação a um dia médio: dia da semana, movimento recente, chuva, temperatura, vento, feriados e emendas, datas comemorativas e a correção do erro recente. A base mais os fatores fecham com a previsão.
 
-Como o modelo do total do dia é linear, a contribuição de cada fator (coeficiente × quanto o fator se afasta do normal) **é exatamente o valor SHAP**, sem precisar da biblioteca. Vale só para o total do estado; a divisão por cidade e hora (gradient boosting) não tem essa explicação.
+Como o modelo do total do dia é linear, a contribuição de cada fator (coeficiente × quanto o fator se afasta do normal) **é exatamente o valor SHAP**, sem precisar da biblioteca. Vale para o total do estado. Para cada **cidade e hora** (gradient boosting) usa-se a biblioteca `shap` (explicador por permutação, com horas recentes da própria cidade como referência): ao escolher uma cidade, o quadro mostra quanto cada fator (hora do dia, dia da semana, mês, feriado, média das últimas semanas…) somou ou tirou, e clicar numa barra do gráfico por hora mostra aquela hora. Base + efeitos fecham com a previsão. O alerta fica fixo na barra do topo e o aviso na página só fecha pelo ×.
 
 Cada alerta tem um **peso**, pelo tamanho do desvio: **atenção** (amarelo, 10 a 15%), **alto** (laranja, 15 a 25%) e **crítico** (vermelho, 25% ou mais). Uma **barra de alertas** no topo, visível em qualquer visão, lista os do mais pesado ao mais leve, com os motivos; clicar leva ao dia na previsão, e o **×** dispensa só aquele aviso.
 

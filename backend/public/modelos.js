@@ -10,6 +10,7 @@ const Modelos = (() => {
   const guardados = {};
   let cidade = "";
   let escolhido = 0;
+  let horaEscolhida = null;
   let grafico = null;
   let mapa = null;
   let camada = null;
@@ -58,22 +59,71 @@ const Modelos = (() => {
     ];
   }
 
-  // Quanto cada fator somou ou tirou do dia escolhido, em barras.
-  function desenharPorque(d, dia) {
-    const e = !cidade && d.explicacao?.[dia.dia];
+  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const SEMANA_LONGA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+
+  // Fatores do SHAP do modelo por hora: um por variável, com o valor que a explica.
+  function fatoresDasHoras(d, regiao, dia, hora) {
+    const e = d.horas?.regioes?.[regiao]?.[dia.dia];
+    if (!e) return null;
+    const cols = d.horas.colunas;
+    const [ano, mes, numero_] = dia.dia.split("-").map(Number);
+    const semana = new Date(Date.UTC(ano, mes - 1, numero_)).getUTCDay();
+    const indices = hora === null ? e.efeitos.map((_, h) => h) : [hora];
+    const soma = (lista) => lista.reduce((s, n) => s + n, 0);
+    const base = soma(indices.map((h) => e.base[h]));
+    const efeito = (c) => soma(indices.map((h) => e.efeitos[h][cols.indexOf(c)]));
+    // Médias valem por hora; o dia inteiro mostra o total por dia.
+    const media = (k) => (hora === null ? soma(e.valores.map((v) => v[k])) : e.valores[hora][k]);
+    const unidade = hora === null ? "por dia" : "por hora";
+    const lista = [
+      ["Hora do dia", hora === null ? "todas as horas" : `${hora}h`, efeito("hora"), false],
+      ["Dia da semana", SEMANA_LONGA[semana], efeito("dia_semana"), false],
+      ["Mês do ano", MESES[mes - 1], efeito("mes"), false],
+      ["Feriado", "", efeito("feriado"), false],
+      ["Véspera de feriado", "", efeito("vespera"), false],
+      [hora === null ? "Mesmo dia da semana nas últimas 8 semanas" : "Média desta hora nas últimas 8 semanas", `${numero(Math.round(media(0) * 100) / 100)} ${unidade}`, efeito("media_semana"), true],
+      [hora === null ? "Mesmo dia na semana passada" : "Esta hora na semana passada", `${numero(Math.round(media(1) * 100) / 100)} ${unidade}`, efeito("semana_anterior"), true],
+      [hora === null ? "Média dos últimos 28 dias" : "Média por hora dos últimos 28 dias", `${numero(Math.round(media(2) * 100) / 100)} ${unidade}`, efeito("media_28d"), true],
+      ["Cidade", "", efeito("codigo"), false],
+    ].map(([nome, detalhe, valor, nivel]) => ({ nome, detalhe, efeito: Math.round(valor * 1000) / 1000, nivel }));
+    const total = soma(indices.map((h) => dia.horas[h]));
+    return { base: Math.round(base * 100) / 100, total: Math.round(total * 100) / 100, fatores: lista.sort((a, b) => Math.abs(b.efeito) - Math.abs(a.efeito)), shap: true };
+  }
+
+  // Quanto cada fator somou ou tirou do dia (ou da hora) escolhido, em barras.
+  function desenharPorque(d, dia, regiao) {
+    let e = null;
+    if (horaEscolhida !== null || cidade) e = fatoresDasHoras(d, regiao, dia, horaEscolhida);
+    if (!e && !cidade) e = d.explicacao?.[dia.dia];
     el("p-cartao-porque").hidden = !e;
     if (!e) return;
-    el("p-titulo-porque").textContent = `Por que ${porExtenso(dia.dia)} tem esse número?`;
-    const maximo = Math.max(1, ...e.fatores.map((f) => Math.abs(f.efeito)));
+    const onde = !cidade ? "o Paraná" : cidade;
+    const quando = horaEscolhida === null ? porExtenso(dia.dia) : `${porExtenso(dia.dia)}, ${horaEscolhida}h`;
+    el("p-titulo-porque").textContent = `Por que ${onde}, ${quando}, tem esse número?`;
+    el("p-porque-nota").textContent = e.shap
+      ? "Valores SHAP do modelo por cidade e hora (gradient boosting): quanto cada fator somou (+) ou tirou (-) em relação a uma hora normal dessa cidade. Clique numa barra do gráfico por hora para ver aquela hora; clique de novo para voltar ao dia."
+      : "Quanto cada fator somou (+) ou tirou (-) em relação a um dia médio. No modelo linear do total do dia isso é o valor SHAP de cada fator. Clique numa barra do gráfico por hora para ver aquela hora.";
+    const limite = e.shap ? 0.004 : 0.05;
+    const visiveis = e.fatores.filter((f) => Math.abs(f.efeito) >= limite).slice(0, 10);
+    const maximo = Math.max(0.001, ...visiveis.map((f) => Math.abs(f.efeito)));
     const sinal = (n) => `${n > 0 ? "+" : ""}${numero(n)}`;
-    const linhas = [["Um dia médio", e.base, true], ...e.fatores.slice(0, 6).map((f) => [f.nome, f.efeito, false]), ["Previsão", e.total, true]];
-    el("p-porque").replaceChildren(...linhas.map(([nome, valor, total]) => {
+    const base = e.shap ? (cidade ? "Uma hora normal dessa cidade" : "Uma hora normal") : "Um dia médio";
+    const linhas = [[base === "Uma hora normal dessa cidade" && horaEscolhida === null ? "Um dia normal dessa cidade" : base, "", e.base, true], ...visiveis.map((f) => [f.nome, f.detalhe, f.efeito, false]), ["Previsão", "", e.total, true]];
+    el("p-porque").replaceChildren(...linhas.map(([nome, detalhe, valor, total]) => {
       const item = criar("li", undefined, total ? "total" : valor >= 0 ? "mais" : "menos");
       const barra = criar("i");
       if (!total) barra.style.width = `${Math.max(2, (Math.abs(valor) / maximo) * 100)}%`;
-      item.append(criar("span", nome), barra, criar("b", total ? numero(Math.round(valor)) : sinal(valor)));
+      const rotulo = criar("span", nome);
+      if (detalhe) rotulo.append(criar("small", ` ${detalhe}`));
+      item.append(rotulo, barra, criar("b", total ? numero(e.shap && horaEscolhida !== null ? valor : Math.round(valor * 10) / 10) : sinal(e.shap && horaEscolhida !== null ? valor : Math.round(valor * 10) / 10)));
       return item;
     }));
+  }
+
+  function escolherHora(hora) {
+    horaEscolhida = horaEscolhida === hora ? null : hora;
+    desenharPrevisao();
   }
 
   // Dias muito acima ou abaixo do normal para o dia da semana.
@@ -103,19 +153,20 @@ const Modelos = (() => {
       botao.setAttribute("aria-pressed", String(i === escolhido));
       const alerta = !cidade && (d.alertas || []).some((a) => a.dia === dia.dia);
       botao.append(criar("span", `${alerta ? "⚠ " : ""}${curto(dia.dia)}`), criar("b", numero(Math.round(dia.total * 10) / 10)));
-      botao.onclick = () => { escolhido = i; desenharPrevisao(); };
+      botao.onclick = () => { escolhido = i; horaEscolhida = null; desenharPrevisao(); };
       return botao;
     }));
 
     const dia = dias[escolhido];
     desenharAlerta(d, dias);
-    desenharPorque(d, dia);
+    desenharPorque(d, dia, regiao);
     el("p-titulo-horas").textContent = `Ocorrências esperadas por hora, ${curto(dia.dia)}`;
     const lugar = !cidade ? "no Paraná" : propria ? `em ${cidade}` : "nos demais municípios somados";
     const erroEstado = cidade ? undefined : d.modelos.find((m) => m.nome === (d.escolhidoDia || d.escolhido))?.erroDiaEstado;
     el("p-explica").replaceChildren(...explicar(dias, dia, lugar, erroEstado).map((frase) => criar("li", frase)));
     if (!grafico) {
       grafico = echarts.init(el("p-horas"));
+      grafico.on("click", (e) => escolherHora(e.dataIndex));
       new ResizeObserver(() => grafico.resize()).observe(el("p-horas"));
     }
     const eixo = { axisTick: { show: false }, axisLine: { lineStyle: { color: variavel("--linha") } }, axisLabel: { color: variavel("--fraco"), fontSize: 11 } };
@@ -125,7 +176,7 @@ const Modelos = (() => {
       grid: { left: 4, right: 8, top: 10, bottom: 2, containLabel: true },
       xAxis: { ...eixo, type: "category", data: dia.horas.map((_, h) => `${h}h`) },
       yAxis: { ...eixo, type: "value", splitLine: { lineStyle: { color: variavel("--linha") } } },
-      series: [{ type: "bar", name: "esperado", data: dia.horas, barMaxWidth: 22, itemStyle: { color: variavel("--serie"), borderRadius: [4, 4, 0, 0] } }],
+      series: [{ type: "bar", name: "esperado", data: dia.horas.map((v, h) => ({ value: v, itemStyle: { color: h === horaEscolhida ? variavel("--n-alto") : variavel("--serie"), borderRadius: [4, 4, 0, 0] } })), barMaxWidth: 22 }],
     }, true);
 
     const conferidos = d.conferencia || [];
@@ -230,5 +281,5 @@ const Modelos = (() => {
 
   const redesenhar = () => { desenharPrevisao(); desenharCobertura(); };
 
-  return { previsao, cobertura, redesenhar, escolherDia, extenso: porExtenso };
+  return { previsao, cobertura, redesenhar, escolherDia, escolherHora, extenso: porExtenso };
 })();

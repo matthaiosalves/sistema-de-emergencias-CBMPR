@@ -10,6 +10,18 @@ module.exports = {
             { nome: "Média das 8 semanas", erroHora: 0.42, desvio: 1.38, erroDiaEstado: 31 },
             { nome: "Gradient boosting", erroHora: 0.41, desvio: 0.71, erroDiaEstado: 35 },
         ],
+        horas: {
+            colunas: ["codigo", "hora", "dia_semana", "mes", "media_semana", "semana_anterior", "media_28d", "feriado", "vespera"],
+            regioes: {
+                CASCAVEL: {
+                    "2026-03-02": {
+                        base: Array(24).fill(0.8),
+                        efeitos: Array.from({ length: 24 }, (_, h) => (h === 18 ? [0, 2.5, 0.2, 0, 1.1, 0.3, 0.6, 0, 0] : [0, -0.1, 0, 0, 0.1, 0, 0, 0, 0])),
+                        valores: Array.from({ length: 24 }, (_, h) => (h === 18 ? [4.2, 5, 3.1] : [1, 1, 1])),
+                    },
+                },
+            },
+        },
         explicacao: {
             "2026-03-02": { base: 300, total: 305, tipico: 300, fatores: [{ nome: "Chuva", efeito: 3 }, { nome: "Dia da semana", efeito: 2 }] },
             "2026-03-03": { base: 300, total: 306, tipico: 300, fatores: [{ nome: "Feriado e emendas", efeito: -8 }, { nome: "Chuva", efeito: 14 }] },

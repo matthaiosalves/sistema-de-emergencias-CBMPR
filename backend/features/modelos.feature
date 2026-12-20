@@ -20,6 +20,16 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Então vejo quanto cada fator somou ou tirou em relação a um dia médio
     E dias muito acima ou abaixo do normal para o dia da semana ganham um alerta com os motivos
 
+  Cenário: O alerta não fecha sozinho
+    Dado que apareceu um alerta da previsão
+    Então ele continua na barra do topo, sem botão para dispensar
+    E o aviso na página só fecha pelo ×, sem mudar de visão
+
+  Cenário: Explicar uma cidade e uma hora com SHAP
+    Quando escolho uma cidade e clico numa hora do gráfico
+    Então o quadro mostra cada fator do modelo, com o valor dele, somando ou tirando daquela hora
+    E sem hora escolhida ele soma o dia inteiro
+
   Cenário: Barra de alertas da previsão com o peso de cada um
     Dado dias previstos fora do normal
     Quando abro qualquer visão do painel
