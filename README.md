@@ -159,6 +159,8 @@ Ocorrências esperadas nos próximos 7 dias, hora a hora, para o estado e para a
 
 O quadro **O que isso significa** traduz os números em frases: quantas ocorrências esperar, o horário de maior movimento, o dia mais cheio da semana e quanto a previsão costuma errar. As visões *Análise* e *Ambulâncias* têm o mesmo quadro.
 
+**Conferência:** cada previsão é registrada antes de o dia acontecer e depois comparada com o real (acerto = até 10% de diferença). A lista aparece na própria aba, e um quarto modelo usa o erro recente para se corrigir; ele só é escolhido se errar menos que os outros.
+
 <p align="center">
   <img src="docs/imagens/previsao.png" alt="Previsão por dia e hora e comparação dos modelos" width="820">
 </p>

@@ -478,8 +478,16 @@ test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
     await previsao.locator("#p-dias button").last().click();
     await expect(explica).toContainText("cerca de 306 ocorrências");
 
+    // Lista do que a previsão acertou e errou.
+    await expect(previsao.locator("#p-placar")).toContainText("1 de 2 dias");
+    await expect(previsao.locator("#p-conferencia tr")).toHaveCount(2);
+    await expect(previsao.locator("#p-conferencia tr").first()).toContainText("Acertou");
+    await expect(previsao.locator("#p-conferencia tr").last()).toContainText("Errou");
+    await expect(previsao.locator("#p-conferencia tr").last()).toContainText("simulada");
+
     await page.getByLabel("Município").selectOption("CASCAVEL");
     await expect(previsao.locator("#p-resumo")).toContainText("CASCAVEL");
+    await expect(previsao.locator("#p-cartao-conferencia")).toBeHidden();
     await expect(previsao.locator("#p-dias button").first()).toContainText("20");
     // Cidade sem previsão própria usa o conjunto das demais.
     await page.getByLabel("Município").selectOption("MARINGA");

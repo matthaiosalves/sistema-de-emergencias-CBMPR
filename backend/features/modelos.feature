@@ -10,6 +10,12 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     E um texto explica em palavras o que os números querem dizer
     E o filtro de município troca a região prevista
 
+  Cenário: Conferir o que a previsão acertou
+    Dado previsões registradas antes de cada dia
+    Quando o dia termina
+    Então o painel lista o previsto, o que aconteceu e se acertou dentro de 10%
+    E um modelo que corrige o erro recente concorre com os outros
+
   Cenário: Escolher as bases de ambulância
     Quando escolho o raio e a quantidade de bases
     Então vejo no mapa e na lista onde colocá-las e quanto da demanda fica coberto

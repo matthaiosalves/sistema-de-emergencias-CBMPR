@@ -12,6 +12,7 @@ import pandas as pd
 import psycopg
 
 from cobertura import cenarios
+from conferencia import conferir
 from previsao import prever
 
 PASTA = os.path.dirname(os.path.abspath(__file__))
@@ -20,7 +21,9 @@ MUNICIPIOS = os.environ.get("MUNICIPIOS_JSON", os.path.join(PASTA, "..", "backen
 TABELA = """
 CREATE SCHEMA IF NOT EXISTS modelos;
 CREATE TABLE IF NOT EXISTS modelos.resultados (
-    nome text PRIMARY KEY, dados jsonb NOT NULL, gerado_em timestamptz NOT NULL DEFAULT now())
+    nome text PRIMARY KEY, dados jsonb NOT NULL, gerado_em timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS modelos.previsoes (
+    dia date PRIMARY KEY, total real NOT NULL, modelo text NOT NULL, feito_em timestamptz NOT NULL DEFAULT now())
 """
 
 
@@ -45,6 +48,20 @@ def gravar(conexao, nome, dados):
     )
 
 
+def registrar(conexao, previsao, dados, hoje):
+    """Guarda a previsão dos dias que ainda não começaram e confere os que já terminaram."""
+    for dia in previsao["regioes"]["PARANA"]:
+        if dia["dia"] > str(hoje):
+            conexao.execute(
+                "INSERT INTO modelos.previsoes (dia, total, modelo) VALUES (%s, %s, %s) "
+                "ON CONFLICT (dia) DO UPDATE SET total = EXCLUDED.total, modelo = EXCLUDED.modelo, feito_em = now()",
+                (dia["dia"], dia["total"], previsao["escolhido"]),
+            )
+    registradas = [(str(d), t) for d, t in conexao.execute("SELECT dia, total FROM modelos.previsoes WHERE dia < %s", (hoje,))]
+    reais = {str(d): n for d, n in dados.dia.value_counts().items()}
+    previsao["conferencia"] = conferir(registradas, previsao.pop("simuladas"), reais)
+
+
 def ciclo(url):
     rodar_dbt(url)
     hoje = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
@@ -58,6 +75,7 @@ def ciclo(url):
             print(f"Histórico curto ({dados.dia.nunique()} dias): são precisos 120 para prever.")
         else:
             previsao = prever(dados)
+            registrar(conexao, previsao, dados, hoje)
             gravar(conexao, "previsao", previsao)
             print(f"Previsão: {previsao['escolhido']}", previsao["modelos"])
         # Ambulâncias atendem acidentes e emergências médicas.

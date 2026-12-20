@@ -10,6 +10,10 @@ module.exports = {
             { nome: "Média das 8 semanas", erroHora: 0.42, desvio: 1.38, erroDiaEstado: 31 },
             { nome: "Gradient boosting", erroHora: 0.41, desvio: 0.71, erroDiaEstado: 35 },
         ],
+        conferencia: [
+            { dia: "2026-03-01", previsto: 290, real: 300, diferenca: -10, acertou: true, simulada: false },
+            { dia: "2026-02-28", previsto: 400, real: 300, diferenca: 100, acertou: false, simulada: true },
+        ],
         regioes: { PARANA: dias(300), CASCAVEL: dias(20), DEMAIS: dias(90) },
     },
     cobertura: {

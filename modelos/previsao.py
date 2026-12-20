@@ -88,7 +88,24 @@ def boosting(treino, alvo):
     return modelo.fit(treino[colunas], treino.total).predict(alvo[colunas])
 
 
-MODELOS = [("Média das 8 semanas", media), ("Regressão de Poisson", poisson), ("Gradient boosting", boosting)]
+def corrigido(treino, alvo):
+    """Poisson ajustado pelo quanto errou o total nas últimas quatro semanas já conhecidas."""
+    recentes = treino[treino.dia > treino.dia.max() - pd.Timedelta(days=35)]
+    todos = pd.concat([recentes, alvo])
+    previsto = poisson(treino, todos)
+    diario = todos.assign(previsto=previsto).dropna(subset=["total"]).groupby("dia")[["total", "previsto"]].sum()
+
+    def fator(dia):
+        # Só o que já se sabia uma semana antes: a previsão olha sete dias à frente.
+        janela = diario[(diario.index > dia - pd.Timedelta(days=35)) & (diario.index <= dia - pd.Timedelta(days=HORIZONTE))]
+        return janela.total.sum() / janela.previsto.sum() if len(janela) else 1.0
+
+    fatores = {dia: fator(dia) for dia in alvo.dia.unique()}
+    return previsto[len(recentes):] * alvo.dia.map(fatores).to_numpy()
+
+
+MODELOS = [("Média das 8 semanas", media), ("Regressão de Poisson", poisson), ("Gradient boosting", boosting),
+           ("Poisson com correção de erros", corrigido)]
 
 
 def prever(dados, cidades=30, dias_teste=60):
@@ -99,10 +116,11 @@ def prever(dados, cidades=30, dias_teste=60):
     corte = conhecido.dia.max() - pd.Timedelta(days=dias_teste)
     treino, teste = conhecido[conhecido.dia <= corte], conhecido[conhecido.dia > corte]
 
-    resultados = []
+    resultados, diarios = [], {}
     for nome, modelo in MODELOS:
         previsto = np.clip(modelo(treino, teste), 1e-6, None)
         por_dia = teste.assign(previsto=previsto).groupby("dia")[["total", "previsto"]].sum()
+        diarios[nome] = por_dia.previsto
         resultados.append({
             "nome": nome,
             "erroHora": round(float(np.abs(teste.total - previsto).mean()), 3),
@@ -123,5 +141,6 @@ def prever(dados, cidades=30, dias_teste=60):
         "teste": [teste.dia.min().strftime("%Y-%m-%d"), teste.dia.max().strftime("%Y-%m-%d")],
         "modelos": resultados,
         "escolhido": escolhido,
+        "simuladas": [(d.strftime("%Y-%m-%d"), round(float(v), 1)) for d, v in diarios[escolhido].items()],
         "regioes": {"PARANA": dias_de(futuro), **{r: dias_de(g) for r, g in futuro.groupby("regiao")}},
     }

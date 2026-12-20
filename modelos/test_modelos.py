@@ -5,6 +5,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 from cobertura import cobrir, distancia_km
+from conferencia import conferir
 from previsao import feriados, grade, prever
 
 
@@ -32,13 +33,25 @@ class Previsao(unittest.TestCase):
 
     def test_preve_os_proximos_sete_dias(self):
         r = prever(historico(), cidades=2, dias_teste=30)
-        self.assertEqual([m["nome"] for m in r["modelos"]], ["Média das 8 semanas", "Regressão de Poisson", "Gradient boosting"])
+        self.assertEqual([m["nome"] for m in r["modelos"]], ["Média das 8 semanas", "Regressão de Poisson", "Gradient boosting", "Poisson com correção de erros"])
         self.assertIn(r["escolhido"], [m["nome"] for m in r["modelos"]])
         cascavel = r["regioes"]["CASCAVEL"]
         self.assertEqual(len(cascavel), 7)
         self.assertEqual(cascavel[0]["dia"], "2026-07-20")
         self.assertAlmostEqual(cascavel[0]["horas"][18], 4, delta=0.6)
         self.assertAlmostEqual(r["regioes"]["PARANA"][0]["total"], 5, delta=0.8)
+        # Os dias de teste viram previsões simuladas, para conferir com o que aconteceu.
+        self.assertEqual(len(r["simuladas"]), 30)
+        self.assertEqual(r["simuladas"][-1][0], "2026-07-19")
+
+
+class Conferencia(unittest.TestCase):
+    def test_marca_acertos_e_erros_com_margem_de_dez_por_cento(self):
+        reais = {"2026-07-01": 100, "2026-07-02": 100}
+        r = conferir([("2026-07-01", 109.0)], [("2026-07-02", 130.0), ("2026-07-01", 50.0), ("2026-07-03", 90.0)], reais)
+        self.assertEqual([x["dia"] for x in r], ["2026-07-02", "2026-07-01"])  # sem real, o dia 3 fica de fora
+        self.assertEqual(r[1], {"dia": "2026-07-01", "previsto": 109.0, "real": 100, "diferenca": 9.0, "acertou": True, "simulada": False})
+        self.assertEqual((r[0]["acertou"], r[0]["simulada"]), (False, True))
 
 
 class Cobertura(unittest.TestCase):

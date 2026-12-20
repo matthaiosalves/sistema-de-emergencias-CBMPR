@@ -91,6 +91,17 @@ const Modelos = (() => {
       series: [{ type: "bar", name: "esperado", data: dia.horas, barMaxWidth: 22, itemStyle: { color: variavel("--serie"), borderRadius: [4, 4, 0, 0] } }],
     }, true);
 
+    const conferidos = d.conferencia || [];
+    el("p-cartao-conferencia").hidden = Boolean(cidade) || !conferidos.length;
+    el("p-placar").textContent = `Acertou ${conferidos.filter((c) => c.acertou).length} de ${conferidos.length} dias.`;
+    el("p-conferencia").replaceChildren(...conferidos.map((c) => {
+      const linha = criar("tr");
+      const dia = `${curto(c.dia)}${c.simulada ? " (simulada)" : ""}`;
+      const diferenca = `${c.diferenca > 0 ? "+" : ""}${numero(c.diferenca)}`;
+      linha.append(...[dia, numero(c.previsto), numero(c.real), diferenca, c.acertou ? "✔ Acertou" : "✖ Errou"].map((t) => criar("td", t)));
+      return linha;
+    }));
+
     el("p-modelos").replaceChildren(...d.modelos.map((m) => {
       const linha = criar("tr");
       linha.append(...[m.nome === d.escolhido ? `✔ ${m.nome}` : m.nome, numero(m.erroHora), numero(m.desvio), numero(m.erroDiaEstado)].map((t) => criar("td", t)));
