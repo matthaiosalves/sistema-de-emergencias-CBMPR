@@ -91,7 +91,7 @@ Para parar: `docker compose down`. O monitor volta sozinho quando o Docker é re
 | Parte | O que mostra |
 |---|---|
 | **Cabeçalho** | se está ao vivo, quanto falta para a próxima consulta e o botão ☀️/🌙 de tema claro ou escuro |
-| **Menu lateral** | as visões *Visão geral*, *Ocorrências*, *Gráficos* e *Histórico* |
+| **Menu lateral** | as visões *Visão geral*, *Ocorrências*, *Gráficos*, *Mapa* e *Histórico* |
 | **Fluxo de dados** | o andamento de cada consulta (Extrair → Transformar → Carregar); fica vermelho onde falhar |
 | **Indicadores** | total, última hora, com vítimas, graves ou com óbito e enviadas ao Discord; os anéis mostram o percentual |
 | **Gráficos** | por hora, por tipo e por cidade |
@@ -114,6 +114,18 @@ O painel começa com o tema do computador; o botão ☀️/🌙 no cabeçalho tr
 <p align="center">
   <img src="docs/imagens/painel-escuro.png" alt="Painel no tema escuro" width="760">
 </p>
+
+### Mapa
+
+A visão **Mapa** mostra um círculo por cidade, maior onde há mais ocorrências; clique para filtrar. Nos detalhes de uma ocorrência aparece um mini mapa do endereço, com botões para o **Google Maps** e a **rota no Waze**.
+
+<p align="center">
+  <img src="docs/imagens/mapa.png" alt="Mapa do Paraná com um círculo por cidade" width="760">
+</p>
+
+É gratuito e sem chave: [Leaflet](https://leafletjs.com/) com mapas e busca de endereço do [OpenStreetMap](https://www.openstreetmap.org/copyright). Precisa de internet, e o endereço aberto é enviado ao serviço de busca (no máximo uma consulta por segundo, com cache). Quando o endereço não é encontrado, o mapa indica o centro da cidade. **Confira o local antes de se deslocar.**
+
+As coordenadas dos municípios vêm de [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros) (licença MIT).
 
 ### Gráficos
 
@@ -292,7 +304,7 @@ A página recebe as novidades por SSE (Server-Sent Events).
 
 - Das vítimas, só a **quantidade e a gravidade** chegam ao painel e ao banco. Iniciais e idade são descartadas.
 - O painel e o banco aceitam conexões apenas do próprio computador.
-- O endereço só é enviado ao Google se você clicar em "Ver no mapa".
+- Ao abrir uma ocorrência, o endereço é enviado ao OpenStreetMap para montar o mini mapa. Ao Google e ao Waze, só se você clicar no botão.
 - Os dados são de um serviço público. Para pesquisa ou publicação, peça autorização ou a base oficial ao Corpo de Bombeiros.
 - Este painel **não substitui** nenhum canal oficial. Em emergências, ligue **193**.
 

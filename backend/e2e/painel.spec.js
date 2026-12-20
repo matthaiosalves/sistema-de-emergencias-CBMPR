@@ -24,7 +24,13 @@ function publicar(lista) {
 
 test.beforeEach(async ({ page }) => {
     pedidos = 0;
-    painel = criarPainel({ intervaloMs: 90000, atualizarAgora: () => pedidos++ });
+    painel = criarPainel({
+        intervaloMs: 90000,
+        atualizarAgora: () => pedidos++,
+        localizar: async (o) => ({ lat: -24.95, lon: -53.45, preciso: o.registro !== "R2" }),
+    });
+    // Os testes não acessam o servidor de mapas.
+    await page.route("https://tile.openstreetmap.org/**", (rota) => rota.fulfill({ status: 204 }));
     await new Promise((resolve) => painel.servidor.listen(0, "127.0.0.1", resolve));
     endereco = `http://127.0.0.1:${painel.servidor.address().port}`;
     publicar(iniciais);
@@ -139,7 +145,7 @@ test("Cenário: Ver os detalhes pela listagem", async ({ page }) => {
     for (const texto of ["Incêndio - Edificação", "RUA DAS <b>FLORES</b>", "CASCAVEL", "1 (Leve)", "FIAT", "1º BBM", "R1"]) {
         await expect(modal(page)).toContainText(texto);
     }
-    await expect(modal(page).getByRole("link", { name: "Ver no mapa" })).toHaveAttribute("href", /google\.com\/maps.*CASCAVEL/);
+    await expect(modal(page).getByRole("link", { name: "Ver no Google Maps" })).toHaveAttribute("href", /google\.com\/maps.*CASCAVEL/);
     await modal(page).getByRole("button", { name: "Fechar" }).click();
     await expect(modal(page)).toBeHidden();
 
@@ -285,4 +291,31 @@ test("Cenário: Destaques do período", async ({ page }) => {
     await expect(destaques).toContainText("CASCAVEL");
     await expect(destaques).toContainText("0h");
     await expect(destaques).toContainText("Incêndio");
+});
+
+test("Cenário: Ver o mapa por cidade", async ({ page }) => {
+    await page.getByRole("tab", { name: "Mapa" }).click();
+    const circulos = page.locator("#mapa path.leaflet-interactive");
+    await expect(circulos).toHaveCount(2);
+    await expect(page.locator("#mapa")).toContainText("OpenStreetMap");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+    await circulos.first().click();
+    await expect(page.getByLabel("Município", { exact: true })).not.toHaveValue("");
+    await expect(circulos).toHaveCount(1);
+});
+
+test("Cenário: Ver o local no modal com rota", async ({ page }) => {
+    await page.locator("#linhas tr", { hasText: "R1" }).click();
+    const janela = page.locator("#detalhes");
+    await expect(janela.locator(".leaflet-container")).toBeVisible();
+    await expect(janela.locator("path.leaflet-interactive")).toHaveCount(1);
+    await expect(janela.locator("#d-precisao")).toContainText("Endereço localizado");
+    await expect(janela.getByRole("link", { name: "Ver no Google Maps" })).toHaveAttribute("href", /google\.com\/maps.*CASCAVEL/);
+    await expect(janela.getByRole("link", { name: "Rota no Waze" })).toHaveAttribute("href", /waze\.com\/ul\?q=.*CASCAVEL.*navigate=yes/);
+});
+
+test("Cenário: Endereço não encontrado", async ({ page }) => {
+    await page.locator("#linhas tr", { hasText: "R2" }).click();
+    await expect(page.locator("#d-precisao")).toContainText("aproximado");
 });

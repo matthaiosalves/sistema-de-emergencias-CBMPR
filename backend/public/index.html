@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#b3121b">
 <title>Painel de Ocorrências</title>
 <link rel="icon" id="favicon" href="/emblema.svg">
+<link rel="stylesheet" href="/vendor/leaflet.css">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -39,6 +40,7 @@
       <button role="tab" data-aba="geral"><i aria-hidden="true">▦</i> Visão geral</button>
       <button role="tab" data-aba="lista"><i aria-hidden="true">☰</i> Ocorrências</button>
       <button role="tab" data-aba="graficos"><i aria-hidden="true">◔</i> Gráficos</button>
+      <button role="tab" data-aba="mapa"><i aria-hidden="true">🗺</i> Mapa</button>
       <button role="tab" data-aba="historico"><i aria-hidden="true">↺</i> Histórico</button>
     </nav>
   </aside>
@@ -84,6 +86,11 @@
         <ul id="destaques"></ul>
       </section>
 
+      <section id="painel-mapa" class="cartao">
+        <h2>Ocorrências por cidade</h2>
+        <div id="mapa"></div>
+      </section>
+
       <section id="painel-historico" class="cartao">
         <h2>Histórico de consultas</h2>
         <div class="rolagem">
@@ -103,20 +110,27 @@
     <div><p id="d-tipo"></p><h2 id="d-natureza"></h2></div>
   </div>
   <dl id="d-campos"></dl>
+  <div class="d-local">
+    <div id="d-mapa-area"></div>
+    <p id="d-precisao"></p>
+  </div>
   <div class="d-rodape">
     <div id="d-navegacao">
       <button id="d-anterior">‹ Anterior</button>
       <span id="d-posicao"></span>
       <button id="d-proxima">Próxima ›</button>
     </div>
-    <a id="d-mapa" target="_blank" rel="noopener noreferrer">Ver no mapa</a>
+    <a id="d-mapa" class="d-link" target="_blank" rel="noopener noreferrer">Ver no Google Maps</a>
+    <a id="d-waze" class="d-link" target="_blank" rel="noopener noreferrer">Rota no Waze</a>
     <button id="d-fechar" class="principal">Fechar</button>
   </div>
 </dialog>
 
 <div id="toasts" aria-live="polite"></div>
 <script src="/vendor/echarts.js"></script>
+<script src="/vendor/leaflet.js"></script>
 <script src="/graficos.js"></script>
+<script src="/mapa.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

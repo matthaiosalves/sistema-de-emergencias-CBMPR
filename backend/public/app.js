@@ -118,6 +118,7 @@ function desenhar() {
   $("kpi-hora").textContent = lista.filter((o) => Date.now() - instante(o) <= 3600000).length;
   $("kpi-vitimas").textContent = lista.filter((o) => o.vitimas.total > 0).length;
   destacar(lista);
+  Mapa.desenhar(lista);
   Graficos.desenhar(lista, {
     tipos: TIPOS.map(([nome, , , classe]) => ({ nome, classe })),
     tipoDe: (o) => tipoDe(o)[0],
@@ -205,8 +206,11 @@ function mostrarDetalhes() {
     ["Registro", o.registro],
   ];
   $("d-campos").replaceChildren(...campos.flatMap(([nome, valor]) => [criar("dt", nome), criar("dd", valor)]));
-  // O endereço só é enviado ao Google se a pessoa clicar no link.
-  $("d-mapa").href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.endereco}, ${o.municipio}, PR`)}`;
+  // O endereço só vai para o Google ou o Waze se a pessoa clicar no botão.
+  const destino = encodeURIComponent(`${o.endereco}, ${o.municipio}, PR`);
+  $("d-mapa").href = `https://www.google.com/maps/search/?api=1&query=${destino}`;
+  $("d-waze").href = `https://waze.com/ul?q=${destino}&navigate=yes`;
+  Mapa.mostrarLocal(o);
   $("d-navegacao").hidden = fila.length < 2;
   $("d-posicao").textContent = `${posicao + 1} de ${fila.length}`;
   $("d-anterior").disabled = posicao === 0;
@@ -358,6 +362,10 @@ function escolherAba(aba) {
 for (const botao of document.querySelectorAll(".abas button")) botao.onclick = () => escolherAba(botao.dataset.aba);
 telaLarga.addEventListener("change", () => escolherAba(document.querySelector(".area").dataset.aba));
 escolherAba("geral");
+Mapa.aoClicar((cidade) => {
+  $("municipio").value = $("municipio").value === cidade ? "" : cidade;
+  desenhar();
+});
 
 // Clicar no gráfico filtra a lista; clicar de novo desfaz.
 Graficos.aoClicar((campo, valor) => {

@@ -2,15 +2,22 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { criarLocalizador, MUNICIPIOS } = require("./local");
 
 const PASTA = path.join(__dirname, "..", "public");
 const ARQUIVOS = {
     "/": ["index.html", "text/html"],
     "/app.js": ["app.js", "text/javascript"],
     "/graficos.js": ["graficos.js", "text/javascript"],
+    "/mapa.js": ["mapa.js", "text/javascript"],
     "/style.css": ["style.css", "text/css"],
     "/emblema.svg": ["emblema.svg", "image/svg+xml"],
     "/viatura.svg": ["viatura.svg", "image/svg+xml"],
+};
+const BIBLIOTECAS = {
+    "/vendor/echarts.js": ["echarts/dist/echarts.min.js", "text/javascript"],
+    "/vendor/leaflet.js": ["leaflet/dist/leaflet.js", "text/javascript"],
+    "/vendor/leaflet.css": ["leaflet/dist/leaflet.css", "text/css"],
 };
 const GRAVIDADES = [
     [/óbito|obito/i, "Óbito"],
@@ -19,7 +26,7 @@ const GRAVIDADES = [
     [/leve/i, "Leve"],
 ];
 const SEGURANCA = {
-    "content-security-policy": "default-src 'self'; img-src 'self' data:",
+    "content-security-policy": "default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY",
 };
@@ -38,7 +45,7 @@ const publicar = ({ registro, obm, dataHora, municipio, endereco, natureza, viti
     vitimas: resumirVitimas(vitimas),
 });
 
-function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local") }) {
+function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local"), localizar = criarLocalizador() }) {
     const clientes = new Set();
     const parada = () => ({ status: "aguardando" });
     const etapasParadas = () => ({ extrair: parada(), transformar: parada(), carregar: parada() });
@@ -123,8 +130,24 @@ function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}
                 ? responder(200, "image/png", fs.readFileSync(local))
                 : responder(200, "image/svg+xml", fs.readFileSync(path.join(PASTA, "emblema.svg")));
         }
-        if (req.method === "GET" && caminho === "/vendor/echarts.js") {
-            return responder(200, "text/javascript", fs.readFileSync(require.resolve("echarts/dist/echarts.min.js")));
+        if (req.method === "GET" && Object.hasOwn(BIBLIOTECAS, caminho)) {
+            const [modulo, tipo] = BIBLIOTECAS[caminho];
+            return responder(200, tipo, fs.readFileSync(require.resolve(modulo)));
+        }
+        if (req.method === "GET" && caminho === "/api/municipios") {
+            return responder(200, "application/json", JSON.stringify(MUNICIPIOS));
+        }
+        if (req.method === "GET" && caminho === "/api/local") {
+            if (req.headers["x-painel"] !== "1") return responder(403, "text/plain", "Acesso negado.");
+            // Só localiza ocorrências que estão no painel; não serve como consulta aberta.
+            const registro = new URL(req.url, "http://localhost").searchParams.get("registro");
+            const ocorrencia = ocorrencias?.find((o) => o.registro === registro);
+            if (!ocorrencia) return responder(404, "text/plain", "Não encontrado.");
+            localizar(ocorrencia).then(
+                (local) => (local ? responder(200, "application/json", JSON.stringify(local)) : responder(404, "text/plain", "Não encontrado.")),
+                () => responder(502, "text/plain", "Falha ao localizar."),
+            );
+            return;
         }
         const arquivo = req.method === "GET" && Object.hasOwn(ARQUIVOS, caminho) && ARQUIVOS[caminho];
         if (!arquivo) return responder(404, "text/plain", "Não encontrado.");
