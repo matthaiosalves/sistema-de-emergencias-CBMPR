@@ -10,6 +10,11 @@ module.exports = {
             { nome: "Média das 8 semanas", erroHora: 0.42, desvio: 1.38, erroDiaEstado: 31 },
             { nome: "Gradient boosting", erroHora: 0.41, desvio: 0.71, erroDiaEstado: 35 },
         ],
+        explicacao: {
+            "2026-03-02": { base: 300, total: 305, tipico: 300, fatores: [{ nome: "Chuva", efeito: 3 }, { nome: "Dia da semana", efeito: 2 }] },
+            "2026-03-03": { base: 300, total: 306, tipico: 300, fatores: [{ nome: "Feriado e emendas", efeito: -8 }, { nome: "Chuva", efeito: 14 }] },
+        },
+        alertas: [{ dia: "2026-03-03", pct: 18, fatores: [{ nome: "Chuva", efeito: 14 }] }],
         conferencia: [
             { dia: "2026-03-01", previsto: 290, real: 300, diferenca: -10, acertou: true, simulada: false },
             { dia: "2026-02-28", previsto: 400, real: 300, diferenca: 100, acertou: false, simulada: true },

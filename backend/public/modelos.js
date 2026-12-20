@@ -14,9 +14,10 @@ const Modelos = (() => {
   let mapa = null;
   let camada = null;
 
-  function criar(tag, texto) {
+  function criar(tag, texto, classe) {
     const elemento = document.createElement(tag);
     if (texto !== undefined) elemento.textContent = texto;
+    if (classe) elemento.className = classe;
     return elemento;
   }
 
@@ -55,6 +56,36 @@ const Modelos = (() => {
     ];
   }
 
+  // Quanto cada fator somou ou tirou do dia escolhido, em barras.
+  function desenharPorque(d, dia) {
+    const e = !cidade && d.explicacao?.[dia.dia];
+    el("p-cartao-porque").hidden = !e;
+    if (!e) return;
+    el("p-titulo-porque").textContent = `Por que ${porExtenso(dia.dia)} tem esse número?`;
+    const maximo = Math.max(1, ...e.fatores.map((f) => Math.abs(f.efeito)));
+    const sinal = (n) => `${n > 0 ? "+" : ""}${numero(n)}`;
+    const linhas = [["Um dia médio", e.base, true], ...e.fatores.slice(0, 6).map((f) => [f.nome, f.efeito, false]), ["Previsão", e.total, true]];
+    el("p-porque").replaceChildren(...linhas.map(([nome, valor, total]) => {
+      const item = criar("li", undefined, total ? "total" : valor >= 0 ? "mais" : "menos");
+      const barra = criar("i");
+      if (!total) barra.style.width = `${Math.max(2, (Math.abs(valor) / maximo) * 100)}%`;
+      item.append(criar("span", nome), barra, criar("b", total ? numero(Math.round(valor)) : sinal(valor)));
+      return item;
+    }));
+  }
+
+  // Dias muito acima ou abaixo do normal para o dia da semana.
+  function desenharAlerta(d, dias) {
+    const avisos = cidade ? [] : (d.alertas || []).filter((a) => dias.some((x) => x.dia === a.dia));
+    el("p-alerta").hidden = !avisos.length;
+    el("p-alerta").replaceChildren(...avisos.map((a) => {
+      const linha = criar("span", `⚠ ${porExtenso(a.dia)}: cerca de ${Math.abs(a.pct)}% ${a.pct > 0 ? "acima" : "abaixo"} do normal para esse dia da semana`);
+      const motivos = a.fatores.map((f) => `${f.nome} ${f.efeito > 0 ? "+" : ""}${numero(f.efeito)}`).join(", ");
+      linha.append(criar("small", motivos ? ` Pesa mais: ${motivos}. É uma estimativa.` : " É uma estimativa."));
+      return linha;
+    }));
+  }
+
   function desenharPrevisao() {
     const d = guardados.previsao;
     if (!d || !el("painel-previsao").offsetWidth) return;
@@ -67,12 +98,15 @@ const Modelos = (() => {
     el("p-dias").replaceChildren(...dias.map((dia, i) => {
       const botao = criar("button");
       botao.setAttribute("aria-pressed", String(i === escolhido));
-      botao.append(criar("span", curto(dia.dia)), criar("b", numero(Math.round(dia.total * 10) / 10)));
+      const alerta = !cidade && (d.alertas || []).some((a) => a.dia === dia.dia);
+      botao.append(criar("span", `${alerta ? "⚠ " : ""}${curto(dia.dia)}`), criar("b", numero(Math.round(dia.total * 10) / 10)));
       botao.onclick = () => { escolhido = i; desenharPrevisao(); };
       return botao;
     }));
 
     const dia = dias[escolhido];
+    desenharAlerta(d, dias);
+    desenharPorque(d, dia);
     el("p-titulo-horas").textContent = `Ocorrências esperadas por hora, ${curto(dia.dia)}`;
     const lugar = !cidade ? "no Paraná" : propria ? `em ${cidade}` : "nos demais municípios somados";
     const erroEstado = cidade ? undefined : d.modelos.find((m) => m.nome === (d.escolhidoDia || d.escolhido))?.erroDiaEstado;

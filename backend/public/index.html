@@ -126,6 +126,8 @@
         <div id="p-conteudo" class="m-grade" data-sub="dias" hidden>
           <div class="sub-abas"><button data-sub="dias" aria-pressed="true">Próximos dias</button><button data-sub="acertos" aria-pressed="false">Acertos e erros</button><button data-sub="modelos" aria-pressed="false">Modelos</button></div>
           <article class="cartao a-largo" data-parte="dias"><h2>Próximos 7 dias (clique para ver as horas)</h2><div id="p-dias" class="a-numeros"></div></article>
+          <p id="p-alerta" class="cartao p-alerta" data-parte="dias" hidden></p>
+          <article id="p-cartao-porque" class="cartao a-largo" data-parte="dias"><h2 id="p-titulo-porque">Por que esse número?</h2><ul id="p-porque" class="p-porque"></ul><p class="a-nota">Quanto cada fator somou (+) ou tirou (-) em relação a um dia médio. Em um modelo linear isso equivale ao valor SHAP de cada fator. O "movimento recente" é o nível das últimas semanas.</p></article>
           <article class="cartao a-largo" data-parte="dias"><h2>O que isso significa</h2><ul id="p-explica" class="explica"></ul></article>
           <article class="cartao a-largo" data-parte="dias"><h2 id="p-titulo-horas">Por hora</h2><div id="p-horas" class="a-grafico"></div></article>
           <article id="p-cartao-conferencia" class="cartao a-largo" data-parte="acertos"><h2>O que a previsão acertou e errou</h2><p id="p-placar"></p><div class="rolagem curta"><table><thead><tr><th>Dia</th><th>Previsto</th><th>Aconteceu</th><th>Diferença</th><th>Resultado</th></tr></thead><tbody id="p-conferencia"></tbody></table></div><p class="a-nota">Acerto: diferença de até 10% do que aconteceu, no estado inteiro. "Simulada" é a previsão recalculada para um dia passado, sem o modelo ver aquele dia no treino.</p></article>

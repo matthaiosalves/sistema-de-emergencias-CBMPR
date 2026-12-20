@@ -15,6 +15,11 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Então um modelo diário com chuva, temperatura e vento concorre no total do estado
     E só é usado se errar menos que o modelo por hora
 
+  Cenário: Entender por que o dia tem esse número
+    Quando escolho um dia da previsão do estado
+    Então vejo quanto cada fator somou ou tirou em relação a um dia médio
+    E dias muito acima ou abaixo do normal para o dia da semana ganham um alerta com os motivos
+
   Cenário: Conferir o que a previsão acertou
     Dado previsões registradas antes de cada dia
     Quando o dia termina

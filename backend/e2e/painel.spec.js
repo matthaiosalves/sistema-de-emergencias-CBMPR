@@ -495,6 +495,20 @@ test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
     await previsao.locator("#p-dias button").last().click();
     await expect(explica).toContainText("cerca de 306 ocorrências");
 
+    // Por que esse número: os fatores do dia escolhido e o alerta de dia fora do normal.
+    await previsao.locator("#p-dias button").first().click();
+    await expect(previsao.locator("#p-porque")).toContainText("Chuva");
+    await expect(previsao.locator("#p-porque")).toContainText("+3");
+    // As barras têm tamanho e cor: vermelho soma, azul tira.
+    await expect(previsao.locator("#p-porque li.mais i").first()).toHaveCSS("background-color", /rgb\(/);
+    expect(await previsao.locator("#p-porque li.mais i").first().evaluate((i) => i.getBoundingClientRect().width)).toBeGreaterThan(5);
+    await expect(previsao.locator("#p-alerta")).toContainText("18% acima do normal");
+    await expect(previsao.locator("#p-alerta")).toContainText("Chuva");
+    await expect(previsao.locator("#p-dias button").nth(1)).toContainText("⚠");
+    await previsao.locator("#p-dias button").nth(1).click();
+    await expect(previsao.locator("#p-porque")).toContainText("Feriado e emendas");
+    await previsao.locator("#p-dias button").first().click();
+
     // Lista do que a previsão acertou e errou.
     await expect(previsao.locator("#p-placar")).toContainText("1 de 2 dias");
     await expect(previsao.locator("#p-conferencia tr")).toHaveCount(2);

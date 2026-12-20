@@ -14,9 +14,9 @@ import psycopg
 
 from cobertura import cenarios
 from conferencia import conferir
-from diario import ajustar, prever_diario
+from diario import ajustar, alertas, prever_diario
 import clima
-from previsao import prever
+from previsao import prever, recorte_continuo
 
 PASTA = os.path.dirname(os.path.abspath(__file__))
 MUNICIPIOS = os.environ.get("MUNICIPIOS_JSON", os.path.join(PASTA, "..", "backend", "src", "municipios-pr.json"))
@@ -98,6 +98,8 @@ def com_clima(previsao, dados, hoje):
         ajustar(previsao, diario["futuro"])
         previsao["escolhidoDia"] = NOME_DIARIO
         previsao["simuladas"] = list(diario["teste"].items())
+        previsao["explicacao"] = diario["explicacao"]
+        previsao["alertas"] = alertas(diario["explicacao"])
 
 
 def ciclo(url):
@@ -109,11 +111,12 @@ def ciclo(url):
             "SELECT dia, hora, municipio, grupo FROM analytics.stg_ocorrencias WHERE dia < %s", (hoje,)
         ).fetchall()
         dados = pd.DataFrame(linhas, columns=["dia", "hora", "municipio", "grupo"])
-        if dados.dia.nunique() < 120:
-            print(f"Histórico curto ({dados.dia.nunique()} dias): são precisos 120 para prever.")
+        continuo = recorte_continuo(dados)
+        if continuo.dia.nunique() < 120:
+            print(f"Histórico contínuo curto ({continuo.dia.nunique()} dias): são precisos 120 para prever.")
         else:
-            previsao = prever(dados)
-            com_clima(previsao, dados, hoje)
+            previsao = prever(continuo)
+            com_clima(previsao, continuo, hoje)
             registrar(conexao, previsao, dados, hoje)
             gravar(conexao, "previsao", previsao)
             print(f"Previsão: {previsao['escolhido']}", previsao["modelos"])

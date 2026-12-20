@@ -383,3 +383,17 @@ main:has(.area[data-aba="cobertura"]) .filtros { display: none; }
 #a-conteudo[data-sub="transito"] > :not([data-parte="transito"], .sub-abas),
 #a-conteudo[data-sub="cidades"] > :not([data-parte="cidades"], .sub-abas) { display: none !important; }
 @media print { #a-conteudo > [data-parte] { display: block !important; } .sub-abas { display: none !important; } }
+
+/* Por que esse número, e o alerta de dia atípico. */
+.p-alerta { display: flex; flex-direction: column; gap: 4px; border-left: 4px solid var(--amarelo, #e0a100); }
+.p-alerta[hidden] { display: none; }
+.p-alerta small { color: var(--fraco); font-size: 13px; }
+.p-porque { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.p-porque li { display: grid; grid-template-columns: 200px 1fr 60px; align-items: center; gap: 10px; font-size: 14px; }
+.p-porque i { display: block; height: 10px; border-radius: 5px; }
+.p-porque .mais i { background: var(--vermelho); }
+.p-porque .menos i { background: #2a78d6; }
+.p-porque b { text-align: right; }
+.p-porque .total { border-top: 1px solid var(--linha); padding-top: 6px; font-weight: 700; }
+.p-porque .total:first-child { border-top: 0; padding: 0; }
+#p-cartao-porque[hidden] { display: none; }

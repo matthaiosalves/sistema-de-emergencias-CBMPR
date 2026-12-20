@@ -255,10 +255,6 @@ O menu lateral vira abas no topo, e as áreas aparecem uma de cada vez.
 
 A aba **Previsão** responde "quantas ocorrências esperar nos próximos 7 dias?", para o estado e para as 30 cidades com mais movimento (as outras são somadas). Ela é dividida em *Próximos dias*, *Acertos e erros* e *Modelos*, e o quadro **O que isso significa** traduz os números em frases.
 
-<p align="center">
-  <img src="docs/imagens/previsao.png" alt="Previsão dos próximos dias com explicação em texto e gráfico por hora" width="820">
-</p>
-
 Tudo é treinado no seu computador, no serviço `modelos`, que a cada 6 horas retreina do zero com os dados novos:
 
 | Parte | Como é calculada |
@@ -267,6 +263,18 @@ Tudo é treinado no seu computador, no serviço `modelos`, que a cada 6 horas re
 | **Divisão por cidade e hora** | o melhor entre média das 8 semanas, regressão de Poisson, gradient boosting e Poisson com correção de erros |
 
 Um modelo só é usado se errar menos que os outros em dias que não viu no treino.
+
+### Por que esse número? (SHAP) e o alerta
+
+Ao escolher um dia, o quadro **Por que esse número?** mostra quanto cada fator somou ou tirou em relação a um dia médio: dia da semana, movimento recente, chuva, temperatura, vento, feriados e emendas, datas comemorativas e a correção do erro recente. A base mais os fatores fecham com a previsão.
+
+Como o modelo do total do dia é linear, a contribuição de cada fator (coeficiente × quanto o fator se afasta do normal) **é exatamente o valor SHAP**, sem precisar da biblioteca. Vale só para o total do estado; a divisão por cidade e hora (gradient boosting) não tem essa explicação.
+
+Dias previstos a **10% ou mais** do normal para o mesmo dia da semana ganham um alerta amarelo no topo e um ⚠ no botão do dia, com os motivos que mais pesam. É uma estimativa, não uma certeza.
+
+<p align="center">
+  <img src="docs/imagens/previsao.png" alt="Previsão com o alerta de dia atípico e o quadro Por que esse número" width="820">
+</p>
 
 ### Quanto ela acerta
 
@@ -279,6 +287,8 @@ Acerto é ficar a até **10%** do que aconteceu, no total do dia do estado. Em 6
 | Com o clima e a correção das últimas semanas | **43** | **26,3** |
 
 Medido em 20/12/2026, sobre um ano de dados. **Leia com cautela:** a correção foi escolhida comparando variantes nesses mesmos dias, então o número pode estar um pouco otimista. A confirmação vem da lista **Acertos e erros**, onde cada previsão é registrada antes de o dia acontecer (para isso o computador precisa ficar ligado).
+
+Se faltar algum dia de coleta, o treino usa só o trecho depois do último buraco, para um dia sem registro não ser lido como "zero ocorrências".
 
 O que também foi testado:
 

@@ -6,8 +6,9 @@ import pandas as pd
 
 from cobertura import cenarios, cobrir, distancia_km
 from conferencia import conferir
-from diario import ajustar, prever_diario, vies_recente
-from previsao import feriados, grade, prever
+from datas import comemorativas, emendas
+from diario import ajustar, alertas, prever_diario, vies_recente
+from previsao import feriados, grade, prever, recorte_continuo
 
 
 def historico(dias=200):
@@ -44,6 +45,30 @@ class Previsao(unittest.TestCase):
         # Os dias de teste viram previsões simuladas, para conferir com o que aconteceu.
         self.assertEqual(len(r["simuladas"]), 30)
         self.assertEqual(r["simuladas"][-1][0], "2026-07-19")
+
+
+class Continuidade(unittest.TestCase):
+    def test_treina_so_depois_do_ultimo_buraco(self):
+        dias = [date(2026, 1, 1) + timedelta(days=i) for i in range(10)]
+        dias.remove(date(2026, 1, 4))  # dia sem coleta: não é "zero ocorrências"
+        dados = pd.DataFrame({"dia": dias, "hora": 1, "municipio": "X"})
+        recorte = recorte_continuo(dados)
+        self.assertEqual(recorte.dia.min(), date(2026, 1, 5))
+        self.assertEqual(len(recorte), 6)
+
+
+class Datas(unittest.TestCase):
+    def test_datas_comemorativas(self):
+        d = comemorativas(2026)
+        for esperado in (date(2026, 5, 10), date(2026, 8, 9), date(2026, 6, 12), date(2026, 11, 27), date(2026, 12, 19), date(2026, 6, 24), date(2026, 10, 31)):
+            self.assertIn(esperado, d)  # mães, pais, namorados, Black Friday, emancipação do Paraná, São João, Halloween
+
+    def test_emendas_de_feriado(self):
+        # 21/04/2026 (Tiradentes) cai numa terça: a segunda-feira 20/04 vira emenda.
+        self.assertIn(date(2026, 4, 20), emendas(2026))
+        # 12/10/2026 cai numa segunda: não há emenda.
+        self.assertNotIn(date(2026, 10, 9), emendas(2026))
+        self.assertNotIn(date(2026, 10, 13), emendas(2026))
 
 
 class Conferencia(unittest.TestCase):
@@ -90,6 +115,30 @@ class Diario(unittest.TestCase):
         self.assertEqual(len(r["futuro"]), 7)
         self.assertEqual(len(r["teste"]), 30)
         self.assertLess(r["erro"], 5)
+
+    def test_explica_cada_dia_pelos_fatores(self):
+        dias = pd.date_range("2025-01-01", periods=300)
+        chuva = pd.Series([30.0 if i % 5 == 0 else 0.0 for i in range(307)], index=pd.date_range("2025-01-01", periods=307))
+        clima = pd.DataFrame({"chuva": chuva, "temperatura": 25.0, "rajada": 20.0})
+        total = pd.Series([150.0 if chuva[d] else 100.0 for d in dias], index=dias)
+        r = prever_diario(total, clima, clima, dias_teste=30)
+        # 2025-10-28 é o primeiro dia futuro e o índice 300 é múltiplo de 5: chove.
+        dia = list(r["futuro"])[0]
+        e = r["explicacao"][dia]
+        efeitos = {f["nome"]: f["efeito"] for f in e["fatores"]}
+        self.assertGreater(efeitos["Chuva"], 5)
+        # A base mais os efeitos fecham com a previsão.
+        self.assertAlmostEqual(e["base"] + sum(efeitos.values()), r["futuro"][dia], delta=0.5)
+
+    def test_avisa_dias_fora_do_normal(self):
+        explicacao = {
+            "2026-03-02": {"base": 300.0, "total": 310.0, "tipico": 305.0, "fatores": [{"nome": "Chuva", "efeito": 5.0}]},
+            "2026-03-03": {"base": 300.0, "total": 360.0, "tipico": 300.0, "fatores": [{"nome": "Feriado e emendas", "efeito": 40.0}, {"nome": "Chuva", "efeito": 20.0}]},
+        }
+        avisos = alertas(explicacao)
+        self.assertEqual([a["dia"] for a in avisos], ["2026-03-03"])
+        self.assertEqual(avisos[0]["pct"], 20)
+        self.assertEqual(avisos[0]["fatores"][0]["nome"], "Feriado e emendas")
 
     def test_mede_o_quanto_errou_nas_ultimas_quatro_semanas(self):
         real = pd.Series([100.0] * 10 + [130.0] * 28)

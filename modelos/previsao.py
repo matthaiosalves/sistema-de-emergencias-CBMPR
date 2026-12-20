@@ -108,6 +108,16 @@ MODELOS = [("Média das 8 semanas", media), ("Regressão de Poisson", poisson), 
            ("Poisson com correção de erros", corrigido)]
 
 
+def recorte_continuo(dados):
+    """Só o trecho depois do último dia sem nenhum registro: um buraco é falta de coleta, não calmaria."""
+    dias = pd.to_datetime(pd.Series(sorted(dados.dia.unique())))
+    falta = dias.diff() > pd.Timedelta(days=1)
+    if not falta.any():
+        return dados
+    inicio = dias[falta[falta].index[-1]].date()
+    return dados[dados.dia >= inicio]
+
+
 def prever(dados, cidades=30, dias_teste=60):
     nomes = list(dados.municipio.value_counts().head(cidades).index)
     t = grade(dados, nomes, adiante=HORIZONTE)
