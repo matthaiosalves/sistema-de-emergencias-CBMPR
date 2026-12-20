@@ -179,11 +179,11 @@ const Modelos = (() => {
       series: [{ type: "bar", name: "esperado", data: dia.horas.map((v, h) => ({ value: v, itemStyle: { color: h === horaEscolhida ? variavel("--n-alto") : variavel("--serie"), borderRadius: [4, 4, 0, 0] } })), barMaxWidth: 22 }],
     }, true);
 
-    const grupos = Object.entries(d.grupos || {});
+    const grupos = Object.entries(d.grupos || {}).sort((a, b) => b[1].media - a[1].media);
     el("p-cartao-grupos").hidden = Boolean(cidade) || !grupos.length;
     if (grupos.length) {
       const diasGrupo = Object.keys(grupos[0][1].futuro);
-      const rotulo = { APH: "Atendimento médico", "Acidente de Transito": "Acidente de trânsito" };
+      const rotulo = { APH: "Atendimento médico", "Acidente de Transito": "Acidente de trânsito", "Atendimento Comunitario": "Atendimento comunitário", "Busca e Salvamento": "Busca e salvamento" };
       const cabeca = criar("tr");
       cabeca.append(...["Tipo", "Últimos 28 dias", ...diasGrupo.map(curto)].map((t) => criar("th", t)));
       el("p-grupos-cab").replaceChildren(cabeca);

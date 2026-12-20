@@ -160,6 +160,10 @@ A visão **Análise** resume o banco inteiro, começando por um quadro **O que i
   <img src="docs/imagens/analise-vias.png" alt="Veículos envolvidos e vias com mais acidentes" width="820">
 </p>
 
+<p align="center">
+  <img src="docs/imagens/analise-cidades.png" alt="Mapa de calor: em que hora cada cidade mais chama" width="820">
+</p>
+
 ### Posição das ambulâncias
 
 Dado um raio de atendimento e um número de bases, onde colocá-las para cobrir o máximo de atendimentos médicos e acidentes? É o problema de **cobertura máxima**, resolvido de forma exata com programação inteira.
@@ -280,6 +284,14 @@ Dias previstos a **10% ou mais** do normal para o mesmo dia da semana ganham um 
 
 <p align="center">
   <img src="docs/imagens/previsao.png" alt="Previsão com o alerta de dia atípico e o quadro Por que esse número" width="820">
+</p>
+
+<p align="center">
+  <img src="docs/imagens/previsao-cidade.png" alt="SHAP de uma cidade às 18h: quanto cada fator somou ou tirou" width="820">
+</p>
+
+<p align="center">
+  <img src="docs/imagens/previsao-tipos.png" alt="Previsão dos próximos dias por tipo de ocorrência e faixa de confiança" width="820">
 </p>
 
 ### Faixa de confiança, tipos de ocorrência e saúde do modelo
@@ -456,7 +468,7 @@ Edite `backend/.env` e rode `docker compose up -d` de novo.
 | Variável | Padrão | Para que serve |
 |---|---|---|
 | `DISCORD_WEBHOOK_URL` | vazio | canal que recebe as mensagens |
-| `INTERVALO_SEGUNDOS` | `90` | tempo entre consultas (mínimo 30) |
+| `INTERVALO_SEGUNDOS` | `90` | tempo entre consultas (mínimo 10) |
 | `ENVIAR_AO_INICIAR` | `10` | quantas enviar na primeira execução |
 | `MUNICIPIOS` | todos | enviar ao Discord só estas cidades, ex.: `Cascavel,Toledo` |
 

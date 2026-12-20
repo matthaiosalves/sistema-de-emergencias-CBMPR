@@ -112,6 +112,6 @@ test("o estado sobrevive a um reinício", (t) => {
 
 test("valida a configuração", () => {
     assert.strictEqual(lerConfig({}).intervaloMs, 90000);
-    assert.strictEqual(lerConfig({ INTERVALO_SEGUNDOS: "1" }).intervaloMs, 30000);
+    assert.strictEqual(lerConfig({ INTERVALO_SEGUNDOS: "1" }).intervaloMs, 10000);
     assert.throws(() => lerConfig({ DISCORD_WEBHOOK_URL: "WEBHOOK_URL" }));
 });

@@ -19,7 +19,7 @@ function lerConfig(env) {
         bancoUrl: (env.DATABASE_URL || "").trim(),
         porta: inteiro(env.PORTA, 8787, 1),
         host: env.HOST || "127.0.0.1",
-        intervaloMs: inteiro(env.INTERVALO_SEGUNDOS, 90, 30) * 1000,
+        intervaloMs: inteiro(env.INTERVALO_SEGUNDOS, 90, 10) * 1000,
         enviarAoIniciar: inteiro(env.ENVIAR_AO_INICIAR, 10, 0),
         municipios: (env.MUNICIPIOS || "").split(",").map((m) => m.trim()).filter(Boolean),
         arquivoEstado: env.ARQUIVO_ESTADO || path.join(RAIZ, "estado.json"),
