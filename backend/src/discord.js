@@ -41,10 +41,10 @@ function montarMensagens(ocorrencias) {
 
 const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function enviarMensagem(webhook, texto, { fetchFn = fetch, esperarFn = esperar, tentativas = 4 } = {}) {
+async function enviarMensagem(webhook, texto, { fetchFn = fetch, esperarFn = esperar, tentativas = 4, titulo = "🚨 Relatório de Ocorrências 🚒", cor = 16711680 } = {}) {
     const corpo = JSON.stringify({
         username: "Monitoramento Bombeiros",
-        embeds: [{ title: "🚨 Relatório de Ocorrências 🚒", description: texto, color: 16711680 }],
+        embeds: [{ title: titulo, description: texto, color: cor }],
     });
 
     for (let tentativa = 1; ; tentativa++) {

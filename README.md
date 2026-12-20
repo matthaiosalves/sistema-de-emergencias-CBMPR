@@ -40,6 +40,8 @@ Depois de alterar o `.env`, rode `docker compose up -d` de novo.
 
 Cada ocorrência vai uma única vez, com registro, município, endereço, natureza e data/hora. Os registros já enviados ficam guardados (volume `estado` no Docker, `backend/estado.json` fora dele). Se o Discord ou o site estiverem fora do ar, o envio é tentado de novo na consulta seguinte.
 
+Depois de 5 consultas seguidas com falha, o monitor avisa no canal, e avisa de novo quando voltar a funcionar.
+
 ## Testes
 
 ```sh

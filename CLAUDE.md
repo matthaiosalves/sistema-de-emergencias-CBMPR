@@ -25,6 +25,7 @@ Sem `DISCORD_WEBHOOK_URL` (em `backend/.env`), o programa imprime as mensagens e
 - `src/coletor.js` imita o navegador na aplicação ScriptCase dos Bombeiros, em três requisições com o mesmo cookie de sessão: GET do formulário `F1`, POST da busca por data e GET da grade, cujo endereço vem dentro de um `<script>` na resposta do POST. A grade traz o dia inteiro em uma página. A leitura depende dos ids `id_sc_field_<campo>_<linha>`.
 - `src/discord.js` monta as mensagens (um bloco por ocorrência, até 2000 caracteres por mensagem) e trata o limite de envio (429).
 - `src/estado.js` guarda os registros já enviados.
+- `src/alerta.js` avisa no canal após 5 ciclos seguidos com falha e quando o monitor volta.
 
 ## Regras que não são óbvias
 
