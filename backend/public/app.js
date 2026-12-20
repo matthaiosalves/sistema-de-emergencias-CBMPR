@@ -188,6 +188,8 @@ function relogio() {
   if (!estado) return;
   const falta = estado.proximaEm && Math.max(0, Math.round((estado.proximaEm - Date.now()) / 1000));
   $("proxima").textContent = estado.proximaEm ? `· próxima consulta em ${falta}s` : "· consultando…";
+  // Enquanto consulta o site, a viatura anda e um indicador gira.
+  document.querySelector("header").classList.toggle("consultando", !estado.proximaEm);
 }
 
 // ---------- alertas ----------

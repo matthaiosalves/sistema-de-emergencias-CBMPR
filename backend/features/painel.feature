@@ -100,6 +100,11 @@ Funcionalidade: Painel de ocorrências em tempo real
     E posso trocar para claro
     E a escolha continua depois de recarregar a página
 
+  Cenário: A viatura anda enquanto o painel consulta
+    Quando o monitor está consultando o site
+    Então a viatura do cabeçalho anda e aparece um indicador de carregamento
+    E quando a consulta termina ela para
+
   Cenário: Ilustração de viatura no cabeçalho
     Quando abro o painel no computador
     Então vejo a ilustração de um caminhão de bombeiros

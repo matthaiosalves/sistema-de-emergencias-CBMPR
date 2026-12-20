@@ -234,6 +234,22 @@ test("Cenário: Escolher entre tema claro e escuro", async ({ page }) => {
     await expect.poll(fundo).toBe("rgb(11, 18, 32)");
 });
 
+test("Cenário: A viatura anda enquanto o painel consulta", async ({ page }, info) => {
+    if (info.project.name !== "desktop") return;
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const animacao = () => page.locator("header .viatura").evaluate((v) => getComputedStyle(v).animationName);
+    await expect(page.locator("#proxima")).toContainText("próxima consulta");
+    expect(await animacao()).toBe("none");
+    painel.iniciarCiclo();
+    await expect(page.locator("#proxima")).toContainText("consultando");
+    await expect(page.locator("header")).toHaveClass(/consultando/);
+    expect(await animacao()).not.toBe("none");
+    painel.terminarCiclo();
+    painel.agendado(Date.now() + 60000);
+    await expect(page.locator("header")).not.toHaveClass(/consultando/);
+    expect(await animacao()).toBe("none");
+});
+
 test("Cenário: Ilustração de viatura no cabeçalho", async ({ page }, info) => {
     const viatura = page.locator("header .viatura");
     if (info.project.name !== "desktop") return expect(viatura).toBeHidden();

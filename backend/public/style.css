@@ -419,3 +419,17 @@ main:has(.area[data-aba="cobertura"]) .filtros { display: none; }
 .toast { position: relative; padding-right: 34px; }
 .toast-fechar { position: absolute; top: 4px; right: 6px; background: none; border: 0; font-size: 20px; line-height: 1; color: var(--fraco); cursor: pointer; padding: 2px 6px; }
 .toast-fechar:hover { color: var(--texto); }
+
+/* Consultando o site: a viatura vai e volta e um anel gira ao lado do texto. */
+.viatura { will-change: transform; }
+header.consultando .viatura { animation: viatura-anda 2.4s ease-in-out infinite; }
+header.consultando #proxima::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -1px; animation: gira .8s linear infinite; }
+@keyframes viatura-anda {
+  0% { transform: translateX(0); }
+  48% { transform: translateX(46px); }
+  50% { transform: translateX(46px) scaleX(-1); }
+  98% { transform: translateX(0) scaleX(-1); }
+  100% { transform: translateX(0); }
+}
+@keyframes gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { header.consultando .viatura, header.consultando #proxima::before { animation: none; } }
