@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import time
+import unicodedata
 from datetime import datetime
 from urllib.parse import unquote, urlparse
 from zoneinfo import ZoneInfo
@@ -27,6 +28,19 @@ CREATE TABLE IF NOT EXISTS modelos.resultados (
 CREATE TABLE IF NOT EXISTS modelos.previsoes (
     dia date PRIMARY KEY, total real NOT NULL, modelo text NOT NULL, feito_em timestamptz NOT NULL DEFAULT now())
 """
+
+
+def chave(nome):
+    return "".join(c for c in unicodedata.normalize("NFD", nome) if not unicodedata.combining(c)).upper().strip()
+
+
+def ler(variavel, *caminho):
+    """Arquivo do projeto; no contêiner o caminho vem da variável de ambiente."""
+    try:
+        with open(os.environ.get(variavel, os.path.join(PASTA, "..", "backend", *caminho)), encoding="utf-8") as arquivo:
+            return json.load(arquivo)
+    except FileNotFoundError:
+        return None
 
 
 def rodar_dbt(url):
@@ -107,7 +121,12 @@ def ciclo(url):
         atendimentos = dados[dados.grupo.isin(["APH", "Acidente de Transito"])]
         with open(MUNICIPIOS, encoding="utf-8") as arquivo:
             locais = json.load(arquivo)
-        cobertura = cenarios(atendimentos.municipio.value_counts().to_dict(), locais)
+        unidades = (ler("BATALHOES_JSON", "public", "batalhoes.json") or {}).get("unidades", [])
+        cobertura = cenarios(
+            atendimentos.municipio.value_counts().to_dict(), locais,
+            estradas=ler("DISTANCIAS_JSON", "src", "distancias-pr.json"),
+            atuais={chave(u["cidade"]) for u in unidades if u.get("cidade")},
+        )
         cobertura["periodo"] = [str(dados.dia.min()), str(dados.dia.max())]
         gravar(conexao, "cobertura", cobertura)
         print(f"Cobertura: {cobertura['total']} atendimentos, {cobertura['semCoordenada']} sem coordenada.")

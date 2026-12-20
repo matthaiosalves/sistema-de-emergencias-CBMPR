@@ -128,7 +128,12 @@ const Modelos = (() => {
       frases.push(ganho > 0 ? `Uma base a mais cobriria ${numero(ganho)} pontos percentuais a mais.` : "Uma base a mais não mudaria a cobertura.");
     }
     if (cenario.pct < 100) frases.push(`Ficam fora desse raio ${numero(Math.round((100 - cenario.pct) * 10) / 10)}% dos atendimentos.`);
-    frases.push("A conta usa distância em linha reta: pelas estradas, o alcance real é menor.");
+    if (d.atual) {
+      const n = d.atual.bases.length;
+      frases.push(`Hoje, com unidades em ${n} cidade${n > 1 ? "s" : ""}, o alcance nesse raio é de ${numero(d.atual.pct[raio])}%. Escolhendo as cidades só por esta conta, o mesmo número chegaria a ${numero(d.atual.otimo[raio])}%.`);
+    }
+    frases.push(d.estradas ? "A distância é medida pelas estradas, do centro de uma cidade ao de outra, sem considerar o trânsito."
+      : "A conta usa distância em linha reta: pelas estradas, o alcance real é menor.");
     return frases;
   }
 
@@ -139,7 +144,7 @@ const Modelos = (() => {
     const bases = el("c-bases").value;
     const cenario = d.cenarios[raio][bases];
     el("c-quantas").textContent = bases;
-    el("c-resumo").textContent = `Com ${bases} base${bases > 1 ? "s" : ""} e raio de ${raio} km, ${numero(cenario.pct)}% dos ${numero(d.total)} atendimentos ficam cobertos (distância em linha reta).`;
+    el("c-resumo").textContent = `Com ${bases} base${bases > 1 ? "s" : ""} e raio de ${raio} km, ${numero(cenario.pct)}% dos ${numero(d.total)} atendimentos ficam cobertos (distância ${d.estradas ? "pelas estradas" : "em linha reta"}).`;
     // Da base com mais demanda no próprio município para a com menos.
     const ordenadas = [...cenario.bases].sort((a, b) => d.locais[b][2] - d.locais[a][2]);
     el("c-lista").replaceChildren(...ordenadas.map((nome) => criar("li", nome)));

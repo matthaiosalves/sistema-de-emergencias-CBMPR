@@ -68,12 +68,16 @@ services:
     environment:
       DATABASE_URL: postgres://chamados:${POSTGRES_PASSWORD:-chamados}@banco:5432/chamados
       MUNICIPIOS_JSON: /dados/municipios-pr.json
+      DISTANCIAS_JSON: /dados/distancias-pr.json
+      BATALHOES_JSON: /dados/batalhoes.json
       METABASE_SENHA: ${METABASE_SENHA:-}
     depends_on:
       banco:
         condition: service_healthy
     volumes:
       - ./backend/src/municipios-pr.json:/dados/municipios-pr.json:ro
+      - ./backend/src/distancias-pr.json:/dados/distancias-pr.json:ro
+      - ./backend/public/batalhoes.json:/dados/batalhoes.json:ro
     logging:
       options:
         max-size: "5m"

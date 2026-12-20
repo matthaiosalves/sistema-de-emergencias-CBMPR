@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-from cobertura import cobrir, distancia_km
+from cobertura import cenarios, cobrir, distancia_km
 from conferencia import conferir
 from diario import ajustar, prever_diario, vies_recente
 from previsao import feriados, grade, prever
@@ -60,6 +60,16 @@ class Cobertura(unittest.TestCase):
 
     def test_distancia(self):
         self.assertAlmostEqual(distancia_km((-25.0, -53.0), (-26.0, -53.0)), 111, delta=1)
+
+    def test_usa_a_distancia_por_estrada_e_compara_com_as_bases_atuais(self):
+        demanda = {"A": 10, "B": 10, "C": 15, "D": 1}
+        # Em linha reta A e B estão a 11 km; pela estrada, a 90 km.
+        nomes = ["A", "B", "C", "D"]
+        km = [[0, 90, 300, 300], [90, 0, 300, 300], [300, 300, 0, 300], [300, 300, 300, 0]]
+        r = cenarios(demanda, self.LOCAIS, raios=[30], maximo=2, estradas={"nomes": nomes, "km": km}, atuais=["D"])
+        self.assertTrue(r["estradas"])
+        self.assertEqual(r["cenarios"]["30"]["1"]["bases"], ["C"])
+        self.assertEqual(r["atual"], {"bases": ["D"], "pct": {"30": 2.8}, "otimo": {"30": 41.7}})
 
     def test_escolhe_as_bases_que_cobrem_mais(self):
         demanda = {"A": 10, "B": 10, "C": 15, "D": 1}

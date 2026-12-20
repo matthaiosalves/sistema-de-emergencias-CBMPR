@@ -17,7 +17,7 @@ module.exports = {
         regioes: { PARANA: dias(300), CASCAVEL: dias(20), DEMAIS: dias(90) },
     },
     cobertura: {
-        geradoEm: "2026-03-02T08:00", periodo: ["2025-03-02", "2026-03-01"], raios: [20, 30], maximo: 3, total: 1000, semCoordenada: 0,
+        geradoEm: "2026-03-02T08:00", periodo: ["2025-03-02", "2026-03-01"], raios: [20, 30], maximo: 3, total: 1000, estradas: true, atual: { bases: ["TOLEDO"], pct: { 20: 10, 30: 10 }, otimo: { 20: 60, 30: 60 } }, semCoordenada: 0,
         locais: { CURITIBA: [-25.43, -49.27, 600], CASCAVEL: [-24.95, -53.46, 300], TOLEDO: [-24.72, -53.74, 100] },
         cenarios: {
             20: { 1: { bases: ["CURITIBA"], pct: 60 }, 2: { bases: ["CURITIBA", "CASCAVEL"], pct: 90 }, 3: { bases: ["CURITIBA", "CASCAVEL", "TOLEDO"], pct: 100 } },

@@ -24,7 +24,8 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
   Cenário: Escolher as bases de ambulância
     Quando escolho o raio e a quantidade de bases
     Então vejo no mapa e na lista onde colocá-las e quanto da demanda fica coberto
-    E o painel avisa que a distância é em linha reta
+    E a distância é medida pelas estradas
+    E o painel compara com as cidades que hoje têm unidade dos bombeiros
     E um texto explica quanto se ganha com uma base a mais
 
   Cenário: Modelos ainda não calculados

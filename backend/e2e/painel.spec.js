@@ -514,7 +514,8 @@ test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
 test("Cenário: Escolher as bases de ambulância", async ({ page }) => {
     await page.getByRole("tab", { name: "Ambulâncias" }).click();
     const bases = page.locator("#painel-cobertura");
-    await expect(bases).toContainText("linha reta");
+    await expect(bases).toContainText("pelas estradas");
+    await expect(bases.locator("#c-explica")).toContainText("Hoje, com unidades em 1 cidade");
     await page.locator("#c-bases").fill("1");
     await expect(bases.locator("#c-resumo")).toContainText("60%");
     await expect(bases.locator("#c-lista li")).toHaveCount(1);

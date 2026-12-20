@@ -9,17 +9,34 @@ MAXIMO_BASES = 30
 
 
 def distancia_km(a, b):
-    """Linha reta entre dois pontos (lat, lon); não considera estradas."""
+    """Linha reta entre dois pontos (lat, lon), usada quando não há o arquivo das estradas."""
     lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
     return 6371 * 2 * math.asin(math.sqrt(h))
 
 
-def cobrir(demanda, locais, raio_km, bases):
+def medida(locais, estradas=None):
+    """Distância da base ao município: pela estrada quando conhecida, senão em linha reta."""
+    posicao = {nome: i for i, nome in enumerate(estradas["nomes"])} if estradas else {}
+
+    def km(base, destino):
+        if base in posicao and destino in posicao and estradas["km"][posicao[base]][posicao[destino]] is not None:
+            return estradas["km"][posicao[base]][posicao[destino]]
+        return distancia_km(locais[base], locais[destino])
+
+    return km
+
+
+def cobertos_por(demanda, bases, raio_km, km):
+    return sum(n for i, n in demanda.items() if any(km(b, i) <= raio_km for b in bases))
+
+
+def cobrir(demanda, locais, raio_km, bases, km=None):
     """Problema de cobertura máxima, resolvido de forma exata (programação inteira)."""
+    km = km or medida(locais)
     nomes = sorted(demanda)
     n = len(nomes)
-    alcanca = np.array([[distancia_km(locais[i], locais[j]) <= raio_km for j in nomes] for i in nomes], dtype=float)
+    alcanca = np.array([[km(j, i) <= raio_km for j in nomes] for i in nomes], dtype=float)
     # Variáveis: x[j] = há base em j; y[i] = o município i fica coberto.
     objetivo = np.concatenate([np.zeros(n), -np.array([demanda[i] for i in nomes], dtype=float)])
     restricoes = [
@@ -32,20 +49,30 @@ def cobrir(demanda, locais, raio_km, bases):
     if solucao.x is None:
         raise RuntimeError(f"Sem solução: {solucao.message}")
     escolhidas = [nomes[j] for j in range(n) if solucao.x[j] > 0.5]
-    cobertos = [i for i in nomes if any(distancia_km(locais[i], locais[b]) <= raio_km for b in escolhidas)]
-    return {"bases": escolhidas, "coberto": sum(demanda[i] for i in cobertos)}
+    return {"bases": escolhidas, "coberto": cobertos_por(demanda, escolhidas, raio_km, km)}
 
 
-def cenarios(demanda, locais, raios=RAIOS_KM, maximo=MAXIMO_BASES):
+def cenarios(demanda, locais, raios=RAIOS_KM, maximo=MAXIMO_BASES, estradas=None, atuais=()):
+    km = medida(locais, estradas)
     conhecida = {m: n for m, n in demanda.items() if m in locais}
     total = sum(conhecida.values())
     resposta = {}
     for raio in raios:
         resposta[str(raio)] = {}
         for p in range(1, maximo + 1):
-            r = cobrir(conhecida, locais, raio, p)
+            r = cobrir(conhecida, locais, raio, p, km)
             resposta[str(raio)][str(p)] = {"bases": r["bases"], "pct": round(100 * r["coberto"] / total, 1) if total else 0}
+    # Como está hoje, e o máximo que o mesmo número de cidades cobriria.
+    hoje = sorted(a for a in atuais if a in locais)
+    percentual = lambda coberto: round(100 * coberto / total, 1) if total else 0
+    atual = hoje and {
+        "bases": hoje,
+        "pct": {str(r): percentual(cobertos_por(conhecida, hoje, r, km)) for r in raios},
+        "otimo": {str(r): percentual(cobrir(conhecida, locais, r, len(hoje), km)["coberto"]) for r in raios},
+    }
     return {
+        "estradas": bool(estradas),
+        "atual": atual or None,
         "raios": raios,
         "maximo": maximo,
         "total": total,

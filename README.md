@@ -168,7 +168,9 @@ Dado um raio de atendimento e um número de bases, onde colocá-las para cobrir 
   <img src="docs/imagens/ambulancias.png" alt="Mapa com as bases escolhidas e o percentual coberto" width="820">
 </p>
 
-> ⚠️ É um estudo, não uma recomendação: usa distância em linha reta entre os centros dos municípios, sem estradas, trânsito, capacidade ou as bases que já existem.
+A distância é a **pelas estradas**, calculada uma vez com [OSRM](https://project-osrm.org/) rodando localmente sobre o mapa do OpenStreetMap e guardada em `backend/src/distancias-pr.json`. O painel compara o resultado com as cidades que **hoje têm unidade dos bombeiros** (lista de batalhões): em 20/12/2026, com raio de 30 km, as 20 cidades atuais alcançavam 78% dos atendimentos, e 20 cidades escolhidas só por esta conta chegariam a 86%.
+
+> ⚠️ É um estudo, não uma recomendação: mede do centro de uma cidade ao de outra e não considera trânsito, quantidade de viaturas, população nem outros serviços (como o SAMU). Nem toda unidade da lista tem ambulância.
 
 ### Batalhões
 
@@ -519,7 +521,7 @@ A página recebe as novidades por SSE (Server-Sent Events).
 - [x] Posicionamento de ambulâncias (cobertura máxima)
 - [x] Clima na previsão e conferência dos acertos
 - [ ] Férias escolares e eventos na previsão, com um segundo ano de histórico
-- [ ] Distância por estrada e bases atuais no posicionamento
+- [x] Distância por estrada e bases atuais no posicionamento
 
 ## Licença
 
