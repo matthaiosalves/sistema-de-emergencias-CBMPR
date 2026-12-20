@@ -91,7 +91,7 @@ Para parar: `docker compose down`. O monitor volta sozinho quando o Docker é re
 | Parte | O que mostra |
 |---|---|
 | **Cabeçalho** | se está ao vivo, quanto falta para a próxima consulta e o botão ☀️/🌙 de tema claro ou escuro |
-| **Menu lateral** | as visões *Visão geral*, *Ocorrências*, *Gráficos*, *Mapa* e *Histórico* |
+| **Menu lateral** (recolhe no botão **Recolher menu**) | as visões *Visão geral*, *Ocorrências*, *Gráficos*, *Mapa* e *Histórico* |
 | **Fluxo de dados** | o andamento de cada consulta (Extrair → Transformar → Carregar); fica vermelho onde falhar |
 | **Indicadores** (últimas 24h) | total, última hora, com vítimas, graves ou com óbito e enviadas ao Discord; os anéis mostram o percentual |
 | **Gráficos** | por hora, por tipo e por cidade |

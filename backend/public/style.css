@@ -220,3 +220,36 @@ button.principal { background: var(--vermelho); border-color: var(--vermelho); c
 @media (max-width: 640px) {
   .abas button { padding: 6px 5px; font-size: 12px; }
 }
+
+/* ---------- menu recolhível (só no computador) ---------- */
+#recolher { display: none; }
+@media (min-width: 1100px) and (min-height: 650px) {
+  .lateral { justify-content: flex-start; overflow: hidden auto; transition: width .28s ease, padding .28s ease; }
+  .lateral .pipeline { margin-top: auto; }
+  .lateral > * { flex: none; }
+
+  /* Os ícones ficam parados; só os nomes somem enquanto o menu encolhe. */
+  #recolher, .abas button, .abas button[data-aba="geral"] { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 13px; overflow: hidden; white-space: nowrap; }
+  #recolher i, .abas button i { display: inline-block; flex: none; width: 20px; text-align: center; font-style: normal; font-size: 16px; }
+  .rotulo { transition: opacity .2s ease; }
+  .recolhida .rotulo { opacity: 0; }
+
+  #recolher { order: -2; border: 1.5px solid var(--vermelho); border-radius: 10px; background: var(--cartao); font-family: var(--titulo); text-transform: uppercase; }
+  #recolher i { font-size: 20px; font-weight: 700; color: var(--vermelho); }
+  #recolher:hover { background: var(--vermelho); color: #fff; }
+  #recolher:hover i { color: #fff; }
+
+  .etapa { padding-left: 12px; overflow: hidden; }
+  .etapa > * { width: 160px; }
+  .etapa strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transition: width .28s ease; }
+  .pipeline h2, .etapa h3, .etapa p, .etapa span { display: block; max-height: 3.2em; overflow: hidden; white-space: nowrap; transition: max-height .28s ease, opacity .2s ease; }
+
+  .recolhida .lateral { width: 62px; padding: 12px 8px; }
+  .recolhida .pipeline h2, .recolhida .etapa h3, .recolhida .etapa p, .recolhida .etapa span { max-height: 0; margin: 0; opacity: 0; }
+  /* Mostra apenas o ícone do status. */
+  .recolhida .etapa strong { width: 1.3em; text-overflow: clip; }
+}
+@media (min-width: 1100px) and (min-height: 650px) and (max-height: 820px) {
+  .etapa p { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .lateral, .lateral * { transition: none !important; } }

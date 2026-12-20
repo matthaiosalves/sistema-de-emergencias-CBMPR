@@ -159,6 +159,7 @@ function desenharEstado() {
   for (const [nome, etapa] of Object.entries(estado.etapas)) {
     const cartao = $(`etapa-${nome}`);
     cartao.className = `etapa ${etapa.status}`;
+    cartao.title = `${cartao.querySelector("h3").textContent}: ${ROTULOS[etapa.status].slice(2)}`;
     cartao.querySelector("strong").textContent = ROTULOS[etapa.status];
     cartao.querySelector("span").textContent = etapa.status === "ok" ? `${etapa.total} ${UNIDADE[nome]} · ${(etapa.ms / 1000).toFixed(1)} s` : "";
   }
@@ -329,6 +330,25 @@ $("tema").onclick = () => {
 };
 temaDoSistema.addEventListener("change", aplicarTema);
 aplicarTema();
+
+// ---------- menu lateral ----------
+function aplicarMenu() {
+  const recolhido = localStorage.getItem("menu") === "recolhido";
+  const nome = recolhido ? "Expandir menu" : "Recolher menu";
+  document.querySelector(".casca").classList.toggle("recolhida", recolhido);
+  $("recolher").querySelector("i").textContent = recolhido ? "»" : "«";
+  $("recolher").querySelector("span").textContent = nome;
+  $("recolher").title = nome;
+  $("recolher").setAttribute("aria-label", nome);
+  $("recolher").setAttribute("aria-expanded", String(!recolhido));
+  // Recolhido, o nome de cada visão e etapa aparece ao passar o mouse.
+  for (const botao of document.querySelectorAll(".abas button")) botao.title = botao.textContent.trim().slice(2);
+}
+$("recolher").onclick = () => {
+  localStorage.setItem("menu", localStorage.getItem("menu") === "recolhido" ? "aberto" : "recolhido");
+  aplicarMenu();
+};
+aplicarMenu();
 
 // ---------- ligações ----------
 $("alertas").onclick = async () => {

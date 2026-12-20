@@ -331,3 +331,25 @@ test("Cenário: Filtrar por qualquer município do Paraná", async ({ page }) =>
     await page.getByLabel("Município", { exact: true }).selectOption("MARINGA");
     await expect(page.locator("#linhas tr")).toHaveCount(1);
 });
+
+test("Cenário: Recolher o menu lateral", async ({ page }, info) => {
+    const botao = page.locator("#recolher");
+    if (info.project.name !== "desktop") return expect(botao).toBeHidden();
+
+    const largura = async (seletor) => (await page.locator(seletor).boundingBox()).width;
+    const antes = await largura("main");
+    // Aberto, o botão ocupa o menu de ponta a ponta e diz o que faz.
+    expect(await largura("#recolher")).toBeGreaterThan(180);
+    await expect(botao).toContainText("Recolher menu");
+    await page.getByRole("button", { name: "Recolher menu" }).click();
+    await expect.poll(() => largura(".lateral")).toBeLessThan(80);
+    expect(await largura("main")).toBeGreaterThan(antes + 100);
+    // Só com ícones, as visões continuam acessíveis pelo nome.
+    await page.getByRole("tab", { name: "Mapa" }).click();
+    await expect(page.locator("#painel-mapa")).toBeVisible();
+
+    await page.reload();
+    await expect.poll(() => largura(".lateral")).toBeLessThan(80);
+    await page.getByRole("button", { name: "Expandir menu" }).click();
+    await expect.poll(() => largura(".lateral")).toBeGreaterThan(180);
+});

@@ -131,3 +131,8 @@ Funcionalidade: Painel de ocorrências em tempo real
   Cenário: Filtrar por qualquer município do Paraná
     Quando abro o filtro de municípios
     Então todos os 399 municípios estão na lista, com a quantidade de ocorrências de cada um
+
+  Cenário: Recolher o menu lateral
+    Quando clico em recolher o menu no computador
+    Então o menu fica só com os ícones e o conteúdo ganha espaço
+    E a escolha continua depois de recarregar a página
