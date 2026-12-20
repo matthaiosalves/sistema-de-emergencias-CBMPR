@@ -7,6 +7,10 @@ services:
         required: false
     environment:
       PORTA: "8787"
+      DATABASE_URL: postgres://chamados:${POSTGRES_PASSWORD:-chamados}@banco:5432/chamados
+    depends_on:
+      banco:
+        condition: service_healthy
     ports:
       # Publicado só neste computador.
       - "127.0.0.1:8787:8787"
@@ -17,5 +21,24 @@ services:
         max-size: "5m"
         max-file: "3"
 
+  banco:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chamados
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chamados}
+      POSTGRES_DB: chamados
+      TZ: America/Sao_Paulo
+    ports:
+      # Publicado só neste computador.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "chamados"]
+      interval: 5s
+      retries: 10
+
 volumes:
   estado:
+  banco:

@@ -5,13 +5,16 @@ const { enviarMensagem } = require("./src/discord");
 const { abrirEstado } = require("./src/estado");
 const { executarCiclo } = require("./src/monitor");
 const { criarPainel } = require("./src/painel");
+const { criarBanco, comGravacao } = require("./src/banco");
 
 const config = carregarConfig();
 const umaVez = process.argv.includes("--uma-vez");
 const simulacao = !config.webhook;
 
+const buscar = () => buscarOcorrencias();
+
 const dependencias = {
-    buscar: () => buscarOcorrencias(),
+    buscar: config.bancoUrl ? comGravacao(buscar, criarBanco(config.bancoUrl)) : buscar,
     enviar: simulacao ? async (texto) => console.log(texto) : (texto) => enviarMensagem(config.webhook, texto),
     estado: abrirEstado(simulacao ? null : config.arquivoEstado),
     municipios: config.municipios,

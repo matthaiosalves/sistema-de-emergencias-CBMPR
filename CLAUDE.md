@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Comandos
 
-Dentro de `backend/` (sem dependências de execução, sem build e sem lint; Node >= 20.12):
+Dentro de `backend/` (única dependência de execução: `pg`; sem build e sem lint; Node >= 20.12):
 
 ```sh
 npm test                               # node:test
@@ -29,6 +29,8 @@ Sem `DISCORD_WEBHOOK_URL` (em `backend/.env`), o programa imprime as mensagens e
 - `src/alerta.js` avisa no canal após 5 ciclos seguidos com falha e quando o monitor volta.
 
 - `src/painel.js` é o servidor do painel (porta 8787, `node:http` e SSE); a página fica em `public/`, sem build. O monitor informa o andamento pelo `observar` de `executarCiclo`.
+
+- `src/banco.js` grava no PostgreSQL (só se houver `DATABASE_URL`); falha no banco não interrompe o monitor. `historico.js` carrega dias passados. O teste de integração só roda com `BANCO_TESTE_URL`.
 
 ## Regras que não são óbvias
 

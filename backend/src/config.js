@@ -16,6 +16,7 @@ function lerConfig(env) {
 
     return {
         webhook,
+        bancoUrl: (env.DATABASE_URL || "").trim(),
         porta: inteiro(env.PORTA, 8787, 1),
         host: env.HOST || "127.0.0.1",
         intervaloMs: inteiro(env.INTERVALO_SEGUNDOS, 90, 30) * 1000,

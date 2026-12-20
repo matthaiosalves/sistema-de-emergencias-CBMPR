@@ -43,6 +43,40 @@ O painel usa as cores dos bombeiros e um emblema próprio; **não é um sistema 
 
 Clique em **Ativar alertas** para receber som e notificação do sistema a cada ocorrência nova. Os alertas só funcionam com a aba aberta. O painel aceita acesso apenas deste computador.
 
+## Banco de dados
+
+Com o Docker, toda ocorrência coletada é gravada em um **PostgreSQL** local, sem nenhum serviço externo. Das vítimas são guardadas apenas a quantidade e a maior gravidade.
+
+| Dado de acesso | Valor |
+|---|---|
+| Endereço | `localhost:5433` |
+| Banco e usuário | `chamados` |
+| Senha | `chamados` (troque com `POSTGRES_PASSWORD` antes da primeira subida) |
+
+Tabela `ocorrencias`: `registro`, `data_hora`, `municipio`, `endereco`, `natureza`, `obm`, `veiculos`, `vitimas_total`, `gravidade`, `coletada_em`, `atualizada_em`.
+
+Terminal SQL:
+
+```sh
+docker compose exec banco psql -U chamados
+```
+
+```sql
+SELECT municipio, count(*) FROM ocorrencias GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
+```
+
+### Carregar o histórico
+
+O site permite consultar dias antigos. A carga busca um dia por vez, com 5 segundos de pausa, e pula o que já foi carregado:
+
+```sh
+docker compose run --rm monitor node historico.js --de 2025-01-01 --ate 2025-01-31
+```
+
+Carregue aos poucos: o site é um serviço público pequeno.
+
+**Cuidado:** `docker compose down` mantém os dados, mas `docker compose down -v` **apaga o banco**.
+
 ## Configuração (`backend/.env`)
 
 | Variável              | Padrão  | Para que serve                                                   |
@@ -64,7 +98,7 @@ Depois de 5 consultas seguidas com falha, o monitor avisa no canal, e avisa de n
 
 ```sh
 cd backend
-npm test           # unidade
+npm test           # unidade (BANCO_TESTE_URL=postgres://chamados:chamados@localhost:5433/chamados inclui o teste do banco)
 npm install        # só na primeira vez, para os testes de tela
 npm run test:tela  # Playwright, usa o Chrome instalado
 ```

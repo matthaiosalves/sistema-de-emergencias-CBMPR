@@ -1,0 +1,105 @@
+// Armazena as ocorrências no PostgreSQL para análise.
+const { resumirVitimas } = require("./painel");
+
+const COLUNAS = ["municipio", "endereco", "natureza", "obm", "veiculos", "vitimas_total", "gravidade", "data_hora"];
+
+const ESTRUTURA = `
+CREATE TABLE IF NOT EXISTS ocorrencias (
+    registro       text PRIMARY KEY,
+    data_hora      timestamptz NOT NULL,
+    municipio      text NOT NULL,
+    endereco       text NOT NULL,
+    natureza       text NOT NULL,
+    obm            text NOT NULL,
+    veiculos       text NOT NULL,
+    vitimas_total  integer NOT NULL,
+    gravidade      text NOT NULL,
+    coletada_em    timestamptz NOT NULL DEFAULT now(),
+    atualizada_em  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ocorrencias_data_hora ON ocorrencias (data_hora);
+CREATE INDEX IF NOT EXISTS ocorrencias_municipio ON ocorrencias (municipio);
+CREATE TABLE IF NOT EXISTS dias_carregados (
+    dia           date PRIMARY KEY,
+    total         integer NOT NULL,
+    carregado_em  timestamptz NOT NULL DEFAULT now()
+);`;
+
+// Os dados pessoais das vítimas ficam de fora: só quantidade e gravidade são gravadas.
+function paraLinha({ registro, dataHora, municipio, endereco, natureza, obm, veiculos, vitimas }) {
+    const [, dia, mes, ano, hora] = /(\d{2})\/(\d{2})\/(\d{4}) (\d{2}:\d{2})/.exec(dataHora);
+    const { total, gravidade } = resumirVitimas(vitimas);
+    return { registro, data_hora: `${ano}-${mes}-${dia} ${hora}`, municipio, endereco, natureza, obm, veiculos, vitimas_total: total, gravidade };
+}
+
+// O horário do site é o do Paraná.
+const SALVAR = `
+INSERT INTO ocorrencias AS o (registro, ${COLUNAS.join(", ")})
+SELECT registro, ${COLUNAS.map((c) => (c === "data_hora" ? "data_hora::timestamp AT TIME ZONE 'America/Sao_Paulo'" : c)).join(", ")}
+FROM jsonb_to_recordset($1::jsonb) AS n(
+    registro text, data_hora text, municipio text, endereco text, natureza text,
+    obm text, veiculos text, vitimas_total integer, gravidade text)
+ON CONFLICT (registro) DO UPDATE
+SET ${COLUNAS.map((c) => `${c} = EXCLUDED.${c}`).join(", ")}, atualizada_em = now()
+WHERE (${COLUNAS.map((c) => `o.${c}`).join(", ")}) IS DISTINCT FROM (${COLUNAS.map((c) => `EXCLUDED.${c}`).join(", ")})
+RETURNING (xmax = 0) AS nova`;
+
+function criarBanco(url, { esquema } = {}) {
+    // Carregado só quando há banco configurado.
+    const { Pool } = require("pg");
+    const pool = new Pool({
+        connectionString: url,
+        connectionTimeoutMillis: 10000,
+        ...(esquema && { options: `-c search_path=${esquema}` }),
+    });
+    pool.on("error", (erro) => console.error(`Banco: ${erro.message}`));
+    const consultar = (sql, valores) => pool.query(sql, valores);
+    let pronto = false;
+
+    async function preparar() {
+        if (pronto) return;
+        if (esquema) await consultar(`CREATE SCHEMA IF NOT EXISTS ${esquema}`);
+        await consultar(ESTRUTURA);
+        pronto = true;
+    }
+
+    return {
+        consultar,
+        preparar,
+        fechar: () => pool.end(),
+        async salvar(ocorrencias) {
+            await preparar();
+            const linhas = [...new Map(ocorrencias.map((o) => [o.registro, paraLinha(o)])).values()];
+            const { rows } = await consultar(SALVAR, [JSON.stringify(linhas)]);
+            const novas = rows.filter((r) => r.nova).length;
+            return { novas, atualizadas: rows.length - novas };
+        },
+        async diasCarregados() {
+            await preparar();
+            const { rows } = await consultar("SELECT to_char(dia, 'YYYY-MM-DD') AS dia FROM dias_carregados");
+            return new Set(rows.map((r) => r.dia));
+        },
+        async marcarDia(dia, total) {
+            await consultar(
+                "INSERT INTO dias_carregados (dia, total) VALUES ($1, $2) ON CONFLICT (dia) DO UPDATE SET total = $2, carregado_em = now()",
+                [dia, total],
+            );
+        },
+    };
+}
+
+// Grava o que a busca trouxer, sem deixar uma falha do banco parar o monitor.
+function comGravacao(buscar, banco, { log = console.log, erro = console.error } = {}) {
+    return async () => {
+        const ocorrencias = await buscar();
+        try {
+            const { novas, atualizadas } = await banco.salvar(ocorrencias);
+            if (novas || atualizadas) log(`💾 Banco: ${novas} nova(s), ${atualizadas} atualizada(s).`);
+        } catch (falha) {
+            erro(`Não foi possível gravar no banco: ${falha.message || falha.code}`);
+        }
+        return ocorrencias;
+    };
+}
+
+module.exports = { paraLinha, criarBanco, comGravacao };

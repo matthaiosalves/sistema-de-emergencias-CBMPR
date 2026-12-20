@@ -1,6 +1,8 @@
 FROM node:22-alpine
 WORKDIR /app
-COPY package.json index.js ./
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+COPY index.js historico.js ./
 COPY src ./src
 COPY public ./public
 # Pasta do estado (registros já enviados), gravável pelo usuário sem privilégios.

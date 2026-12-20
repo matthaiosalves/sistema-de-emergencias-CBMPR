@@ -1,0 +1,78 @@
+// Cenários de features/historico.feature
+const test = require("node:test");
+const assert = require("node:assert");
+const { paraLinha, criarBanco, comGravacao } = require("../src/banco");
+const { datasEntre, carregarHistorico } = require("../src/historico");
+
+const ocorrencia = (registro, extra = {}) => ({
+    registro, obm: "1º BBM", dataHora: "20/12/2026 00:46", municipio: "CASCAVEL", endereco: "RUA A",
+    natureza: "Incêndio", veiculos: "", vitimas: "A B, Masculino, 30 anos Ferimentos Leves", ...extra,
+});
+
+test("Cenário: Guardar sem identificar as vítimas", () => {
+    const linha = paraLinha(ocorrencia("R1"));
+    assert.deepStrictEqual(linha, {
+        registro: "R1", data_hora: "2026-12-20 00:46", municipio: "CASCAVEL", endereco: "RUA A",
+        natureza: "Incêndio", obm: "1º BBM", veiculos: "", vitimas_total: 1, gravidade: "Leve",
+    });
+    assert.doesNotMatch(JSON.stringify(linha), /Masculino|30 anos|A B/);
+});
+
+// Teste contra um PostgreSQL de verdade, quando BANCO_TESTE_URL estiver definida.
+test("Cenário: Não duplicar e acompanhar atualizações", { skip: !process.env.BANCO_TESTE_URL }, async (t) => {
+    const banco = criarBanco(process.env.BANCO_TESTE_URL, { esquema: "teste_automatico" });
+    t.after(async () => {
+        await banco.consultar("DROP SCHEMA teste_automatico CASCADE");
+        await banco.fechar();
+    });
+    await banco.preparar();
+
+    assert.deepStrictEqual(await banco.salvar([ocorrencia("R1"), ocorrencia("R1")]), { novas: 1, atualizadas: 0 });
+    assert.deepStrictEqual(await banco.salvar([ocorrencia("R1")]), { novas: 0, atualizadas: 0 });
+    assert.deepStrictEqual(await banco.salvar([ocorrencia("R1", { veiculos: "Moto" })]), { novas: 0, atualizadas: 1 });
+
+    const { rows } = await banco.consultar("SELECT veiculos, to_char(data_hora AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') AS quando FROM ocorrencias");
+    assert.deepStrictEqual(rows, [{ veiculos: "Moto", quando: "20/12/2026 00:46" }]);
+
+    await banco.marcarDia("2026-12-19", 1);
+    assert.deepStrictEqual([...(await banco.diasCarregados())], ["2026-12-19"]);
+});
+
+test("Cenário: Falha no banco não interrompe o alerta", async () => {
+    const erros = [];
+    const buscar = comGravacao(
+        async () => [ocorrencia("R1")],
+        { salvar: async () => { throw new Error("banco fora"); } },
+        { log: () => {}, erro: (m) => erros.push(m) },
+    );
+    assert.strictEqual((await buscar()).length, 1);
+    assert.match(erros[0], /banco fora/);
+});
+
+test("Cenário: Carregar o histórico por período", async () => {
+    assert.deepStrictEqual(datasEntre("2026-02-27", "2026-03-01"), ["2026-02-27", "2026-02-28", "2026-03-01"]);
+    assert.throws(() => datasEntre("2026-03-02", "2026-03-01"));
+    assert.throws(() => datasEntre("01/03/2026", "2026-03-01"));
+
+    const consultas = [];
+    const pausas = [];
+    const marcados = [];
+    await carregarHistorico({
+        datas: datasEntre("2026-12-17", "2026-12-20"),
+        hoje: "2026-12-20",
+        buscar: async (data) => (consultas.push(data), [ocorrencia("R" + data.dia)]),
+        banco: {
+            diasCarregados: async () => new Set(["2026-12-17"]),
+            salvar: async (lista) => ({ novas: lista.length, atualizadas: 0 }),
+            marcarDia: async (dia) => marcados.push(dia),
+        },
+        pausaMs: 3000,
+        esperar: async (ms) => pausas.push(ms),
+        log: () => {},
+    });
+
+    assert.deepStrictEqual(consultas.map((d) => d.dia), ["18", "19", "20"]);
+    assert.deepStrictEqual(pausas, [3000, 3000]);
+    // Hoje e ontem ainda podem receber ocorrências, então não ficam marcados como completos.
+    assert.deepStrictEqual(marcados, ["2026-12-18"]);
+});
