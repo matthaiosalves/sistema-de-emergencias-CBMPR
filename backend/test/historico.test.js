@@ -35,7 +35,7 @@ test("Cenário: Não duplicar e acompanhar atualizações", { skip: !process.env
     assert.deepStrictEqual(rows, [{ veiculos: "Moto", quando: "20/12/2026 00:46" }]);
 
     assert.deepStrictEqual(await banco.linhasParaAnalise(), [
-        { dia: "2026-12-20", hora: 0, municipio: "CASCAVEL", natureza: "Incêndio", vitimas_total: 1, gravidade: "Leve" },
+        { dia: "2026-12-20", hora: 0, municipio: "CASCAVEL", natureza: "Incêndio", vitimas_total: 1, gravidade: "Leve", endereco: "RUA A", veiculos: "Moto" },
     ]);
 
     await banco.marcarDia("2026-12-19", 1);

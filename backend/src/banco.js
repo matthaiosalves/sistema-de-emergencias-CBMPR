@@ -79,7 +79,7 @@ function criarBanco(url, { esquema } = {}) {
             await preparar();
             const { rows } = await consultar(`
                 SELECT to_char(local, 'YYYY-MM-DD') AS dia, extract(hour FROM local)::int AS hora,
-                       municipio, natureza, vitimas_total, gravidade
+                       municipio, natureza, vitimas_total, gravidade, endereco, veiculos
                 FROM (SELECT *, data_hora AT TIME ZONE 'America/Sao_Paulo' AS local FROM ocorrencias) o
                 ORDER BY data_hora`);
             return rows;

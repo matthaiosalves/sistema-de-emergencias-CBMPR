@@ -1,5 +1,8 @@
 // Histórico fictício: 60 dias completos (01/01 a 01/03/2026) e um pedaço de 02/03.
-const linha = (dia, hora, municipio, natureza, vitimas_total = 0, gravidade = "") => ({ dia, hora, municipio, natureza, vitimas_total, gravidade });
+const linha = (dia, hora, municipio, natureza, vitimas_total = 0, gravidade = "") => ({
+    dia, hora, municipio, natureza, vitimas_total, gravidade,
+    endereco: "AVENIDA BRASIL, nº 100", veiculos: natureza.startsWith("Acidente") ? "Motocicleta - HONDA - CG, Cor: Preto" : "",
+});
 
 const linhas = [];
 for (let i = 0; i <= 60; i++) {

@@ -50,3 +50,27 @@ test("Cenário: Analisar um município", async () => {
     await analise();
     assert.strictEqual(leituras, 2);
 });
+
+test("Cenário: Veículos envolvidos e vias com mais acidentes", () => {
+    const acidente = (endereco, veiculos, extra = {}) =>
+        ({ dia: "2026-01-02", hora: 8, municipio: "CURITIBA", natureza: "Acidente de Transito - Colisão", vitimas_total: 0, gravidade: "", endereco, veiculos, ...extra });
+    const moto = "Motocicleta - HONDA - CG 160, Cor: Preto";
+    const carro = "Automóvel - NÃO IDENTIFICADA, Cor: Não Apurado";
+    const a = analisar([
+        acidente("AVENIDA COLOMBO, nº 10", `${moto}; ${carro}`),
+        acidente("AV COLOMBO, n° 2000", moto),
+        acidente("Av. Colombo esquina com RUA A", ""),
+        acidente("ROD BR 116 LINHA VERDE, nº 1", carro),
+        acidente("BR-116, nº 500", ""),
+        acidente(", nº 0", ""),
+        acidente("RUA B, nº 1", moto, { natureza: "Incêndio - Meio de Transporte" }),
+    ], { hoje: "2026-03-02" });
+
+    assert.deepStrictEqual(a.vias.slice(0, 2), [
+        { via: "AV COLOMBO", municipio: "CURITIBA", total: 3 },
+        { via: "BR-116", municipio: "CURITIBA", total: 2 },
+    ]);
+    assert.strictEqual(a.vias.length, 2);
+    // Só acidentes entram; o campo de veículos está preenchido em 3 dos 6.
+    assert.deepStrictEqual(a.veiculos, { informados: 50, tipos: [["Motocicleta", 2], ["Automóvel", 2]], comMoto: 66.7 });
+});

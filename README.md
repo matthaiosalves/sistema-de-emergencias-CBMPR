@@ -111,7 +111,7 @@ Use a busca e os filtros de **município** e **tipo** para ver só o que interes
 
 ### Análise do histórico
 
-A visão **Análise** resume o banco inteiro: médias e horários de pico, ocorrências por dia, hora e mês, municípios com mais vítimas graves, dias fora do comum e uma **previsão para os próximos 7 dias**. O filtro de município vale para ela também.
+A visão **Análise** resume o banco inteiro: médias e horários de pico, ocorrências por dia, hora e mês, municípios com mais vítimas graves, tipos de veículo e vias com mais acidentes, dias fora do comum e uma **previsão para os próximos 7 dias**. O filtro de município vale para ela também.
 
 A previsão é simples de propósito: a média do mesmo dia da semana nas 8 semanas anteriores. O erro medido nos últimos 90 dias aparece junto. Precisa do banco ligado.
 

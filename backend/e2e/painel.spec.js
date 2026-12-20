@@ -366,6 +366,8 @@ test("Cenário: Ver a análise no painel", async ({ page }) => {
     await expect(analise.locator("#a-previsao li")).toHaveCount(7);
     await expect(analise.locator("canvas").first()).toBeVisible();
     await expect(analise.locator("#a-extremos tr").first()).toContainText("14/02/2026");
+    await expect(analise.locator("#a-vias tr").first()).toContainText("AV BRASIL");
+    await expect(analise.locator("#a-veiculos-nota")).toContainText("100%");
 
     await page.getByLabel("Município").selectOption("MARINGA");
     await expect(analise.locator("#a-resumo")).toContainText("60 ocorrências");

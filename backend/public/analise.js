@@ -122,6 +122,16 @@ const Analise = (() => {
     GRUPOS.forEach(([grupo, , cor], i) => grafico(`a-grupo-${i}`, barras(MESES, a.meses.grupos[grupo], cor)));
     grafico("a-vegetacao", barras(MESES, a.meses.vegetacao, "#d7261e"));
 
+    const { tipos, informados, comMoto } = a.veiculos;
+    grafico("a-veiculos", {
+      ...base(),
+      grid: { left: 4, right: 48, top: 4, bottom: 2, containLabel: true },
+      xAxis: { type: "value", show: false },
+      yAxis: { ...eixo(), type: "category", inverse: true, data: tipos.map(([nome]) => nome), axisLabel: { color: variavel("--texto"), fontSize: 11 } },
+      series: [{ type: "bar", name: "veículos", data: tipos.map(([, n]) => n), barMaxWidth: 16, itemStyle: { color: "#e08a00", borderRadius: [0, 4, 4, 0] }, label: { show: true, position: "right", color: variavel("--texto"), fontSize: 11 } }],
+    });
+    el("a-veiculos-nota").textContent = `O site informa o veículo em ${numero(informados)}% dos acidentes. Entre esses, ${numero(comMoto)}% envolvem moto.`;
+
     const linha = (...textos) => {
       const tr = criar("tr");
       tr.append(...textos.map((t) => criar("td", t)));
@@ -130,6 +140,7 @@ const Analise = (() => {
     el("a-cidades").replaceChildren(...(a.cidadesGraves.length
       ? a.cidadesGraves.map((c) => linha(c.municipio, numero(c.ocorrencias), `${numero(c.pct)}%`))
       : [linha("Poucos casos para calcular um percentual confiável.", "", "")]));
+    el("a-vias").replaceChildren(...a.vias.map((v) => linha(v.via, v.municipio, numero(v.total))));
     const nomeGrupo = (g) => GRUPOS.find(([id]) => id === g)?.[1] || g;
     el("a-extremos").replaceChildren(...a.extremos.map((e) =>
       linha(`${data(e.data)} (${diaCurto(e.data).slice(0, 3)})`, numero(e.total), e.tipos.map(([g, n]) => `${nomeGrupo(g)} ${n}`).join(" · "))));

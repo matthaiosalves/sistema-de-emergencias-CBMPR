@@ -35,3 +35,8 @@ Funcionalidade: Análise do histórico dentro do painel
     Quando clico em baixar Excel na lista
     Então recebo um CSV com as ocorrências filtradas, sem dados das vítimas
     E na visão Análise o CSV traz o total por dia e a previsão
+
+  Cenário: Veículos envolvidos e vias com mais acidentes
+    Quando a análise é calculada
+    Então ela conta os tipos de veículo dos acidentes e diz em quantos o campo foi preenchido
+    E junta as diferentes formas de escrever a mesma via

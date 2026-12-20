@@ -23,6 +23,38 @@ function contar(lista, de) {
 }
 const maior = (mapa) => [...mapa].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 
+// O site escreve a mesma via de várias formas: "AV"/"AVENIDA", "PR 151"/"PR-151".
+function viaDe(endereco = "") {
+    const via = chave(endereco.split(/,| ESQUINA COM /i)[0])
+        .replace(/\bAVENIDA\b|\bAV\./g, "AV")
+        .replace(/\bRODOVIA\b|\bROD\./g, "ROD")
+        .replace(/\s+/g, " ")
+        .trim();
+    const rodovia = /\b(BR|PR)[ -]?(\d{3})\b/.exec(via);
+    return rodovia ? `${rodovia[1]}-${rodovia[2]}` : via;
+}
+
+// Só o tipo ("Motocicleta"): marca, modelo e cor ficam de fora.
+const tiposDeVeiculo = (texto = "") => texto.split(";").map((v) => v.split(" - ")[0].trim()).filter(Boolean);
+
+function veiculosDe(acidentes) {
+    const informados = acidentes.map((l) => tiposDeVeiculo(l.veiculos)).filter((tipos) => tipos.length);
+    const pct = (parte, todo) => (todo ? uma((100 * parte) / todo) : 0);
+    return {
+        informados: pct(informados.length, acidentes.length),
+        tipos: [...contar(informados.flat(), (t) => t)].sort((a, b) => b[1] - a[1]).slice(0, 6),
+        comMoto: pct(informados.filter((tipos) => tipos.includes("Motocicleta")).length, informados.length),
+    };
+}
+
+function viasDe(acidentes) {
+    const comVia = acidentes.map((l) => ({ via: viaDe(l.endereco), municipio: l.municipio })).filter((l) => l.via);
+    return [...contar(comVia, (l) => `${l.via}|${l.municipio}`)]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .map(([par, total]) => ({ via: par.split("|")[0], municipio: par.split("|")[1], total }));
+}
+
 // Média do mesmo dia da semana nas semanas anteriores; o erro é medido nos últimos 90 dias.
 function prever(totais, dias) {
     if (dias.length < 28) return null;
@@ -119,6 +151,8 @@ function analisar(todas, { hoje, municipio = "", minimoGraves = 300 } = {}) {
             .sort((a, b) => b.pct - a.pct)
             .slice(0, 10),
         extremos,
+        veiculos: veiculosDe(transito),
+        vias: viasDe(transito),
         achados: {
             picoGeral: maior(contar(linhas, (l) => l.hora)),
             picoTransito: maior(contar(transito, (l) => l.hora)),
