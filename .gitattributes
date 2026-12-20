@@ -1,0 +1,2 @@
+# O notebook não deve definir a linguagem do repositório.
+*.ipynb linguist-documentation
