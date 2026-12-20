@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Comandos
 
-Dentro de `backend/` (sem dependências, sem build e sem lint; Node >= 20.12):
+Dentro de `backend/` (sem dependências de execução, sem build e sem lint; Node >= 20.12):
 
 ```sh
 npm test                               # node:test
@@ -12,6 +12,7 @@ node --test test/coletor.test.js       # um arquivo
 node --test --test-name-pattern="fuso" # um teste
 npm run uma-vez                        # um ciclo contra o site real
 npm start                              # ciclos contínuos
+npm run test:tela                      # Playwright (Chrome instalado)
 ```
 
 Na raiz: `docker compose up -d --build`.
@@ -27,7 +28,12 @@ Sem `DISCORD_WEBHOOK_URL` (em `backend/.env`), o programa imprime as mensagens e
 - `src/estado.js` guarda os registros já enviados.
 - `src/alerta.js` avisa no canal após 5 ciclos seguidos com falha e quando o monitor volta.
 
+- `src/painel.js` é o servidor do painel (porta 8787, `node:http` e SSE); a página fica em `public/`, sem build. O monitor informa o andamento pelo `observar` de `executarCiclo`.
+
 ## Regras que não são óbvias
+
+- Os cenários ficam em `features/*.feature`; os testes em `test/` e `e2e/` usam o nome do cenário.
+- O painel nunca envia ao navegador os dados das vítimas, só quantidade e gravidade. O texto vindo do site entra na página apenas por `textContent`.
 
 - Um registro só é marcado depois que o Discord aceita a mensagem.
 - Grade sem linhas só é válida com o texto "Registros não encontrados"; qualquer outra coisa lança erro, para uma mudança no site não passar despercebida.

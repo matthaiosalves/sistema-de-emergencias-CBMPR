@@ -4,6 +4,7 @@ const { buscarOcorrencias } = require("./src/coletor");
 const { enviarMensagem } = require("./src/discord");
 const { abrirEstado } = require("./src/estado");
 const { executarCiclo } = require("./src/monitor");
+const { criarPainel } = require("./src/painel");
 
 const config = carregarConfig();
 const umaVez = process.argv.includes("--uma-vez");
@@ -23,23 +24,48 @@ const alerta = criarAlerta({
         : (texto) => enviarMensagem(config.webhook, texto, { titulo: "⚠️ Aviso do monitor", cor: 16753920 }),
 });
 
+let rodando = false;
+let temporizador;
+
+const painel = criarPainel({
+    intervaloMs: config.intervaloMs,
+    simulacao,
+    atualizarAgora: () => {
+        if (rodando) return;
+        clearTimeout(temporizador);
+        ciclo();
+    },
+});
+dependencias.observar = painel.etapa;
+
 async function ciclo() {
+    rodando = true;
+    painel.iniciarCiclo();
     const hora = new Date().toLocaleTimeString("pt-BR");
     try {
         const enviadas = await executarCiclo(dependencias);
         console.log(`[${hora}] ${enviadas} ocorrência(s) nova(s).`);
+        painel.terminarCiclo();
         await alerta.sucesso();
     } catch (erro) {
         console.error(`[${hora}] Falha no ciclo: ${erro.message}${erro.cause ? ` (${erro.cause.message})` : ""}`);
         if (umaVez) process.exitCode = 1;
+        painel.terminarCiclo(erro);
         await alerta.falha(erro);
     }
     // Agenda o próximo só depois que este termina, para os ciclos nunca se sobreporem.
-    if (!umaVez) setTimeout(ciclo, config.intervaloMs);
+    rodando = false;
+    if (umaVez) return;
+    temporizador = setTimeout(ciclo, config.intervaloMs);
+    painel.agendado(Date.now() + config.intervaloMs);
 }
 
 if (simulacao) {
     console.log("⚠️ DISCORD_WEBHOOK_URL não configurada: modo simulação, as mensagens aparecem só no terminal.");
 }
 console.log("🚒 Monitoramento iniciado.");
+if (!umaVez) {
+    painel.servidor.on("error", (erro) => console.error(`Painel indisponível: ${erro.message}`));
+    painel.servidor.listen(config.porta, config.host, () => console.log(`📊 Painel em http://localhost:${config.porta}`));
+}
 ciclo();

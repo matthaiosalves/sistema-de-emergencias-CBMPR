@@ -25,6 +25,12 @@ npm start
 
 Sem a URL do webhook, o programa roda em **modo simulação** e só mostra as mensagens no terminal.
 
+## Painel em tempo real
+
+Com o monitor ligado, abra **http://localhost:8787**. A página mostra as etapas do ETL (extrair, transformar, carregar), indicadores, gráficos, a lista de ocorrências com filtros e o histórico de consultas.
+
+Clique em **Ativar alertas** para receber som e notificação do sistema a cada ocorrência nova. Os alertas só funcionam com a aba aberta. O painel aceita acesso apenas deste computador.
+
 ## Configuração (`backend/.env`)
 
 | Variável              | Padrão  | Para que serve                                                   |
@@ -46,8 +52,12 @@ Depois de 5 consultas seguidas com falha, o monitor avisa no canal, e avisa de n
 
 ```sh
 cd backend
-npm test
+npm test           # unidade
+npm install        # só na primeira vez, para os testes de tela
+npm run test:tela  # Playwright, usa o Chrome instalado
 ```
+
+Os cenários em Gherkin estão em `backend/features/`.
 
 ## Licença
 

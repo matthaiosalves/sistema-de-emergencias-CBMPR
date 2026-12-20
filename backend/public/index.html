@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Ocorrências</title>
+<link rel="icon" id="favicon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>🚒 Painel de Ocorrências</h1>
+    <p class="sub"><span id="conexao" class="selo">Conectando…</span> <span id="proxima"></span></p>
+  </div>
+  <div class="acoes">
+    <button id="atualizar">Atualizar agora</button>
+    <button id="alertas" aria-pressed="false">🔕 Ativar alertas</button>
+    <button id="testar">Testar alerta</button>
+  </div>
+</header>
+<main>
+  <p id="aviso" class="aviso" hidden></p>
+
+  <section class="pipeline" aria-label="Etapas do ETL">
+    <article class="etapa" id="etapa-extrair"><h2>1. Extrair</h2><p>Site dos Bombeiros</p><strong></strong><span></span></article>
+    <article class="etapa" id="etapa-transformar"><h2>2. Transformar</h2><p>Filtro e ocorrências novas</p><strong></strong><span></span></article>
+    <article class="etapa" id="etapa-carregar"><h2>3. Carregar</h2><p id="destino">Discord</p><strong></strong><span></span></article>
+  </section>
+
+  <section class="filtros" aria-label="Filtros">
+    <label>Município <select id="municipio" aria-label="Município"><option value="">Todos</option></select></label>
+    <label>Tipo <select id="tipo" aria-label="Tipo"><option value="">Todos</option></select></label>
+    <label>Buscar <input id="busca" type="search" placeholder="endereço, natureza, registro"></label>
+    <label class="marcar"><input id="so-filtrado" type="checkbox" checked> Alertar só o que passa no filtro</label>
+  </section>
+
+  <section class="indicadores">
+    <div><span>Ocorrências no período</span><strong id="kpi-total">–</strong></div>
+    <div><span>Na última hora</span><strong id="kpi-hora">–</strong></div>
+    <div><span>Com vítimas</span><strong id="kpi-vitimas">–</strong></div>
+    <div><span>Enviadas ao Discord nesta sessão</span><strong id="kpi-enviadas">–</strong></div>
+  </section>
+
+  <section class="graficos">
+    <article><h2>Por hora do dia mais recente</h2><div id="g-hora" class="colunas"></div></article>
+    <article><h2>Por tipo</h2><div id="g-tipo" class="barras"></div></article>
+    <article><h2>Municípios com mais ocorrências</h2><div id="g-municipio" class="barras"></div></article>
+  </section>
+
+  <section class="cartao">
+    <h2>Ocorrências <small id="contagem"></small></h2>
+    <div class="rolagem">
+      <table>
+        <thead><tr><th>Data/Hora</th><th>Natureza</th><th>Município</th><th>Endereço</th><th>Vítimas</th><th>Registro</th></tr></thead>
+        <tbody id="linhas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="cartao">
+    <h2>Histórico de consultas</h2>
+    <div class="rolagem curta">
+      <table>
+        <thead><tr><th>Início</th><th>Duração</th><th>Extraídas</th><th>Novas</th><th>Enviadas</th><th>Resultado</th></tr></thead>
+        <tbody id="execucoes"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>

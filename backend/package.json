@@ -8,6 +8,10 @@
   "scripts": {
     "start": "node index.js",
     "uma-vez": "node index.js --uma-vez",
-    "test": "node --test"
+    "test": "node --test",
+    "test:tela": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }

@@ -1,0 +1,127 @@
+// Painel web: serve a página e empurra o andamento do ETL em tempo real (SSE).
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+const PASTA = path.join(__dirname, "..", "public");
+const ARQUIVOS = {
+    "/": ["index.html", "text/html"],
+    "/app.js": ["app.js", "text/javascript"],
+    "/style.css": ["style.css", "text/css"],
+};
+const GRAVIDADES = [
+    [/óbito|obito/i, "Óbito"],
+    [/grave/i, "Grave"],
+    [/moderad/i, "Moderado"],
+    [/leve/i, "Leve"],
+];
+const SEGURANCA = {
+    "content-security-policy": "default-src 'self'; img-src 'self' data:",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+};
+
+// Não expõe iniciais nem idade das vítimas: só a quantidade e a maior gravidade.
+function resumirVitimas(texto) {
+    if (!texto) return { total: 0, gravidade: "" };
+    return {
+        total: texto.split(";").length,
+        gravidade: GRAVIDADES.find(([padrao]) => padrao.test(texto))?.[1] || "",
+    };
+}
+
+const publicar = ({ registro, obm, dataHora, municipio, endereco, natureza, vitimas, veiculos }) => ({
+    registro, obm, dataHora, municipio, endereco, natureza, veiculos,
+    vitimas: resumirVitimas(vitimas),
+});
+
+function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000 }) {
+    const clientes = new Set();
+    const parada = () => ({ status: "aguardando" });
+    const etapasParadas = () => ({ extrair: parada(), transformar: parada(), carregar: parada() });
+    const estado = { intervaloMs, simulacao, proximaEm: null, etapas: etapasParadas(), execucoes: [], enviadas: 0 };
+    let ocorrencias = null;
+    let atual = null;
+    let ultimoPedido = 0;
+
+    const evento = (nome, dados) => `event: ${nome}\ndata: ${JSON.stringify(dados)}\n\n`;
+    const transmitir = (nome, dados) => {
+        for (const cliente of clientes) cliente.write(evento(nome, dados));
+    };
+
+    const monitor = {
+        iniciarCiclo() {
+            atual = { inicio: Date.now(), extraidas: 0, novas: 0, enviadas: 0 };
+            estado.etapas = etapasParadas();
+            estado.proximaEm = null;
+            transmitir("estado", estado);
+        },
+        etapa(nome, { ocorrencias: lista, ...dados }) {
+            estado.etapas[nome] = dados;
+            if (nome === "extrair" && lista) {
+                atual.extraidas = lista.length;
+                ocorrencias = lista.map(publicar);
+                transmitir("ocorrencias", ocorrencias);
+            }
+            if (nome === "transformar") atual.novas = dados.total ?? 0;
+            if (nome === "carregar" && dados.status === "ok") {
+                atual.enviadas = dados.total;
+                estado.enviadas += dados.total;
+            }
+            transmitir("estado", estado);
+        },
+        terminarCiclo(erro) {
+            if (erro) {
+                for (const etapa of Object.values(estado.etapas)) {
+                    if (etapa.status === "rodando") etapa.status = "erro";
+                }
+            }
+            estado.execucoes.unshift({ ...atual, ms: Date.now() - atual.inicio, erro: erro?.message || null });
+            estado.execucoes.length = Math.min(estado.execucoes.length, 30);
+            transmitir("estado", estado);
+        },
+        agendado(instante) {
+            estado.proximaEm = instante;
+            transmitir("estado", estado);
+        },
+    };
+
+    const servidor = http.createServer((req, res) => {
+        const responder = (status, tipo, corpo) => {
+            res.writeHead(status, { ...SEGURANCA, "content-type": `${tipo}; charset=utf-8` });
+            res.end(corpo);
+        };
+        // Só aceita acesso pelo endereço local, o que também barra DNS rebinding.
+        if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host || "")) {
+            return responder(403, "text/plain", "Acesso negado.");
+        }
+        const caminho = req.url.split("?")[0];
+
+        if (req.method === "GET" && caminho === "/eventos") {
+            res.writeHead(200, { ...SEGURANCA, "content-type": "text/event-stream", "cache-control": "no-store" });
+            res.write("retry: 3000\n\n" + evento("estado", estado));
+            if (ocorrencias) res.write(evento("ocorrencias", ocorrencias));
+            clientes.add(res);
+            req.on("close", () => clientes.delete(res));
+            return;
+        }
+        if (req.method === "POST" && caminho === "/api/atualizar") {
+            // O cabeçalho próprio impede que outro site dispare consultas pelo navegador.
+            if (req.headers["x-painel"] !== "1") return responder(403, "text/plain", "Acesso negado.");
+            if (Date.now() - ultimoPedido < esperaMinimaMs) return responder(429, "text/plain", "Aguarde um pouco.");
+            ultimoPedido = Date.now();
+            atualizarAgora();
+            return responder(202, "text/plain", "ok");
+        }
+        const arquivo = req.method === "GET" && Object.hasOwn(ARQUIVOS, caminho) && ARQUIVOS[caminho];
+        if (!arquivo) return responder(404, "text/plain", "Não encontrado.");
+        return responder(200, arquivo[1], fs.readFileSync(path.join(PASTA, arquivo[0])));
+    });
+
+    // Mantém a conexão viva enquanto não há novidade.
+    setInterval(() => clientes.forEach((c) => c.write(": ping\n\n")), 25000).unref();
+
+    return { ...monitor, servidor };
+}
+
+module.exports = { criarPainel, resumirVitimas };

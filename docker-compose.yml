@@ -5,6 +5,11 @@ services:
     env_file:
       - path: ./backend/.env
         required: false
+    environment:
+      PORTA: "8787"
+    ports:
+      # Publicado só neste computador.
+      - "127.0.0.1:8787:8787"
     volumes:
       - estado:/dados
     logging:
