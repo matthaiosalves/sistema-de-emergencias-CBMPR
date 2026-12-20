@@ -1,6 +1,7 @@
 const { criarAlerta } = require("./src/alerta");
 const { carregarConfig } = require("./src/config");
-const { criarBuscador } = require("./src/coletor");
+const { criarBuscador, buscarDia } = require("./src/coletor");
+const { recuperarDias } = require("./src/historico");
 const { enviarMensagem } = require("./src/discord");
 const { abrirEstado } = require("./src/estado");
 const { executarCiclo } = require("./src/monitor");
@@ -77,3 +78,18 @@ if (!umaVez) {
     painel.servidor.listen(config.porta, config.host, () => console.log(`📊 Painel em http://localhost:${config.porta}`));
 }
 ciclo();
+
+// Dias em que o computador ficou desligado são buscados de novo, ao ligar e a cada 12 horas.
+async function recuperar() {
+    try {
+        await recuperarDias({
+            hoje: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()),
+            buscar: buscarDia, banco, pausaMs: 5000,
+            esperar: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        });
+    } catch (erro) {
+        console.error(`Recarga de dias: ${erro.message}`);
+    }
+    setTimeout(recuperar, 12 * 60 * 60 * 1000);
+}
+if (banco && !umaVez) recuperar();

@@ -45,4 +45,15 @@ async function carregarHistorico({ datas, hoje, buscar, banco, pausaMs, esperar,
     }
 }
 
-module.exports = { datasEntre, carregarHistorico };
+// Preenche os buracos (computador desligado) do primeiro dia carregado até anteontem.
+async function recuperarDias({ hoje, banco, limite = 60, ...resto }) {
+    const carregados = await banco.diasCarregados();
+    if (!carregados.size) return;
+    const antes = (n) => new Date(Date.parse(`${hoje}T00:00:00Z`) - n * DIA_MS).toISOString().slice(0, 10);
+    const primeiro = [...carregados].sort()[0];
+    const de = primeiro > antes(limite) ? primeiro : antes(limite);
+    if (de > antes(2)) return;
+    await carregarHistorico({ datas: datasEntre(de, antes(2)), hoje, banco, ...resto });
+}
+
+module.exports = { datasEntre, carregarHistorico, recuperarDias };

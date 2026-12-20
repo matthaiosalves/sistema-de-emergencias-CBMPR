@@ -30,7 +30,7 @@ Funcionalidade: Análise do histórico dentro do painel
 
   Cenário: Gerar relatório em PDF
     Quando clico em gerar PDF
-    Então o navegador abre a impressão no tema claro, só com o conteúdo do relatório
+    Então baixo um PDF montado pelo painel, com resumo em texto, gráficos e tabelas, sem janela de impressão
 
   Cenário: Baixar os dados em planilha
     Quando clico em baixar Excel na lista
@@ -41,3 +41,11 @@ Funcionalidade: Análise do histórico dentro do painel
     Quando a análise é calculada
     Então ela conta os tipos de veículo dos acidentes e diz em quantos o campo foi preenchido
     E junta as diferentes formas de escrever a mesma via
+
+  Cenário: Comparar municípios pela população
+    Quando a análise é calculada
+    Então ela mostra as ocorrências por 100 mil habitantes, com a população do IBGE
+
+  Cenário: Avisar sobre dias sem coleta
+    Quando há dias sem nenhum registro no meio do histórico
+    Então a análise diz quantos são

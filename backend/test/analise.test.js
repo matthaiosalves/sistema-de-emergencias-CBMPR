@@ -8,7 +8,7 @@ test("Cenário: Resumir o histórico", () => {
     const a = analisar(historico, { hoje: "2026-03-02", minimoGraves: 1 });
 
     // 01/01 a 01/03 são 60 dias; o dia 02/03 (hoje) fica de fora.
-    assert.deepStrictEqual(a.periodo, { de: "2026-01-01", ate: "2026-03-01", dias: 60 });
+    assert.deepStrictEqual(a.periodo, { de: "2026-01-01", ate: "2026-03-01", dias: 60, faltando: [] });
     assert.strictEqual(a.porDia.length, 60);
     assert.strictEqual(a.total, a.porDia.reduce((soma, [, n]) => soma + n, 0));
     assert.strictEqual(a.calor.length, 7);
@@ -73,4 +73,18 @@ test("Cenário: Veículos envolvidos e vias com mais acidentes", () => {
     assert.strictEqual(a.vias.length, 2);
     // Só acidentes entram; o campo de veículos está preenchido em 3 dos 6.
     assert.deepStrictEqual(a.veiculos, { informados: 50, tipos: [["Motocicleta", 2], ["Automóvel", 2]], comMoto: 66.7 });
+});
+
+test("Cenário: Comparar municípios pela população", () => {
+    const populacao = { CASCAVEL: 100000, MARINGA: 30000 };
+    const a = analisar(historico, { hoje: "2026-03-02", populacao, minimoHabitantes: 20000 });
+    // 60 ocorrências em 60 dias, numa cidade de 30 mil: 1217 por 100 mil habitantes ao ano.
+    assert.deepStrictEqual(a.taxas[0], { municipio: "MARINGA", ocorrencias: 60, populacao: 30000, por100mil: 1217 });
+    assert.strictEqual(a.taxas[1].municipio, "CASCAVEL");
+});
+
+test("Cenário: Avisar sobre dias sem coleta", () => {
+    const comBuraco = historico.filter((l) => l.dia !== "2026-01-10" && l.dia !== "2026-01-11");
+    const a = analisar(comBuraco, { hoje: "2026-03-02" });
+    assert.deepStrictEqual(a.periodo.faltando, ["2026-01-10", "2026-01-11"]);
 });

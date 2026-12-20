@@ -332,7 +332,7 @@ main:has(.area[data-aba="batalhoes"]) :is(.indicadores, #municipio, #tipo, .filt
 #painel-previsao, #painel-cobertura { display: none; }
 .area[data-aba="previsao"] > :not(#painel-previsao), .area[data-aba="cobertura"] > :not(#painel-cobertura) { display: none !important; }
 .area[data-aba="previsao"] > #painel-previsao, .area[data-aba="cobertura"] > #painel-cobertura { display: flex; flex-direction: column; gap: 10px; }
-main:has(.area:is([data-aba="previsao"], [data-aba="cobertura"])) :is(.indicadores, #busca, #tipo, .filtros label, .exportar) { display: none; }
+main:has(.area:is([data-aba="previsao"], [data-aba="cobertura"])) :is(.indicadores, #busca, #tipo, .filtros label, #csv) { display: none; }
 main:has(.area[data-aba="cobertura"]) .filtros { display: none; }
 .a-titulo { margin: 0; font-weight: 600; }
 .m-grade { display: flex; flex-direction: column; gap: 10px; }
@@ -370,3 +370,11 @@ main:has(.area[data-aba="cobertura"]) .filtros { display: none; }
 .explica { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.7; }
 #p-cartao-conferencia[hidden] { display: none; }
 .rolagem.curta { max-height: 260px; overflow: auto; }
+
+/* Abas internas da previsão. */
+.sub-abas { display: flex; gap: 6px; grid-column: 1 / -1; }
+.sub-abas button { border-radius: 999px; padding: 6px 14px; }
+.sub-abas button[aria-pressed="true"] { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+#p-conteudo[data-sub="dias"] > :not([data-parte="dias"], .sub-abas),
+#p-conteudo[data-sub="acertos"] > :not([data-parte="acertos"], .sub-abas),
+#p-conteudo[data-sub="modelos"] > :not([data-parte="modelos"], .sub-abas) { display: none !important; }

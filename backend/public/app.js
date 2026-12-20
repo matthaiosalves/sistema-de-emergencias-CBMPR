@@ -409,22 +409,20 @@ window.addEventListener("beforeprint", () => {
 });
 window.addEventListener("afterprint", () => document.querySelectorAll("img.impresso").forEach((imagem) => imagem.remove()));
 
-// O PDF sai pela impressão do navegador, sempre no tema claro para economizar tinta.
+// O PDF é montado pelo painel, conforme a visão aberta.
 $("pdf").onclick = () => {
-  const tema = document.documentElement.dataset.tema;
-  const redesenhar = (novo) => {
-    document.documentElement.dataset.tema = novo;
-    desenhar();
-    Analise.desenhar();
-  };
-  tituloDoRelatorio();
-  redesenhar("claro");
-  // Espera a animação dos gráficos terminar antes de imprimir.
-  setTimeout(async () => {
-    await fotografarGraficos();
-    window.print();
-    redesenhar(tema);
-  }, 700);
+  const aba = document.querySelector(".area").dataset.aba;
+  const municipio = $("municipio").value;
+  if (aba === "analise") {
+    const dados = Analise.dados();
+    return dados ? Relatorio.analise(dados, municipio) : toast("Nada para exportar", "A análise ainda não carregou.");
+  }
+  if (aba === "previsao" || aba === "cobertura") {
+    const prefixo = aba === "previsao" ? "p" : "c";
+    if ($(`${prefixo}-conteudo`).hidden) return toast("Nada para exportar", "Os modelos ainda não foram calculados.");
+    return aba === "previsao" ? Relatorio.previsao() : Relatorio.ambulancias();
+  }
+  Relatorio.ocorrencias(ocorrencias.filter(passa), municipio, $("tipo").value);
 };
 
 // ---------- ligações ----------

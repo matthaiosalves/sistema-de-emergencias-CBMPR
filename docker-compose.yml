@@ -39,6 +39,28 @@ services:
       interval: 5s
       retries: 10
 
+  # Uma cópia do banco por dia em ./backups; ficam as dos últimos 7 dias.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:-chamados}
+      TZ: America/Sao_Paulo
+    depends_on:
+      banco:
+        condition: service_healthy
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        while true; do
+          arquivo=/backups/chamados-$$(date +%F).dump
+          pg_dump -h banco -U chamados -Fc -f $$arquivo.tmp chamados && mv $$arquivo.tmp $$arquivo && echo "Cópia salva: $$arquivo"
+          find /backups -name 'chamados-*.dump' -mtime +7 -delete
+          sleep 86400
+        done
+
   # Tabelas (dbt), previsão e cobertura de ambulâncias, atualizadas a cada 6 horas.
   modelos:
     build: ./modelos

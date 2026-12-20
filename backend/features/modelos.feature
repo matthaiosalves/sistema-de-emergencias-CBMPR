@@ -10,6 +10,11 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     E um texto explica em palavras o que os números querem dizer
     E o filtro de município troca a região prevista
 
+  Cenário: Total do dia com a previsão do tempo
+    Quando o serviço de modelos consegue o clima
+    Então um modelo diário com chuva, temperatura e vento concorre no total do estado
+    E só é usado se errar menos que o modelo por hora
+
   Cenário: Conferir o que a previsão acertou
     Dado previsões registradas antes de cada dia
     Quando o dia termina

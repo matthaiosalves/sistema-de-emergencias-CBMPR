@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { paraLinha, criarBanco, comGravacao } = require("../src/banco");
-const { datasEntre, carregarHistorico } = require("../src/historico");
+const { datasEntre, carregarHistorico, recuperarDias } = require("../src/historico");
 
 const ocorrencia = (registro, extra = {}) => ({
     registro, obm: "1º BBM", dataHora: "20/12/2026 00:46", municipio: "CASCAVEL", endereco: "RUA A",
@@ -105,4 +105,17 @@ test("Cenário: Tentar de novo quando o site demora", async () => {
     chamadas = 0;
     await assert.rejects(carregar(async () => { chamadas++; throw new Error("fora do ar"); }, []), /fora do ar/);
     assert.strictEqual(chamadas, 5);
+});
+
+test("Cenário: Recarregar os dias sem coleta", async () => {
+    const buscados = [];
+    const banco = {
+        diasCarregados: async () => new Set(["2026-03-01", "2026-03-03"]),
+        salvar: async () => ({ novas: 0 }),
+        marcarDia: async () => {},
+    };
+    const buscar = async ({ dia }) => (buscados.push(dia), []);
+    await recuperarDias({ hoje: "2026-03-06", banco, buscar, pausaMs: 0, esperar: async () => {}, log: () => {} });
+    // Do primeiro dia carregado até anteontem; ontem e hoje são do monitor.
+    assert.deepStrictEqual(buscados, ["02", "04"]);
 });

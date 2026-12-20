@@ -13,6 +13,8 @@ import psycopg
 
 from cobertura import cenarios
 from conferencia import conferir
+from diario import ajustar, prever_diario
+import clima
 from previsao import prever
 
 PASTA = os.path.dirname(os.path.abspath(__file__))
@@ -55,11 +57,33 @@ def registrar(conexao, previsao, dados, hoje):
             conexao.execute(
                 "INSERT INTO modelos.previsoes (dia, total, modelo) VALUES (%s, %s, %s) "
                 "ON CONFLICT (dia) DO UPDATE SET total = EXCLUDED.total, modelo = EXCLUDED.modelo, feito_em = now()",
-                (dia["dia"], dia["total"], previsao["escolhido"]),
+                (dia["dia"], dia["total"], previsao.get("escolhidoDia", previsao["escolhido"])),
             )
     registradas = [(str(d), t) for d, t in conexao.execute("SELECT dia, total FROM modelos.previsoes WHERE dia < %s", (hoje,))]
     reais = {str(d): n for d, n in dados.dia.value_counts().items()}
     previsao["conferencia"] = conferir(registradas, previsao.pop("simuladas"), reais)
+
+
+NOME_DIARIO = "Diário com previsão do tempo"
+
+
+def com_clima(previsao, dados, hoje):
+    """O modelo diário só assume o total do estado se errar menos que o modelo por hora."""
+    if os.environ.get("CLIMA", "1") == "0":
+        return
+    try:
+        total = pd.to_datetime(dados.dia).value_counts().sort_index().asfreq("D", fill_value=0).astype(float)
+        observado, na_vespera = clima.buscar(total.index[0].date(), hoje)
+        diario = prever_diario(total, observado, na_vespera)
+    except Exception as erro:  # sem internet ou serviço fora: fica o modelo por hora
+        print(f"Sem o clima: {erro}", file=sys.stderr)
+        return
+    atual = next(m for m in previsao["modelos"] if m["nome"] == previsao["escolhido"])
+    previsao["modelos"].append({"nome": NOME_DIARIO, "erroHora": None, "desvio": None, "erroDiaEstado": diario["erro"]})
+    if diario["erro"] < atual["erroDiaEstado"]:
+        ajustar(previsao, diario["futuro"])
+        previsao["escolhidoDia"] = NOME_DIARIO
+        previsao["simuladas"] = list(diario["teste"].items())
 
 
 def ciclo(url):
@@ -75,6 +99,7 @@ def ciclo(url):
             print(f"Histórico curto ({dados.dia.nunique()} dias): são precisos 120 para prever.")
         else:
             previsao = prever(dados)
+            com_clima(previsao, dados, hoje)
             registrar(conexao, previsao, dados, hoje)
             gravar(conexao, "previsao", previsao)
             print(f"Previsão: {previsao['escolhido']}", previsao["modelos"])

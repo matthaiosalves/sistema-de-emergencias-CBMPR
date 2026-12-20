@@ -9,6 +9,7 @@ const ARQUIVOS = {
     "/": ["index.html", "text/html"],
     "/app.js": ["app.js", "text/javascript"],
     "/graficos.js": ["graficos.js", "text/javascript"],
+    "/relatorio.js": ["relatorio.js", "text/javascript"],
     "/mapa.js": ["mapa.js", "text/javascript"],
     "/analise.js": ["analise.js", "text/javascript"],
     "/batalhoes.js": ["batalhoes.js", "text/javascript"],
@@ -19,6 +20,8 @@ const ARQUIVOS = {
     "/viatura.svg": ["viatura.svg", "image/svg+xml"],
 };
 const BIBLIOTECAS = {
+    "/vendor/jspdf.js": ["jspdf/dist/jspdf.umd.min.js", "text/javascript"],
+    "/vendor/autotable.js": ["jspdf-autotable", "text/javascript", "jspdf.plugin.autotable.min.js"],
     "/vendor/echarts.js": ["echarts/dist/echarts.min.js", "text/javascript"],
     "/vendor/leaflet.js": ["leaflet/dist/leaflet.js", "text/javascript"],
     "/vendor/leaflet.css": ["leaflet/dist/leaflet.css", "text/css"],
@@ -135,8 +138,10 @@ function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}
                 : responder(200, "image/svg+xml", fs.readFileSync(path.join(PASTA, "emblema.svg")));
         }
         if (req.method === "GET" && Object.hasOwn(BIBLIOTECAS, caminho)) {
-            const [modulo, tipo] = BIBLIOTECAS[caminho];
-            return responder(200, tipo, fs.readFileSync(require.resolve(modulo)));
+            const [modulo, tipo, vizinho] = BIBLIOTECAS[caminho];
+            // Alguns pacotes só exportam a entrada: o arquivo do navegador fica ao lado dela.
+            const entrada = require.resolve(modulo);
+            return responder(200, tipo, fs.readFileSync(vizinho ? path.join(path.dirname(entrada), vizinho) : entrada));
         }
         if (req.method === "GET" && caminho === "/api/municipios") {
             return responder(200, "application/json", JSON.stringify(MUNICIPIOS));

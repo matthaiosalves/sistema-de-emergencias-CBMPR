@@ -369,6 +369,7 @@ test("Cenário: Ver a análise no painel", async ({ page }) => {
     await expect(analise.locator("canvas").first()).toBeVisible();
     await expect(analise.locator("#a-extremos tr").first()).toContainText("14/02/2026");
     await expect(analise.locator("#a-vias tr").first()).toContainText("AV BRASIL");
+    await expect(analise.locator("#a-taxas tr").first()).toContainText("CASCAVEL");
     await expect(analise.locator("#a-veiculos-nota")).toContainText("100%");
     const explica = analise.locator("#a-explica");
     await expect(explica).toContainText("Em um dia comum");
@@ -409,26 +410,27 @@ test("Cenário: Baixar os dados em planilha", async ({ page }) => {
 });
 
 test("Cenário: Gerar relatório em PDF", async ({ page }) => {
-    await page.evaluate(() => {
-        localStorage.setItem("tema", "escuro");
-        window.print = () => (window.impresso = document.documentElement.dataset.tema);
-    });
-    await page.reload();
-    await page.evaluate(() => (window.print = () => (window.impresso = document.documentElement.dataset.tema)));
+    // O arquivo é montado pelo painel: nada de janela de impressão.
+    await page.evaluate(() => (window.print = () => (window.imprimiu = true)));
     await expect(page.locator("#linhas tr")).toHaveCount(2);
-    await page.getByRole("tab", { name: "Gráficos" }).click();
-    await page.getByRole("button", { name: /Gerar PDF/ }).click();
-    await expect.poll(() => page.evaluate(() => window.impresso)).toBe("claro");
-    await expect(page.locator("html")).toHaveAttribute("data-tema", "escuro");
-    // Os gráficos vão para o papel como imagens, com conteúdo.
-    const larguras = await page.locator("img.impresso").evaluateAll((imagens) => imagens.map((i) => i.naturalWidth));
-    expect(larguras.length).toBeGreaterThan(0);
-    expect(Math.min(...larguras)).toBeGreaterThan(100);
+    const gerar = async () => {
+        const [arquivo] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Gerar PDF/ }).click()]);
+        const partes = [];
+        for await (const parte of await arquivo.createReadStream()) partes.push(parte);
+        return { nome: arquivo.suggestedFilename(), texto: Buffer.concat(partes).toString("latin1") };
+    };
+    const lista = await gerar();
+    expect(lista.nome).toMatch(/^relatorio-ocorrencias-.*\.pdf$/);
+    expect(lista.texto.startsWith("%PDF")).toBe(true);
+    for (const parte of ["Resumo", "Por tipo", "Lista de ocorr", "R1", "não oficial"]) expect(lista.texto).toContain(parte);
+    expect(lista.texto).not.toContain("Masculino");
 
-    await page.emulateMedia({ media: "print" });
-    await expect(page.locator(".filtros")).toBeHidden();
-    await expect(page.locator(".lateral")).toBeHidden();
-    await expect(page.locator("#relatorio-titulo")).toContainText("Relatório");
+    await page.getByRole("tab", { name: "Análise" }).click();
+    await expect(page.locator("#a-explica li").first()).toBeVisible();
+    const analise = await gerar();
+    expect(analise.nome).toMatch(/^relatorio-analise-/);
+    for (const parte of ["Em um dia comum", "Vias com mais acidentes", "AV BRASIL"]) expect(analise.texto).toContain(parte);
+    expect(await page.evaluate(() => window.imprimiu)).toBeUndefined();
 });
 
 test("Cenário: Consultar os batalhões", async ({ page }) => {
@@ -450,10 +452,8 @@ test("Cenário: Consultar os batalhões", async ({ page }) => {
 test("Cenário: Relatório da visão geral leva os gráficos", async ({ page }, info) => {
     test.skip(info.project.name !== "desktop", "a visão geral só existe no computador");
     await page.setViewportSize({ width: 1366, height: 900 });
-    await page.evaluate(() => (window.print = () => (window.impresso = true)));
-    await page.getByRole("button", { name: /Gerar PDF/ }).click();
-    await expect.poll(() => page.evaluate(() => window.impresso)).toBe(true);
-    // Largura de uma folha A4.
+    // Quem prefere imprimir usa o atalho do navegador.
+    await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
     await page.setViewportSize({ width: 760, height: 1000 });
     await page.emulateMedia({ media: "print" });
     await expect(page.locator("#painel-graficos img.impresso").first()).toBeVisible();
@@ -468,6 +468,14 @@ test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
     await expect(previsao.locator("#p-dias button[aria-pressed=true] span")).toHaveCSS("color", "rgb(255, 255, 255)");
     await expect(previsao.locator("#p-resumo")).toContainText("Paraná");
     await expect(previsao.locator("#p-modelos tr")).toHaveCount(2);
+    // A visão é dividida em abas para não ficar com uma rolagem longa.
+    await expect(previsao.locator("#p-conferencia")).toBeHidden();
+    await previsao.getByRole("button", { name: "Acertos e erros" }).click();
+    await expect(previsao.locator("#p-conferencia")).toBeVisible();
+    await expect(previsao.locator("#p-explica")).toBeHidden();
+    await previsao.getByRole("button", { name: "Modelos" }).click();
+    await expect(previsao.locator("#p-modelos")).toBeVisible();
+    await previsao.getByRole("button", { name: "Próximos dias" }).click();
     await expect(previsao.locator("#p-horas canvas")).toBeVisible();
     // Explicação em texto: ninguém precisa interpretar o gráfico.
     const explica = previsao.locator("#p-explica");

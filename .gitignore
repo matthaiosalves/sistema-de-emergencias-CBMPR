@@ -14,3 +14,4 @@ modelos/dbt/target/
 modelos/dbt/logs/
 modelos/dbt/.user.yml
 /.env
+backups/

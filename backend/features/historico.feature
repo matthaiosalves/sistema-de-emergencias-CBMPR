@@ -27,3 +27,12 @@ Funcionalidade: Guardar as ocorrências para análise de dados
     Quando uma consulta da carga falha
     Então ela é repetida depois de uma espera cada vez maior
     E só desiste se o site continuar fora depois de cinco tentativas
+
+  Cenário: Recarregar os dias sem coleta
+    Dado que o computador ficou desligado em alguns dias
+    Quando o monitor é ligado de novo
+    Então os dias que faltam desde o começo do histórico são buscados no site
+
+  Cenário: Cópia de segurança do banco
+    Quando os contêineres estão ligados
+    Então uma cópia do banco é salva por dia na pasta backups e as antigas são apagadas

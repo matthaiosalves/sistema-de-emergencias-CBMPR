@@ -91,6 +91,10 @@ const Analise = (() => {
       frases.push(`No fim de semana, ${numero(fim)}% dos casos com vítima são graves ou com óbito, ${comparacao} nos dias úteis (${numero(util)}%).`);
     }
 
+    if (!municipio && a.taxas.length) frases.push(`Em proporção à população, quem mais registra é ${a.taxas[0].municipio}: ${numero(a.taxas[0].por100mil)} por 100 mil habitantes ao ano.`);
+    const faltam = a.periodo.faltando.length;
+    if (faltam) frases.push(`Atenção: ${faltam} dia(s) do período estão sem coleta e serão buscados de novo quando o monitor reiniciar.`);
+
     if (a.previsao) {
       const media = soma(a.previsao.dias.map((d) => d.esperado)) / a.previsao.dias.length;
       frases.push(`Para os próximos 7 dias, a expectativa é de cerca de ${media < 10 ? numero(Math.round(media * 10) / 10) : inteiro(media)} por dia.`);
@@ -176,6 +180,7 @@ const Analise = (() => {
     el("a-cidades").replaceChildren(...(a.cidadesGraves.length
       ? a.cidadesGraves.map((c) => linha(c.municipio, numero(c.ocorrencias), `${numero(c.pct)}%`))
       : [linha("Poucos casos para calcular um percentual confiável.", "", "")]));
+    el("a-taxas").replaceChildren(...a.taxas.map((c) => linha(c.municipio, numero(c.populacao), numero(c.ocorrencias), numero(c.por100mil))));
     el("a-vias").replaceChildren(...a.vias.map((v) => linha(v.via, v.municipio, numero(v.total))));
     const nomeGrupo = (g) => GRUPOS.find(([id]) => id === g)?.[1] || g;
     el("a-extremos").replaceChildren(...a.extremos.map((e) =>
@@ -213,5 +218,5 @@ const Analise = (() => {
       ...(dados.previsao?.dias || []).map((d) => [data(d.data), numero(d.esperado), "previsão"])];
   }
 
-  return { carregar, desenhar, tabela };
+  return { carregar, desenhar, tabela, dados: () => dados };
 })();

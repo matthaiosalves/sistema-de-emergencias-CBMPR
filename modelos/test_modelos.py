@@ -6,6 +6,7 @@ import pandas as pd
 
 from cobertura import cobrir, distancia_km
 from conferencia import conferir
+from diario import ajustar, prever_diario
 from previsao import feriados, grade, prever
 
 
@@ -67,6 +68,25 @@ class Cobertura(unittest.TestCase):
         duas = cobrir(demanda, self.LOCAIS, raio_km=30, bases=2)
         self.assertEqual(duas["coberto"], 35)
         self.assertIn("C", duas["bases"])
+
+
+class Diario(unittest.TestCase):
+    def test_usa_a_chuva_para_prever_o_total_do_dia(self):
+        dias = pd.date_range("2025-01-01", periods=300)
+        chuva = pd.Series([30.0 if i % 5 == 0 else 0.0 for i in range(307)], index=pd.date_range("2025-01-01", periods=307))
+        clima = pd.DataFrame({"chuva": chuva, "temperatura": 25.0, "rajada": 20.0})
+        total = pd.Series([150.0 if chuva[d] else 100.0 for d in dias], index=dias)
+        r = prever_diario(total, clima, clima, dias_teste=30)
+        self.assertEqual(len(r["futuro"]), 7)
+        self.assertEqual(len(r["teste"]), 30)
+        self.assertLess(r["erro"], 5)
+
+    def test_divide_o_total_do_dia_pelas_regioes(self):
+        dia = lambda total: {"dia": "2026-03-02", "total": total, "horas": [total / 2, total / 2]}
+        previsao = {"regioes": {"PARANA": [dia(100.0)], "CASCAVEL": [dia(10.0)]}}
+        ajustar(previsao, {"2026-03-02": 120.0})
+        self.assertEqual(previsao["regioes"]["PARANA"][0]["total"], 120.0)
+        self.assertEqual(previsao["regioes"]["CASCAVEL"][0], {"dia": "2026-03-02", "total": 12.0, "horas": [6.0, 6.0]})
 
 
 if __name__ == "__main__":

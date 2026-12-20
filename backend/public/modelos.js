@@ -4,7 +4,7 @@ const Modelos = (() => {
   const el = (id) => document.getElementById(id);
   const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
   const chave = (nome) => nome.normalize("NFD").replace(/\p{Diacritic}/gu, "").toUpperCase().replaceAll("`", "'").trim();
-  const numero = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  const numero = (n) => (n === null ? "-" : n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }));
   const curto = (iso) => `${SEMANA[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${iso.slice(8)}/${iso.slice(5, 7)}`;
   const variavel = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
   const guardados = {};
@@ -62,7 +62,7 @@ const Modelos = (() => {
     const regiao = cidade ? propria || "DEMAIS" : "PARANA";
     const dias = d.regioes[regiao] || d.regioes.PARANA;
     const nome = !cidade ? "Paraná" : propria ? cidade : `${cidade} não tem previsão própria: mostrando a soma dos demais municípios`;
-    el("p-resumo").textContent = `${nome}. Modelo em uso: ${d.escolhido}. Calculado em ${d.geradoEm.slice(0, 16).replace("T", " às ").replace(/(\d{4})-(\d{2})-(\d{2})/, "$3/$2/$1")}.`;
+    el("p-resumo").textContent = `${nome}. ${d.escolhidoDia ? `Total do dia: ${d.escolhidoDia}. Divisão por cidade e hora: ${d.escolhido}` : `Modelo em uso: ${d.escolhido}`}. Calculado em ${d.geradoEm.slice(0, 16).replace("T", " às ").replace(/(\d{4})-(\d{2})-(\d{2})/, "$3/$2/$1")}.`;
 
     el("p-dias").replaceChildren(...dias.map((dia, i) => {
       const botao = criar("button");
@@ -75,7 +75,7 @@ const Modelos = (() => {
     const dia = dias[escolhido];
     el("p-titulo-horas").textContent = `Ocorrências esperadas por hora, ${curto(dia.dia)}`;
     const lugar = !cidade ? "no Paraná" : propria ? `em ${cidade}` : "nos demais municípios somados";
-    const erroEstado = cidade ? undefined : d.modelos.find((m) => m.nome === d.escolhido)?.erroDiaEstado;
+    const erroEstado = cidade ? undefined : d.modelos.find((m) => m.nome === (d.escolhidoDia || d.escolhido))?.erroDiaEstado;
     el("p-explica").replaceChildren(...explicar(dias, dia, lugar, erroEstado).map((frase) => criar("li", frase)));
     if (!grafico) {
       grafico = echarts.init(el("p-horas"));
@@ -104,11 +104,18 @@ const Modelos = (() => {
 
     el("p-modelos").replaceChildren(...d.modelos.map((m) => {
       const linha = criar("tr");
-      linha.append(...[m.nome === d.escolhido ? `✔ ${m.nome}` : m.nome, numero(m.erroHora), numero(m.desvio), numero(m.erroDiaEstado)].map((t) => criar("td", t)));
+      linha.append(...[[d.escolhido, d.escolhidoDia].includes(m.nome) ? `✔ ${m.nome}` : m.nome, numero(m.erroHora), numero(m.desvio), numero(m.erroDiaEstado)].map((t) => criar("td", t)));
       return linha;
     }));
     const melhorDia = [...d.modelos].sort((a, b) => a.erroDiaEstado - b.erroDiaEstado)[0].nome;
     el("p-nota").textContent = `Testado de ${d.teste[0].split("-").reverse().join("/")} a ${d.teste[1].split("-").reverse().join("/")}, dias que o modelo não viu. Quanto menor, melhor. O escolhido é o de menor desvio; no total diário do estado, quem erra menos é: ${melhorDia}.`;
+  }
+
+  for (const botao of document.querySelectorAll(".sub-abas button")) {
+    botao.onclick = () => {
+      el("p-conteudo").dataset.sub = botao.dataset.sub;
+      for (const outro of botao.parentElement.children) outro.setAttribute("aria-pressed", String(outro === botao));
+    };
   }
 
   async function previsao(municipio) {

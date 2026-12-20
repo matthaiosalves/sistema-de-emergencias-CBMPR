@@ -1,5 +1,7 @@
 // Análise do histórico: recebe as linhas do banco e devolve só números agregados.
 const { MUNICIPIOS } = require("./local");
+// Estimativa do IBGE (tabela 6579), baixada uma vez.
+const POPULACAO = require("./populacao-pr.json");
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 const SEMANAS = 8; // quantas semanas anteriores entram na previsão
@@ -89,7 +91,28 @@ function prever(totais, dias) {
     };
 }
 
-function analisar(todas, { hoje, municipio = "", minimoGraves = 300 } = {}) {
+// Dias entre o primeiro e o último sem nenhum registro no estado.
+function diasSemColeta(dias) {
+    const faltando = [];
+    for (let dia = dias[0]; dia && dia < dias[dias.length - 1]; dia = somarDias(dia, 1)) {
+        if (!dias.includes(dia)) faltando.push(dia);
+    }
+    return faltando;
+}
+
+// Ocorrências por 100 mil habitantes ao ano, para cidade grande não ganhar só por ser grande.
+function taxasDe(linhas, dias, populacao, minimo) {
+    if (!dias.length) return [];
+    const habitantes = new Map(Object.entries(populacao).map(([nome, n]) => [chave(nome), n]));
+    return [...contar(linhas, (l) => l.municipio)]
+        .map(([nome, total]) => ({ municipio: nome, ocorrencias: total, populacao: habitantes.get(chave(nome)) || 0 }))
+        .filter((c) => c.populacao >= minimo)
+        .map((c) => ({ ...c, por100mil: Math.round((c.ocorrencias / c.populacao) * 100000 * (365 / dias.length)) }))
+        .sort((a, b) => b.por100mil - a.por100mil)
+        .slice(0, 10);
+}
+
+function analisar(todas, { hoje, municipio = "", minimoGraves = 300, populacao = POPULACAO, minimoHabitantes = 20000 } = {}) {
     // O dia de hoje ainda não acabou e puxaria as médias para baixo.
     const completas = todas.filter((l) => l.dia < hoje);
     // Os dias vêm do estado inteiro: numa cidade, um dia sem ocorrência vale zero.
@@ -136,7 +159,8 @@ function analisar(todas, { hoje, municipio = "", minimoGraves = 300 } = {}) {
         }));
 
     return {
-        periodo: { de: dias[0] ?? null, ate: dias[dias.length - 1] ?? null, dias: dias.length },
+        periodo: { de: dias[0] ?? null, ate: dias[dias.length - 1] ?? null, dias: dias.length, faltando: diasSemColeta(dias) },
+        taxas: taxasDe(linhas, dias, populacao, minimoHabitantes),
         total: linhas.length,
         mediaDia: uma(media([...totais.values()])),
         porDia: [...totais],

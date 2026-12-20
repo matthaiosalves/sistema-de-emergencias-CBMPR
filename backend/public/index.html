@@ -107,6 +107,7 @@
           <article class="cartao"><h2>Incêndios por mês (média por dia)</h2><div id="a-grupo-3" class="a-grafico"></div></article>
           <article class="cartao a-largo"><h2>Fogo em vegetação por mês (média por dia)</h2><div id="a-vegetacao" class="a-grafico"></div></article>
           <article class="cartao a-largo"><h2>Veículos envolvidos em acidentes</h2><div id="a-veiculos" class="a-grafico"></div><p id="a-veiculos-nota" class="a-nota"></p></article>
+          <article class="cartao a-largo"><h2>Ocorrências por 100 mil habitantes (por ano)</h2><table><thead><tr><th>Município</th><th>Habitantes</th><th>Ocorrências</th><th>Por 100 mil</th></tr></thead><tbody id="a-taxas"></tbody></table><p class="a-nota">Municípios com 20 mil habitantes ou mais. População estimada pelo IBGE.</p></article>
           <article class="cartao a-largo"><h2>Vias com mais acidentes</h2><table><thead><tr><th>Via</th><th>Município</th><th>Acidentes</th></tr></thead><tbody id="a-vias"></tbody></table></article>
           <article class="cartao"><h2>Onde há mais vítimas graves</h2><table><thead><tr><th>Município</th><th>Com vítima</th><th>Graves ou óbito</th></tr></thead><tbody id="a-cidades"></tbody></table><p class="a-nota">Municípios com pelo menos 300 ocorrências com vítima.</p></article>
           <article class="cartao"><h2>Dias fora do comum</h2><table><thead><tr><th>Dia</th><th>Total</th><th>O que puxou</th></tr></thead><tbody id="a-extremos"></tbody></table></article>
@@ -121,12 +122,13 @@
 
       <section id="painel-previsao">
         <p id="p-resumo" class="cartao a-titulo"></p>
-        <div id="p-conteudo" class="m-grade" hidden>
-          <article class="cartao a-largo"><h2>Próximos 7 dias (clique para ver as horas)</h2><div id="p-dias" class="a-numeros"></div></article>
-          <article class="cartao a-largo"><h2>O que isso significa</h2><ul id="p-explica" class="explica"></ul></article>
-          <article class="cartao a-largo"><h2 id="p-titulo-horas">Por hora</h2><div id="p-horas" class="a-grafico"></div></article>
-          <article id="p-cartao-conferencia" class="cartao a-largo"><h2>O que a previsão acertou e errou</h2><p id="p-placar"></p><div class="rolagem curta"><table><thead><tr><th>Dia</th><th>Previsto</th><th>Aconteceu</th><th>Diferença</th><th>Resultado</th></tr></thead><tbody id="p-conferencia"></tbody></table></div><p class="a-nota">Acerto: diferença de até 10% do que aconteceu, no estado inteiro. "Simulada" é a previsão recalculada para um dia passado, sem o modelo ver aquele dia no treino.</p></article>
-          <article class="cartao a-largo"><h2>Comparação dos modelos</h2><table><thead><tr><th>Modelo</th><th>Erro por cidade e hora</th><th>Desvio de Poisson</th><th>Erro no total do dia (estado)</th></tr></thead><tbody id="p-modelos"></tbody></table><p id="p-nota" class="a-nota"></p><p class="a-nota"><b>Erro por cidade e hora:</b> quanto a previsão erra, em média, em cada hora de cada região. <b>Desvio de Poisson:</b> nota própria para contagens de eventos. <b>Erro no total do dia:</b> diferença média entre o previsto e o que aconteceu no estado inteiro.</p></article>
+        <div id="p-conteudo" class="m-grade" data-sub="dias" hidden>
+          <div class="sub-abas"><button data-sub="dias" aria-pressed="true">Próximos dias</button><button data-sub="acertos" aria-pressed="false">Acertos e erros</button><button data-sub="modelos" aria-pressed="false">Modelos</button></div>
+          <article class="cartao a-largo" data-parte="dias"><h2>Próximos 7 dias (clique para ver as horas)</h2><div id="p-dias" class="a-numeros"></div></article>
+          <article class="cartao a-largo" data-parte="dias"><h2>O que isso significa</h2><ul id="p-explica" class="explica"></ul></article>
+          <article class="cartao a-largo" data-parte="dias"><h2 id="p-titulo-horas">Por hora</h2><div id="p-horas" class="a-grafico"></div></article>
+          <article id="p-cartao-conferencia" class="cartao a-largo" data-parte="acertos"><h2>O que a previsão acertou e errou</h2><p id="p-placar"></p><div class="rolagem curta"><table><thead><tr><th>Dia</th><th>Previsto</th><th>Aconteceu</th><th>Diferença</th><th>Resultado</th></tr></thead><tbody id="p-conferencia"></tbody></table></div><p class="a-nota">Acerto: diferença de até 10% do que aconteceu, no estado inteiro. "Simulada" é a previsão recalculada para um dia passado, sem o modelo ver aquele dia no treino.</p></article>
+          <article class="cartao a-largo" data-parte="modelos"><h2>Comparação dos modelos</h2><table><thead><tr><th>Modelo</th><th>Erro por cidade e hora</th><th>Desvio de Poisson</th><th>Erro no total do dia (estado)</th></tr></thead><tbody id="p-modelos"></tbody></table><p id="p-nota" class="a-nota"></p><p class="a-nota"><b>Erro por cidade e hora:</b> quanto a previsão erra, em média, em cada hora de cada região. <b>Desvio de Poisson:</b> nota própria para contagens de eventos. <b>Erro no total do dia:</b> diferença média entre o previsto e o que aconteceu no estado inteiro.</p></article>
         </div>
       </section>
 
@@ -186,6 +188,9 @@
 <div id="toasts" aria-live="polite"></div>
 <script src="/vendor/echarts.js"></script>
 <script src="/vendor/leaflet.js"></script>
+<script src="/vendor/jspdf.js"></script>
+<script src="/vendor/autotable.js"></script>
+<script src="/relatorio.js"></script>
 <script src="/graficos.js"></script>
 <script src="/mapa.js"></script>
 <script src="/analise.js"></script>
