@@ -95,22 +95,23 @@
 
       <section id="painel-analise">
         <p id="a-resumo" class="cartao"></p>
-        <div id="a-conteudo" hidden>
-          <article class="cartao a-largo"><h2>O que isso significa</h2><ul id="a-explica" class="explica"></ul></article>
-          <article class="cartao a-largo"><h2>O que os dados mostram</h2><ul id="a-achados" class="a-numeros"></ul></article>
-          <article class="cartao a-largo"><h2>Previsão para os próximos 7 dias</h2><ul id="a-previsao" class="a-numeros"></ul><p id="a-erro" class="a-nota"></p></article>
-          <article class="cartao a-largo"><h2>Ocorrências por dia</h2><div id="a-dia" class="a-grafico"></div></article>
-          <article class="cartao a-largo"><h2>Média por dia da semana e hora</h2><div id="a-calor" class="a-grafico alto"></div></article>
-          <article class="cartao"><h2>Acidentes de trânsito por mês (média por dia)</h2><div id="a-grupo-0" class="a-grafico"></div></article>
-          <article class="cartao"><h2>Atendimento médico por mês (média por dia)</h2><div id="a-grupo-1" class="a-grafico"></div></article>
-          <article class="cartao"><h2>Busca e salvamento por mês (média por dia)</h2><div id="a-grupo-2" class="a-grafico"></div></article>
-          <article class="cartao"><h2>Incêndios por mês (média por dia)</h2><div id="a-grupo-3" class="a-grafico"></div></article>
-          <article class="cartao a-largo"><h2>Fogo em vegetação por mês (média por dia)</h2><div id="a-vegetacao" class="a-grafico"></div></article>
-          <article class="cartao a-largo"><h2>Veículos envolvidos em acidentes</h2><div id="a-veiculos" class="a-grafico"></div><p id="a-veiculos-nota" class="a-nota"></p></article>
-          <article class="cartao a-largo"><h2>Ocorrências por 100 mil habitantes (por ano)</h2><table><thead><tr><th>Município</th><th>Habitantes</th><th>Ocorrências</th><th>Por 100 mil</th></tr></thead><tbody id="a-taxas"></tbody></table><p class="a-nota">Municípios com 20 mil habitantes ou mais. População estimada pelo IBGE.</p></article>
-          <article class="cartao a-largo"><h2>Vias com mais acidentes</h2><table><thead><tr><th>Via</th><th>Município</th><th>Acidentes</th></tr></thead><tbody id="a-vias"></tbody></table></article>
-          <article class="cartao"><h2>Onde há mais vítimas graves</h2><table><thead><tr><th>Município</th><th>Com vítima</th><th>Graves ou óbito</th></tr></thead><tbody id="a-cidades"></tbody></table><p class="a-nota">Municípios com pelo menos 300 ocorrências com vítima.</p></article>
-          <article class="cartao"><h2>Dias fora do comum</h2><table><thead><tr><th>Dia</th><th>Total</th><th>O que puxou</th></tr></thead><tbody id="a-extremos"></tbody></table></article>
+        <div id="a-conteudo" data-sub="resumo" hidden>
+          <div class="sub-abas"><button data-sub="resumo" aria-pressed="true">Resumo</button><button data-sub="graficos" aria-pressed="false">Gráficos</button><button data-sub="transito" aria-pressed="false">Trânsito</button><button data-sub="cidades" aria-pressed="false">Cidades</button></div>
+          <article data-parte="resumo" class="cartao a-largo"><h2>O que isso significa</h2><ul id="a-explica" class="explica"></ul></article>
+          <article data-parte="resumo" class="cartao a-largo"><h2>O que os dados mostram</h2><ul id="a-achados" class="a-numeros"></ul></article>
+          <article data-parte="resumo" class="cartao a-largo"><h2>Previsão para os próximos 7 dias</h2><ul id="a-previsao" class="a-numeros"></ul><p id="a-erro" class="a-nota"></p></article>
+          <article data-parte="graficos" class="cartao a-largo"><h2>Ocorrências por dia</h2><div id="a-dia" class="a-grafico"></div></article>
+          <article data-parte="graficos" class="cartao a-largo"><h2>Média por dia da semana e hora</h2><div id="a-calor" class="a-grafico alto"></div></article>
+          <article data-parte="graficos" class="cartao"><h2>Acidentes de trânsito por mês (média por dia)</h2><div id="a-grupo-0" class="a-grafico"></div></article>
+          <article data-parte="graficos" class="cartao"><h2>Atendimento médico por mês (média por dia)</h2><div id="a-grupo-1" class="a-grafico"></div></article>
+          <article data-parte="graficos" class="cartao"><h2>Busca e salvamento por mês (média por dia)</h2><div id="a-grupo-2" class="a-grafico"></div></article>
+          <article data-parte="graficos" class="cartao"><h2>Incêndios por mês (média por dia)</h2><div id="a-grupo-3" class="a-grafico"></div></article>
+          <article data-parte="graficos" class="cartao a-largo"><h2>Fogo em vegetação por mês (média por dia)</h2><div id="a-vegetacao" class="a-grafico"></div></article>
+          <article data-parte="transito" class="cartao a-largo"><h2>Veículos envolvidos em acidentes</h2><div id="a-veiculos" class="a-grafico"></div><p id="a-veiculos-nota" class="a-nota"></p></article>
+          <article data-parte="cidades" class="cartao a-largo"><h2>Ocorrências por 100 mil habitantes (por ano)</h2><table><thead><tr><th>Município</th><th>Habitantes</th><th>Ocorrências</th><th>Por 100 mil</th></tr></thead><tbody id="a-taxas"></tbody></table><p class="a-nota">Municípios com 20 mil habitantes ou mais. População estimada pelo IBGE.</p></article>
+          <article data-parte="transito" class="cartao a-largo"><h2>Vias com mais acidentes</h2><table><thead><tr><th>Via</th><th>Município</th><th>Acidentes</th></tr></thead><tbody id="a-vias"></tbody></table></article>
+          <article data-parte="cidades" class="cartao"><h2>Onde há mais vítimas graves</h2><table><thead><tr><th>Município</th><th>Com vítima</th><th>Graves ou óbito</th></tr></thead><tbody id="a-cidades"></tbody></table><p class="a-nota">Municípios com pelo menos 300 ocorrências com vítima.</p></article>
+          <article data-parte="graficos" class="cartao"><h2>Dias fora do comum</h2><table><thead><tr><th>Dia</th><th>Total</th><th>O que puxou</th></tr></thead><tbody id="a-extremos"></tbody></table></article>
         </div>
       </section>
 

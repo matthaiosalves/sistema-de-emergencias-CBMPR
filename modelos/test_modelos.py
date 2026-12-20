@@ -6,7 +6,7 @@ import pandas as pd
 
 from cobertura import cobrir, distancia_km
 from conferencia import conferir
-from diario import ajustar, prever_diario
+from diario import ajustar, prever_diario, vies_recente
 from previsao import feriados, grade, prever
 
 
@@ -80,6 +80,11 @@ class Diario(unittest.TestCase):
         self.assertEqual(len(r["futuro"]), 7)
         self.assertEqual(len(r["teste"]), 30)
         self.assertLess(r["erro"], 5)
+
+    def test_mede_o_quanto_errou_nas_ultimas_quatro_semanas(self):
+        real = pd.Series([100.0] * 10 + [130.0] * 28)
+        previsto = pd.Series([100.0] * 38)
+        self.assertEqual(vies_recente(real, previsto), 30.0)
 
     def test_divide_o_total_do_dia_pelas_regioes(self):
         dia = lambda total: {"dia": "2026-03-02", "total": total, "horas": [total / 2, total / 2]}

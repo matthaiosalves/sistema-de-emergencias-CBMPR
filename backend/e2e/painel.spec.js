@@ -366,7 +366,16 @@ test("Cenário: Ver a análise no painel", async ({ page }) => {
     await expect(analise).toContainText("01/01/2026 a 01/03/2026");
     await expect(analise).toContainText("Pico dos acidentes de trânsito");
     await expect(analise.locator("#a-previsao li")).toHaveCount(7);
+    // Dividida em abas, como a previsão.
+    await expect(analise.locator("#a-vias")).toBeHidden();
+    await analise.getByRole("button", { name: "Gráficos" }).click();
     await expect(analise.locator("canvas").first()).toBeVisible();
+    await expect(analise.locator("#a-explica")).toBeHidden();
+    await analise.getByRole("button", { name: "Trânsito" }).click();
+    await expect(analise.locator("#a-vias")).toBeVisible();
+    await analise.getByRole("button", { name: "Cidades" }).click();
+    await expect(analise.locator("#a-taxas")).toBeVisible();
+    await analise.getByRole("button", { name: "Resumo" }).click();
     await expect(analise.locator("#a-extremos tr").first()).toContainText("14/02/2026");
     await expect(analise.locator("#a-vias tr").first()).toContainText("AV BRASIL");
     await expect(analise.locator("#a-taxas tr").first()).toContainText("CASCAVEL");

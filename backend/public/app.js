@@ -425,6 +425,14 @@ $("pdf").onclick = () => {
   Relatorio.ocorrencias(ocorrencias.filter(passa), municipio, $("tipo").value);
 };
 
+// ---------- abas internas (análise e previsão) ----------
+for (const botao of document.querySelectorAll(".sub-abas button")) {
+  botao.onclick = () => {
+    botao.closest(".sub-abas").parentElement.dataset.sub = botao.dataset.sub;
+    for (const outro of botao.parentElement.children) outro.setAttribute("aria-pressed", String(outro === botao));
+  };
+}
+
 // ---------- ligações ----------
 $("alertas").onclick = async () => {
   alertasAtivos = !alertasAtivos;

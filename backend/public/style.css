@@ -378,3 +378,8 @@ main:has(.area[data-aba="cobertura"]) .filtros { display: none; }
 #p-conteudo[data-sub="dias"] > :not([data-parte="dias"], .sub-abas),
 #p-conteudo[data-sub="acertos"] > :not([data-parte="acertos"], .sub-abas),
 #p-conteudo[data-sub="modelos"] > :not([data-parte="modelos"], .sub-abas) { display: none !important; }
+#a-conteudo[data-sub="resumo"] > :not([data-parte="resumo"], .sub-abas),
+#a-conteudo[data-sub="graficos"] > :not([data-parte="graficos"], .sub-abas),
+#a-conteudo[data-sub="transito"] > :not([data-parte="transito"], .sub-abas),
+#a-conteudo[data-sub="cidades"] > :not([data-parte="cidades"], .sub-abas) { display: none !important; }
+@media print { #a-conteudo > [data-parte] { display: block !important; } .sub-abas { display: none !important; } }

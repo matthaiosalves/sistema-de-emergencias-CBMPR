@@ -111,13 +111,6 @@ const Modelos = (() => {
     el("p-nota").textContent = `Testado de ${d.teste[0].split("-").reverse().join("/")} a ${d.teste[1].split("-").reverse().join("/")}, dias que o modelo não viu. Quanto menor, melhor. O escolhido é o de menor desvio; no total diário do estado, quem erra menos é: ${melhorDia}.`;
   }
 
-  for (const botao of document.querySelectorAll(".sub-abas button")) {
-    botao.onclick = () => {
-      el("p-conteudo").dataset.sub = botao.dataset.sub;
-      for (const outro of botao.parentElement.children) outro.setAttribute("aria-pressed", String(outro === botao));
-    };
-  }
-
   async function previsao(municipio) {
     cidade = municipio;
     if (await buscar("previsao", "p-resumo", "p-conteudo")) desenharPrevisao();

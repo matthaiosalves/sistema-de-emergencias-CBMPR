@@ -23,6 +23,7 @@ Funcionalidade: Análise do histórico dentro do painel
     Quando abro a visão Análise
     Então vejo os achados, os gráficos e a previsão
     E um texto explica em palavras o que os números querem dizer
+    E a visão é dividida nas abas Resumo, Gráficos, Trânsito e Cidades
 
   Cenário: Painel sem banco de dados
     Quando abro a visão Análise sem banco configurado

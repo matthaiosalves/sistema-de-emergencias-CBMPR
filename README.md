@@ -157,11 +157,11 @@ A previsão é simples de propósito: a média do mesmo dia da semana nas 8 sema
 
 Ocorrências esperadas nos próximos 7 dias, hora a hora, para o estado e para as 30 cidades com mais movimento (as outras são somadas). Três modelos são comparados em 60 dias que não viram: média das 8 semanas anteriores, regressão de Poisson e gradient boosting, usando dia da semana, hora, mês e feriados.
 
-O quadro **O que isso significa** traduz os números em frases (a aba é dividida em *Próximos dias*, *Acertos e erros* e *Modelos*): quantas ocorrências esperar, o horário de maior movimento, o dia mais cheio da semana e quanto a previsão costuma errar. As visões *Análise* e *Ambulâncias* têm o mesmo quadro.
+O quadro **O que isso significa** traduz os números em frases (a aba é dividida em *Próximos dias*, *Acertos e erros* e *Modelos*): quantas ocorrências esperar, o horário de maior movimento, o dia mais cheio da semana e quanto a previsão costuma errar. As visões *Análise* e *Ambulâncias* têm o mesmo quadro, e a *Análise* é dividida em *Resumo*, *Gráficos*, *Trânsito* e *Cidades*.
 
 **Conferência:** cada previsão é registrada antes de o dia acontecer e depois comparada com o real (acerto = até 10% de diferença). A lista aparece na própria aba, e um quarto modelo usa o erro recente para se corrigir; ele só é escolhido se errar menos que os outros.
 
-**Clima:** um modelo diário usa chuva, temperatura e vento do [Open-Meteo](https://open-meteo.com/) (só coordenadas de cinco cidades e datas são enviadas; `CLIMA=0` desliga). Ele assume o total do estado quando erra menos, e ajuda mais na previsão do dia seguinte que na da semana.
+**Clima:** um modelo diário (corrigido pelo erro das últimas 4 semanas) usa chuva, temperatura e vento do [Open-Meteo](https://open-meteo.com/) (só coordenadas de cinco cidades e datas são enviadas; `CLIMA=0` desliga). Ele assume o total do estado quando erra menos, e ajuda mais na previsão do dia seguinte que na da semana.
 
 **Dias sem coleta e backup:** ao ligar, o monitor busca de novo os dias que ficaram para trás, e uma cópia do banco é salva por dia em `backups/` (últimos 7).
 

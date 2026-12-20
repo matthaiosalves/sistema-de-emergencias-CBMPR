@@ -7,6 +7,12 @@ from previsao import feriados
 
 # A previsão registrada de um dia sai na véspera, sem o dia anterior completo.
 ANTECEDENCIA_TESTE = 2
+# O volume muda de patamar ao longo do ano: o erro das últimas semanas corrige a previsão.
+JANELA_VIES = 28
+
+
+def vies_recente(real, previsto):
+    return float((real - previsto).iloc[-JANELA_VIES:].mean())
 
 
 def _variaveis(total, clima, h):
@@ -35,11 +41,14 @@ def _variaveis(total, clima, h):
 
 
 def _prever(x, total, treino, alvo):
+    """Aprende o desvio em relação à média das semanas e soma a correção recente."""
     a, b = x.loc[treino], x.loc[alvo]
     escala = a.std().replace(0, 1)
     media = a.mean()
-    modelo = RidgeCV(alphas=np.logspace(-2, 3, 20)).fit((a - media) / escala, total[treino])
-    return modelo.predict((b - media) / escala)
+    base = a.media_semanas
+    modelo = RidgeCV(alphas=np.logspace(-2, 3, 20)).fit((a - media) / escala, total[treino] - base)
+    ajustado = base + modelo.predict((a - media) / escala)
+    return b.media_semanas.to_numpy() + modelo.predict((b - media) / escala) + vies_recente(total[treino], ajustado)
 
 
 def prever_diario(total, clima, previsto_na_vespera, dias_teste=60):
