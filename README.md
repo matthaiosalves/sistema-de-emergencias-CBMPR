@@ -1,88 +1,52 @@
-# 🚒 Monitoramento de Ocorrências - Discord Webhook
+# 🚒 Monitoramento de Ocorrências - Discord
 
-## 📌 Descrição
+Consulta a [grade de imprensa dos Bombeiros](http://www.bombeiroscascavel.com.br/sysbmnew/grid_imprensa/) (ocorrências do Paraná) e publica as novas em um canal do Discord. Roda sozinho: não precisa de navegador, extensão nem Tampermonkey.
 
-Este projeto realiza o **monitoramento de ocorrências** e as envia para um **webhook do Discord**. Ele consiste em duas partes principais:
+## Como usar
 
-1. **Backend (Node.js + Express)**: Recebe os dados e os formata corretamente antes de enviá-los ao Discord.
-2. **Web Scraping (JavaScript + Tampermonkey)**: Captura dados diretamente do site e os envia para o backend.
+1. Crie um webhook no Discord: *Editar canal → Integrações → Webhooks → Novo webhook → Copiar URL*.
+2. Copie `backend/.env.example` para `backend/.env` e cole a URL em `DISCORD_WEBHOOK_URL`.
+3. Inicie com Docker, na raiz do projeto:
 
-## 🚀 Tecnologias Utilizadas
+   ```sh
+   docker compose up -d --build
+   docker compose logs -f     # acompanhar
+   docker compose down        # parar
+   ```
 
-- **Node.js** (Backend)
-- **Express.js** (Servidor API)
-- **Axios** (Requisições HTTP)
-- **Body-parser** (Processamento de JSON)
-- **CORS** (Permissão de acessos externos)
-- **Tampermonkey** (Extensão para rodar scripts no navegador)
-- **JavaScript** (Web Scraping)
+   O container reinicia sozinho em caso de queda ou quando o Docker é reiniciado.
 
-## 📂 Estrutura do Projeto
+Sem Docker (Node.js 20.12 ou mais novo, não há dependências para instalar):
 
-```
-monitoramento-discord/
-├── backend/       # Servidor Node.js
-│   ├── index.js   # Arquivo principal do backend
-│   ├── package.json  # Dependências
-│   ├── ...
-├── webscraping/   # Scripts de captura de dados
-│   ├── script.js  # Script para extrair dados do site
-│   ├── README.md  # Instruções do scraper
+```sh
+cd backend
+npm start
 ```
 
-## 📦 Instalação do Backend
+Sem a URL do webhook, o programa roda em **modo simulação** e só mostra as mensagens no terminal.
 
-1. Clone o repositório:
+## Configuração (`backend/.env`)
 
-   ```sh
-   git clone https://github.com/seu-usuario/monitoramento-discord.git
-   ```
+| Variável              | Padrão  | Para que serve                                                   |
+| --------------------- | ------- | ---------------------------------------------------------------- |
+| `DISCORD_WEBHOOK_URL` | vazio   | Canal que recebe as mensagens                                    |
+| `INTERVALO_SEGUNDOS`  | `90`    | Tempo entre consultas (mínimo 30)                                |
+| `ENVIAR_AO_INICIAR`   | `10`    | Quantas ocorrências recentes enviar na primeira execução         |
+| `MUNICIPIOS`          | todos   | Lista separada por vírgula, por exemplo `Cascavel,Toledo`        |
 
-2. Entre na pasta do backend:
+Depois de alterar o `.env`, rode `docker compose up -d` de novo.
 
-   ```sh
-   cd monitoramento-discord/backend
-   ```
+## O que é enviado
 
-3. Instale as dependências:
+Cada ocorrência vai uma única vez, com registro, município, endereço, natureza e data/hora. Os registros já enviados ficam guardados (volume `estado` no Docker, `backend/estado.json` fora dele). Se o Discord ou o site estiverem fora do ar, o envio é tentado de novo na consulta seguinte.
 
-   ```sh
-   npm install
-   ```
+## Testes
 
-4. Configure o webhook do Discord no arquivo `index.js`:
+```sh
+cd backend
+npm test
+```
 
-   ```javascript
-   const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/SEU-TOKEN";
-   ```
+## Licença
 
-5. Inicie o servidor:
-   ```sh
-   node index.js
-   ```
-   O servidor estará rodando na porta **3000** por padrão.
-
-## 🔍 Configuração do Web Scraping
-
-Para capturar os dados do site, utilizamos um script JavaScript que roda no navegador via **Tampermonkey**.
-
-### 📥 Instalação do Tampermonkey
-
-1. Instale a extensão **Tampermonkey** no seu navegador:
-
-   - [Chrome](https://chrome.google.com/webstore/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo)
-   - [Firefox](https://addons.mozilla.org/en-US/firefox/addon/tampermonkey/)
-
-2. Adicione um novo script e copie o conteúdo de `webscraping/script.js`.
-
-3. Salve e ative o script.
-
-### 📌 Como Funciona o Script
-
-- O script **captura** as ocorrências do site de monitoramento.
-- Os dados são **enviados automaticamente** para o backend via **fetch API**.
-- Os eventos aparecem no Discord após o backend processá-los.
-
-## 📄 Licença
-
-Este projeto está sob a licença MIT. Sinta-se livre para modificar e utilizar como desejar! 🚀
+MIT.

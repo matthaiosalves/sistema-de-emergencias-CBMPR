@@ -1,0 +1,34 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Comandos
+
+Dentro de `backend/` (sem dependências, sem build e sem lint; Node >= 20.12):
+
+```sh
+npm test                               # node:test
+node --test test/coletor.test.js       # um arquivo
+node --test --test-name-pattern="fuso" # um teste
+npm run uma-vez                        # um ciclo contra o site real
+npm start                              # ciclos contínuos
+```
+
+Na raiz: `docker compose up -d --build`.
+
+Sem `DISCORD_WEBHOOK_URL` (em `backend/.env`), o programa imprime as mensagens e não grava estado. Com ela, publica de verdade no canal.
+
+## Arquitetura
+
+`backend/index.js` agenda os ciclos; `src/monitor.js` faz um ciclo (buscar, filtrar o que é novo, enviar, marcar) com as dependências injetadas, o que permite testar sem rede.
+
+- `src/coletor.js` imita o navegador na aplicação ScriptCase dos Bombeiros, em três requisições com o mesmo cookie de sessão: GET do formulário `F1`, POST da busca por data e GET da grade, cujo endereço vem dentro de um `<script>` na resposta do POST. A grade traz o dia inteiro em uma página. A leitura depende dos ids `id_sc_field_<campo>_<linha>`.
+- `src/discord.js` monta as mensagens (tabela em bloco de código, até 2000 caracteres) e trata o limite de envio (429).
+- `src/estado.js` guarda os registros já enviados.
+
+## Regras que não são óbvias
+
+- Um registro só é marcado depois que o Discord aceita a mensagem.
+- Grade sem linhas só é válida com o texto "Registros não encontrados"; qualquer outra coisa lança erro, para uma mudança no site não passar despercebida.
+- As datas usam o fuso `America/Sao_Paulo`, e antes das 2h a véspera também é consultada.
+- As fixtures dos testes são fictícias. A grade real tem iniciais de vítimas e endereços: não salve respostas dela no repositório.

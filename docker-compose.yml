@@ -1,0 +1,16 @@
+services:
+  monitor:
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - path: ./backend/.env
+        required: false
+    volumes:
+      - estado:/dados
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+volumes:
+  estado:

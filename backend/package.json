@@ -1,8 +1,13 @@
 {
-  "dependencies": {
-    "axios": "^1.8.1",
-    "body-parser": "^1.20.3",
-    "cors": "^2.8.5",
-    "express": "^4.21.2"
+  "name": "monitoramento-discord",
+  "version": "2.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "uma-vez": "node index.js --uma-vez",
+    "test": "node --test"
   }
 }
