@@ -20,12 +20,30 @@ const lista = (quantidade) => Array.from({ length: quantidade }, (_, i) => ocorr
 test("divide em mensagens dentro do limite sem perder ocorrências", () => {
     const mensagens = montarMensagens(lista(80));
     assert.ok(mensagens.length > 1);
-    for (const { texto } of mensagens) {
+    for (const { texto, registros } of mensagens) {
         assert.ok(texto.length <= LIMITE_DESCRICAO);
-        assert.strictEqual(texto.match(/```/g).length, 2);
+        for (const registro of registros) assert.ok(texto.includes(registro));
     }
     assert.strictEqual(mensagens.flatMap((m) => m.registros).length, 80);
     assert.deepStrictEqual(montarMensagens([]), []);
+});
+
+test("cada ocorrência vira um bloco sem cortes e com a formatação do site neutralizada", () => {
+    const [{ texto }] = montarMensagens([
+        {
+            registro: "R1",
+            municipio: "CASCAVEL",
+            endereco: "RUA **A** [x](http://exemplo)",
+            natureza: "Acidente de Transito - Queda de motocicleta",
+            dataHora: "20/12/2026 00:46",
+        },
+    ]);
+    assert.strictEqual(
+        texto,
+        "🚗 **Acidente de Transito - Queda de motocicleta**\n" +
+            "📍 RUA \\*\\*A\\*\\* \\[x\\]\\(http://exemplo\\) — **CASCAVEL**\n" +
+            "🕐 20/12/2026 00:46 · R1",
+    );
 });
 
 test("espera e tenta de novo quando o Discord limita o envio", async () => {

@@ -1,32 +1,42 @@
 const LIMITE_DESCRICAO = 2000;
 
-const coluna = (texto, largura) => texto.replace(/`/g, "'").slice(0, largura).padEnd(largura);
+// Ícone conforme o começo da natureza informada pelo site.
+const ICONES = [
+    [/^inc[êe]ndio/i, "🔥"],
+    [/^acidente/i, "🚗"],
+    [/^aph/i, "🚑"],
+    [/^busca|salvamento/i, "🛟"],
+];
 
-const linhaTabela = ([registro, municipio, endereco, natureza, dataHora]) =>
-    [coluna(registro, 14), coluna(municipio, 16), coluna(endereco, 30), coluna(natureza, 24), dataHora].join(" | ") + "\n";
+// O texto vem do site: neutraliza o que o Discord leria como formatação ou link.
+const escapar = (texto) => texto.replace(/[\\`*_~|<>\[\]()#]/g, "\\$&");
 
-const CABECALHO =
-    "```\n" +
-    linhaTabela(["Registro", "Município", "Endereço", "Natureza", "Data/Hora"]) +
-    [14, 16, 30, 24, 16].map((largura) => "-".repeat(largura)).join("-|-") +
-    "\n";
+function bloco(o) {
+    const icone = ICONES.find(([padrao]) => padrao.test(o.natureza))?.[1] || "🚨";
+    return (
+        `${icone} **${escapar(o.natureza)}**\n` +
+        `📍 ${escapar(o.endereco)} — **${escapar(o.municipio)}**\n` +
+        `🕐 ${o.dataHora} · ${escapar(o.registro)}`
+    );
+}
 
-// Divide as ocorrências em blocos que cabem no limite, repetindo o cabeçalho em cada um.
+// Agrupa as ocorrências em mensagens que cabem no limite, sem cortar nenhuma ao meio.
 function montarMensagens(ocorrencias) {
     const mensagens = [];
     let atual = null;
 
     for (const o of ocorrencias) {
-        const linha = linhaTabela([o.registro, o.municipio, o.endereco, o.natureza, o.dataHora]);
-        if (!atual || atual.texto.length + linha.length + 3 > LIMITE_DESCRICAO) {
-            atual = { texto: CABECALHO, registros: [] };
+        const texto = bloco(o).slice(0, LIMITE_DESCRICAO);
+        if (!atual || atual.texto.length + texto.length + 2 > LIMITE_DESCRICAO) {
+            atual = { texto, registros: [] };
             mensagens.push(atual);
+        } else {
+            atual.texto += "\n\n" + texto;
         }
-        atual.texto += linha;
         atual.registros.push(o.registro);
     }
 
-    return mensagens.map(({ texto, registros }) => ({ texto: texto + "```", registros }));
+    return mensagens;
 }
 
 const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
