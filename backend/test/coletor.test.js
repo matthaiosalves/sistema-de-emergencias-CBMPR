@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { extrairOcorrencias, montarBusca, datasParaConsultar, buscarDia } = require("../src/coletor");
+const { extrairOcorrencias, montarBusca, datasParaConsultar, buscarDia, criarBuscador } = require("../src/coletor");
 
 // Dados fictícios, na mesma estrutura de HTML do site.
 const celula = (campo, linha, valor) =>
@@ -53,11 +53,27 @@ test("monta a busca com os campos do formulário e a data pedida", () => {
     assert.strictEqual(campos.get("bprocessa"), "pesq");
 });
 
-test("usa o fuso do Paraná e inclui a véspera logo após a meia-noite", () => {
+test("consulta ontem e hoje no fuso do Paraná", () => {
     const data = (dia) => ({ dia, mes: "12", ano: "2026" });
-    assert.deepStrictEqual(datasParaConsultar(new Date("2026-12-20T15:00:00Z")), [data("20")]);
-    assert.deepStrictEqual(datasParaConsultar(new Date("2026-12-20T03:30:00Z")), [data("19"), data("20")]);
-    assert.deepStrictEqual(datasParaConsultar(new Date("2026-12-20T02:30:00Z")), [data("19")]);
+    assert.deepStrictEqual(datasParaConsultar(new Date("2026-12-20T15:00:00Z")), [data("19"), data("20")]);
+    assert.deepStrictEqual(datasParaConsultar(new Date("2026-12-20T02:30:00Z")), [data("18"), data("19")]);
+});
+
+test("Cenário: Mostrar sempre as últimas 24 horas", async () => {
+    const consultas = [];
+    const dias = {
+        19: [{ registro: "velha", dataHora: "19/12/2026 05:00" }, { registro: "ontem", dataHora: "19/12/2026 13:00" }],
+        20: [{ registro: "hoje", dataHora: "20/12/2026 11:00" }],
+    };
+    const buscar = criarBuscador({ buscar: async ({ dia }) => (consultas.push(dia), dias[dia] || []) });
+    const agora = new Date("2026-12-20T15:00:00Z"); // 12h no Paraná
+
+    assert.deepStrictEqual((await buscar(agora)).map((o) => o.registro), ["ontem", "hoje"]);
+    // A véspera quase não muda: fica em cache por 15 minutos para poupar o site.
+    await buscar(new Date(agora.getTime() + 90000));
+    assert.deepStrictEqual(consultas, ["19", "20", "20"]);
+    await buscar(new Date(agora.getTime() + 16 * 60000));
+    assert.deepStrictEqual(consultas, ["19", "20", "20", "19", "20"]);
 });
 
 test("segue o fluxo formulário -> busca -> grade, mantendo a sessão", async () => {

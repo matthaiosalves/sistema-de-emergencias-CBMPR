@@ -11,6 +11,9 @@ const TIPOS = [
 ];
 const tipoDe = (o) => TIPOS.find(([, , padrao]) => padrao.test(o.natureza)) || TIPOS[TIPOS.length - 1];
 
+// Nomes comparados sem acento, porque o site e a lista oficial escrevem de formas diferentes.
+const chave = (nome) => nome.normalize("NFD").replace(/\p{Diacritic}/gu, "").toUpperCase().trim();
+let municipios = [];
 let ocorrencias = [];
 let conhecidas = null; // registros já vistos por esta aba
 const destacadas = new Set();
@@ -29,7 +32,7 @@ function criar(tag, texto, classe) {
 // ---------- filtros ----------
 function passa(o) {
   const busca = $("busca").value.trim().toLowerCase();
-  return (!$("municipio").value || o.municipio === $("municipio").value)
+  return (!$("municipio").value || chave(o.municipio) === chave($("municipio").value))
     && (!$("tipo").value || tipoDe(o)[0] === $("tipo").value)
     && (!busca || `${o.endereco} ${o.natureza} ${o.registro}`.toLowerCase().includes(busca));
 }
@@ -39,6 +42,24 @@ function preencherOpcoes(select, valores) {
   const todos = [...new Set([...valores, atual].filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   select.replaceChildren(new Option(select.options[0].text, ""), ...todos.map((v) => new Option(v, v)));
   select.value = atual;
+}
+
+// Todos os municípios do estado, com a quantidade de ocorrências de cada um.
+function preencherMunicipios() {
+  const select = $("municipio");
+  const atual = select.value;
+  const totais = new Map();
+  const grafia = new Map(municipios.map((nome) => [chave(nome), nome]));
+  for (const o of ocorrencias) {
+    totais.set(chave(o.municipio), (totais.get(chave(o.municipio)) || 0) + 1);
+    grafia.set(chave(o.municipio), o.municipio);
+  }
+  const nomes = [...grafia.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  select.replaceChildren(
+    new Option("Todos os municípios", ""),
+    ...nomes.map((nome) => new Option(`${nome} (${totais.get(chave(nome)) || 0})`, nome)),
+  );
+  select.value = atual && grafia.get(chave(atual)) ? grafia.get(chave(atual)) : "";
 }
 
 // ---------- desenho ----------
@@ -388,6 +409,11 @@ document.addEventListener("click", () => {
   audio.resume();
 }, { once: true });
 
+fetch("/api/municipios").then((r) => r.json()).then((dados) => {
+  municipios = Object.keys(dados);
+  preencherMunicipios();
+});
+
 const fonte = new EventSource("/eventos");
 fonte.onopen = () => { $("conexao").textContent = "Ao vivo"; $("conexao").className = "selo on"; };
 fonte.onerror = () => { $("conexao").textContent = "Sem conexão com o monitor"; $("conexao").className = "selo off"; };
@@ -398,7 +424,7 @@ fonte.addEventListener("ocorrencias", (e) => {
   const novas = conhecidas ? ocorrencias.filter((o) => !conhecidas.has(o.registro)) : [];
   conhecidas ??= new Set();
   for (const o of ocorrencias) conhecidas.add(o.registro);
-  preencherOpcoes($("municipio"), ocorrencias.map((o) => o.municipio));
+  preencherMunicipios();
   alertar($("so-filtrado").checked ? novas.filter(passa) : novas);
   desenhar();
 });

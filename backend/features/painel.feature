@@ -123,3 +123,11 @@ Funcionalidade: Painel de ocorrências em tempo real
   Cenário: Destaques do período
     Quando abro o painel
     Então vejo a cidade com mais ocorrências, o horário de pico e o tipo mais comum
+
+  Cenário: Mostrar sempre as últimas 24 horas
+    Quando o dia acabou de virar
+    Então o painel continua mostrando as ocorrências das últimas 24 horas
+
+  Cenário: Filtrar por qualquer município do Paraná
+    Quando abro o filtro de municípios
+    Então todos os 399 municípios estão na lista, com a quantidade de ocorrências de cada um

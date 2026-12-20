@@ -93,9 +93,11 @@ Para parar: `docker compose down`. O monitor volta sozinho quando o Docker é re
 | **Cabeçalho** | se está ao vivo, quanto falta para a próxima consulta e o botão ☀️/🌙 de tema claro ou escuro |
 | **Menu lateral** | as visões *Visão geral*, *Ocorrências*, *Gráficos*, *Mapa* e *Histórico* |
 | **Fluxo de dados** | o andamento de cada consulta (Extrair → Transformar → Carregar); fica vermelho onde falhar |
-| **Indicadores** | total, última hora, com vítimas, graves ou com óbito e enviadas ao Discord; os anéis mostram o percentual |
+| **Indicadores** (últimas 24h) | total, última hora, com vítimas, graves ou com óbito e enviadas ao Discord; os anéis mostram o percentual |
 | **Gráficos** | por hora, por tipo e por cidade |
 | **Lista e destaques** | as ocorrências mais recentes e, ao lado, a cidade líder, o horário de pico, o tipo mais comum e a última ocorrência |
+
+O painel mostra sempre as **últimas 24 horas**, e o filtro lista todos os 399 municípios do Paraná com a quantidade de cada um.
 
 Use a busca e os filtros de **município** e **tipo** para ver só o que interessa.
 

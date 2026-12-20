@@ -1,6 +1,6 @@
 const { criarAlerta } = require("./src/alerta");
 const { carregarConfig } = require("./src/config");
-const { buscarOcorrencias } = require("./src/coletor");
+const { criarBuscador } = require("./src/coletor");
 const { enviarMensagem } = require("./src/discord");
 const { abrirEstado } = require("./src/estado");
 const { executarCiclo } = require("./src/monitor");
@@ -11,7 +11,8 @@ const config = carregarConfig();
 const umaVez = process.argv.includes("--uma-vez");
 const simulacao = !config.webhook;
 
-const buscar = () => buscarOcorrencias();
+const buscarUltimas24h = criarBuscador();
+const buscar = () => buscarUltimas24h();
 
 const dependencias = {
     buscar: config.bancoUrl ? comGravacao(buscar, criarBanco(config.bancoUrl)) : buscar,

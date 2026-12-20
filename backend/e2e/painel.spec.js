@@ -319,3 +319,15 @@ test("Cenário: Endereço não encontrado", async ({ page }) => {
     await page.locator("#linhas tr", { hasText: "R2" }).click();
     await expect(page.locator("#d-precisao")).toContainText("aproximado");
 });
+
+test("Cenário: Filtrar por qualquer município do Paraná", async ({ page }) => {
+    const opcoes = page.locator("#municipio option");
+    await expect(opcoes).toHaveCount(400); // "Todos" + 399 municípios
+    await expect(page.locator("#municipio")).toContainText("CASCAVEL (1)");
+    await expect(page.locator("#municipio")).toContainText("UMUARAMA (0)");
+
+    await page.getByLabel("Município", { exact: true }).selectOption("UMUARAMA");
+    await expect(page.locator("#linhas tr")).toHaveCount(0);
+    await page.getByLabel("Município", { exact: true }).selectOption("MARINGA");
+    await expect(page.locator("#linhas tr")).toHaveCount(1);
+});

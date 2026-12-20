@@ -38,19 +38,20 @@ const Graficos = (() => {
     };
     const eixo = { axisLine: { lineStyle: { color: linha } }, axisTick: { show: false }, axisLabel: { color: fraco, fontSize: 11 } };
 
-    // Por hora do dia mais recente, empilhado por tipo.
-    const ultimoDia = lista.length ? lista[0].dataHora.slice(0, 10) : "";
-    const doDia = lista.filter((o) => o.dataHora.startsWith(ultimoDia));
-    const series = tipos.filter(({ nome }) => doDia.some((o) => tipoDe(o) === nome)).map(({ nome, classe }) => {
+    // Últimas 24 horas, empilhado por tipo: o eixo termina na hora da ocorrência mais recente.
+    const horaDe = (o) => Number(o.dataHora.slice(11, 13));
+    const ultima = lista.length ? horaDe(lista[0]) : 23;
+    const eixoHoras = Array.from({ length: 24 }, (_, i) => (ultima + 1 + i) % 24);
+    const series = tipos.filter(({ nome }) => lista.some((o) => tipoDe(o) === nome)).map(({ nome, classe }) => {
       const horas = Array(24).fill(0);
-      for (const o of doDia) if (tipoDe(o) === nome) horas[Number(o.dataHora.slice(11, 13))]++;
+      for (const o of lista) if (tipoDe(o) === nome) horas[eixoHoras.indexOf(horaDe(o))]++;
       return { name: nome, type: "bar", stack: "total", data: horas, itemStyle: { color: cores[classe], borderColor: cartao, borderWidth: 0.5 } };
     });
     instancia("g-hora").setOption({
       ...base,
       tooltip: { ...base.tooltip, trigger: "axis", axisPointer: { type: "shadow" } },
       grid: { left: 4, right: 4, top: 10, bottom: 2, containLabel: true },
-      xAxis: { ...eixo, type: "category", data: Array.from({ length: 24 }, (_, h) => `${h}h`) },
+      xAxis: { ...eixo, type: "category", data: eixoHoras.map((h) => `${h}h`) },
       yAxis: { ...eixo, type: "value", minInterval: 1, axisLine: { show: false }, splitLine: { lineStyle: { color: linha } } },
       series,
     }, true);

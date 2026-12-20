@@ -107,31 +107,41 @@ async function buscarDia(data, fetchFn = fetch) {
     return extrairOcorrencias(grade.html);
 }
 
-// Datas a consultar, no fuso do Paraná. Nas duas primeiras horas do dia inclui a véspera,
-// para não perder ocorrências registradas pouco antes da meia-noite.
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+// Véspera e hoje, no fuso do Paraná.
 function datasParaConsultar(agora = new Date()) {
     const formato = new Intl.DateTimeFormat("en-GB", {
         timeZone: "America/Sao_Paulo",
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
-        hour: "2-digit",
-        hourCycle: "h23",
     });
-    const partes = (instante) => Object.fromEntries(formato.formatToParts(instante).map((p) => [p.type, p.value]));
-    const paraData = ({ day, month, year }) => ({ dia: day, mes: month, ano: year });
-
-    const hoje = partes(agora);
-    if (Number(hoje.hour) >= 2) return [paraData(hoje)];
-    return [paraData(partes(new Date(agora.getTime() - 24 * 60 * 60 * 1000))), paraData(hoje)];
+    const paraData = (instante) => {
+        const p = Object.fromEntries(formato.formatToParts(instante).map((parte) => [parte.type, parte.value]));
+        return { dia: p.day, mes: p.month, ano: p.year };
+    };
+    return [paraData(new Date(agora.getTime() - DIA_MS)), paraData(agora)];
 }
 
-async function buscarOcorrencias(agora = new Date(), fetchFn = fetch) {
-    const resultado = [];
-    for (const data of datasParaConsultar(agora)) {
-        resultado.push(...(await buscarDia(data, fetchFn)));
-    }
-    return resultado;
+// "20/12/2026 00:46" no horário do Paraná (sem horário de verão desde 2019).
+function instante(dataHora) {
+    const [, dia, mes, ano, hora] = /(\d{2})\/(\d{2})\/(\d{4}) (\d{2}:\d{2})/.exec(dataHora) || [];
+    return ano ? Date.parse(`${ano}-${mes}-${dia}T${hora}:00-03:00`) : 0;
 }
 
-module.exports = { extrairOcorrencias, montarBusca, datasParaConsultar, buscarDia, buscarOcorrencias };
+// Devolve sempre as últimas 24 horas. A véspera fica em cache para não dobrar os acessos ao site.
+function criarBuscador({ buscar = buscarDia, validadeMs = 15 * 60 * 1000 } = {}) {
+    let vespera = null;
+    return async (agora = new Date()) => {
+        const [ontem, hoje] = datasParaConsultar(agora);
+        const chave = `${ontem.ano}-${ontem.mes}-${ontem.dia}`;
+        if (!vespera || vespera.chave !== chave || agora.getTime() - vespera.lida >= validadeMs) {
+            vespera = { chave, lida: agora.getTime(), lista: await buscar(ontem) };
+        }
+        const limite = agora.getTime() - DIA_MS;
+        return [...vespera.lista, ...(await buscar(hoje))].filter((o) => instante(o.dataHora) >= limite);
+    };
+}
+
+module.exports = { extrairOcorrencias, montarBusca, datasParaConsultar, buscarDia, criarBuscador };
