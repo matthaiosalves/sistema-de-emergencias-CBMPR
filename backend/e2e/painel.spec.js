@@ -165,6 +165,44 @@ test("Cenário: Usar o painel no celular", async ({ page }, info) => {
 
 const modal = (page) => page.locator("#detalhes");
 
+test("Cenário: Buscar por cidade, rua ou qualquer parte da ocorrência", async ({ page }) => {
+    publicar([{ ...iniciais[0], veiculos: "Automóvel - FIAT, Cor: Prata" }, iniciais[1]]);
+    const busca = page.getByLabel("Buscar", { exact: true });
+    const linhas = page.locator("#linhas tr");
+    const achar = async (texto, esperado) => {
+        await busca.fill(texto);
+        await expect(linhas).toHaveCount(esperado.length);
+        for (const registro of esperado) await expect(linhas.filter({ hasText: registro })).toHaveCount(1);
+    };
+    await achar("cascavel", ["R1"]);               // cidade, que não está no endereço
+    await achar("flores", ["R1", "R2"]);           // rua
+    await achar("COLISÃO", ["R2"]);                // natureza, com acento e maiúsculas
+    await achar("colisao", ["R2"]);                // sem acento
+    await achar("fiat", ["R1"]);                   // veículo
+    await achar("1º bbm", ["R1", "R2"]);           // unidade
+    await achar("r2", ["R2"]);                     // registro
+    await achar("maringa colisao", ["R2"]);        // várias palavras: todas precisam aparecer
+    await achar("maringa incendio", []);           // ...e juntas, na mesma ocorrência
+    await achar("incêndio", ["R1"]);               // tipo
+    await achar("30 anos", []);                    // vítimas não entram na busca
+    await achar("", ["R1", "R2"]);
+});
+
+test("Cenário: Compartilhar a localização no WhatsApp", async ({ page }) => {
+    await page.locator("#linhas tr", { hasText: "R1" }).click();
+    const zap = modal(page).getByRole("link", { name: "Compartilhar no WhatsApp" });
+    const href = await zap.getAttribute("href");
+    expect(href).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    const texto = decodeURIComponent(href.split("?text=")[1]);
+    for (const parte of ["Incêndio - Edificação", "RUA DAS <b>FLORES</b>", "CASCAVEL", "20/12/2026 00:46", "https://www.google.com/maps/search/?api=1&query="]) {
+        expect(texto).toContain(parte);
+    }
+    // Nada das vítimas vai na mensagem.
+    expect(texto).not.toMatch(/30 anos|Ferimentos|Masculino/);
+    await expect(zap).toHaveAttribute("target", "_blank");
+    await expect(zap).toHaveAttribute("rel", /noopener/);
+});
+
 test("Cenário: Ver os detalhes pela listagem", async ({ page }) => {
     publicar([{ ...iniciais[0], veiculos: "Automóvel - FIAT, Cor: Prata" }, iniciais[1]]);
     await page.locator("#linhas tr", { hasText: "R1" }).click();

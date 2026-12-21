@@ -131,7 +131,7 @@ Para parar: `docker compose down`. O monitor volta sozinho quando o Docker é re
 
 O painel mostra sempre as **últimas 24 horas**, e o filtro lista todos os 399 municípios do Paraná com a quantidade de cada um.
 
-Use a busca e os filtros de **município** e **tipo** para ver só o que interessa.
+Use a busca e os filtros de **município** e **tipo** para ver só o que interessa. A busca olha cidade, rua, natureza, tipo, unidade, veículos, registro e horário; todas as palavras digitadas precisam aparecer (em qualquer ordem, sem se importar com acento ou maiúsculas), por exemplo `cascavel colisão`. Os dados das vítimas não entram na busca.
 
 | Ícone | Tipo |
 |:---:|---|
@@ -220,7 +220,7 @@ O painel começa com o tema do computador; o botão ☀️/🌙 no cabeçalho tr
 
 ### Mapa
 
-A visão **Mapa** mostra um círculo por cidade, maior onde há mais ocorrências; clique para filtrar. Nos detalhes de uma ocorrência aparece um mini mapa do endereço, com botões para o **Google Maps** e a **rota no Waze**.
+A visão **Mapa** mostra um círculo por cidade, maior onde há mais ocorrências; clique para filtrar. Nos detalhes de uma ocorrência aparece um mini mapa do endereço, com botões para o **Google Maps**, a **rota no Waze** e **Compartilhar no WhatsApp** (natureza, endereço, horário e o link do mapa; nada das vítimas).
 
 <p align="center">
   <img src="docs/imagens/mapa.png" alt="Mapa do Paraná com um círculo por cidade" width="760">
@@ -551,7 +551,7 @@ A página recebe as novidades por SSE (Server-Sent Events).
 
 - Das vítimas, só a **quantidade e a gravidade** chegam ao painel e ao banco. Iniciais e idade são descartadas.
 - O painel e o banco aceitam conexões apenas do próprio computador.
-- Ao abrir uma ocorrência, o endereço é enviado ao OpenStreetMap para montar o mini mapa. Ao Google e ao Waze, só se você clicar no botão.
+- Ao abrir uma ocorrência, o endereço é enviado ao OpenStreetMap para montar o mini mapa. Ao Google, ao Waze e ao WhatsApp, só se você clicar no botão.
 - Para a previsão, coordenadas de cinco cidades e datas são enviadas ao Open-Meteo.
 - Os dados são de um serviço público. Para pesquisa ou publicação, peça autorização ou a base oficial ao Corpo de Bombeiros.
 - Este painel **não substitui** nenhum canal oficial. Em emergências, ligue **193**.

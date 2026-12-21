@@ -137,6 +137,16 @@ Funcionalidade: Painel de ocorrências em tempo real
     Quando abro o filtro de municípios
     Então todos os 399 municípios estão na lista, com a quantidade de ocorrências de cada um
 
+  Cenário: Buscar por cidade, rua ou qualquer parte da ocorrência
+    Quando digito na busca uma cidade, uma rua, a natureza, a unidade, um veículo ou o registro
+    Então a lista mostra as ocorrências que têm todas as palavras digitadas, sem se importar com acento ou maiúsculas
+    E os dados das vítimas não entram na busca
+
+  Cenário: Compartilhar a localização no WhatsApp
+    Quando abro os detalhes de uma ocorrência
+    Então há um botão para compartilhar no WhatsApp a natureza, o endereço, o horário e o link do Google Maps
+    E os dados das vítimas não vão na mensagem
+
   Cenário: Recolher o menu lateral
     Quando clico em recolher o menu no computador
     Então o menu fica só com os ícones e o conteúdo ganha espaço

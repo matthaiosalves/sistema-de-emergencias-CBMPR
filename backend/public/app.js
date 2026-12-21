@@ -30,11 +30,17 @@ function criar(tag, texto, classe) {
 }
 
 // ---------- filtros ----------
+// A busca olha cidade, endereço, natureza, tipo, unidade, veículos, registro e horário. Todas as palavras
+// digitadas precisam aparecer, em qualquer ordem, sem acento nem maiúsculas. Dados das vítimas ficam de fora.
+function textoBuscavel(o) {
+  return chave([o.municipio, o.endereco, o.natureza, tipoDe(o)[0], o.obm, o.veiculos, o.registro, o.dataHora].filter(Boolean).join(" "));
+}
+
 function passa(o) {
-  const busca = $("busca").value.trim().toLowerCase();
+  const palavras = chave($("busca").value).split(/\s+/).filter(Boolean);
   return (!$("municipio").value || chave(o.municipio) === chave($("municipio").value))
     && (!$("tipo").value || tipoDe(o)[0] === $("tipo").value)
-    && (!busca || `${o.endereco} ${o.natureza} ${o.registro}`.toLowerCase().includes(busca));
+    && (!palavras.length || palavras.every((p) => textoBuscavel(o).includes(p)));
 }
 
 function preencherOpcoes(select, valores) {
@@ -234,6 +240,9 @@ function mostrarDetalhes() {
   const destino = encodeURIComponent(`${o.endereco}, ${o.municipio}, PR`);
   $("d-mapa").href = `https://www.google.com/maps/search/?api=1&query=${destino}`;
   $("d-waze").href = `https://waze.com/ul?q=${destino}&navigate=yes`;
+  // Para o WhatsApp vão só natureza, local, horário e o link do mapa; nada das vítimas.
+  const mensagem = `🚨 ${o.natureza}\n📍 ${o.endereco}, ${o.municipio} - PR\n🕒 ${o.dataHora}\n🗺️ ${$("d-mapa").href}`;
+  $("d-zap").href = `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
   Mapa.mostrarLocal(o);
   $("d-navegacao").hidden = fila.length < 2;
   $("d-posicao").textContent = `${posicao + 1} de ${fila.length}`;
