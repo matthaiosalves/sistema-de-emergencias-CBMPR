@@ -28,7 +28,7 @@
 
 | 📡 Tempo real | 📊 Análise | 🗺️ Mapa | 📄 Relatórios |
 |:---:|:---:|:---:|:---:|
-| coleta a cada 90 s, com alerta sonoro, notificação e Discord | um ano de histórico, padrões, previsão com machine learning e posição de ambulâncias | círculos por cidade e rota até o endereço | PDF e planilha com um clique |
+| coleta a cada poucos segundos (padrão 90 s, mínimo 10 s), com alerta sonoro, notificação e Discord | um ano de histórico, padrões, previsão com machine learning e posição de ambulâncias | círculos por cidade e rota até o endereço | PDF e planilha com um clique |
 
 <table>
   <tr>
@@ -335,7 +335,7 @@ O que também foi testado:
 - **O clima ajuda mais nos primeiros dias.** Para o fim da semana a previsão do tempo já erra demais e o ganho quase some.
 - **Por cidade e hora** os modelos erram quase o mesmo (cerca de 0,4 ocorrência): são números pequenos, leia como tendência.
 
-O clima vem do [Open-Meteo](https://open-meteo.com/): só saem as coordenadas de cinco cidades e as datas. `CLIMA=0` desliga, e sem internet a previsão continua só com o histórico.
+O clima vem do [Open-Meteo](https://open-meteo.com/): só saem as coordenadas das principais cidades e as datas. `CLIMA=0` desliga, e sem internet a previsão continua só com o histórico.
 
 ## Como funciona por dentro
 
@@ -573,6 +573,8 @@ A página recebe as novidades por SSE (Server-Sent Events).
 - [x] Distância por estrada e bases atuais no posicionamento
 - [x] Faixa de confiança, previsão por tipo de ocorrência, saúde do modelo e mapa de calor por cidade e hora
 - [x] SHAP por cidade e hora (biblioteca `shap`)
+- [x] Aba de configurações (Discord, webhook e intervalo), alerta que só fecha pelo ×, busca por qualquer campo, compartilhar no WhatsApp e sinal de ocorrência atualizada
+- [x] Acompanhamento do dia contra a previsão e tempo agora por município
 
 ## Licença
 
