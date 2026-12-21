@@ -501,3 +501,41 @@ main:has(.area:not([data-aba="geral"]):not([data-aba="lista"])) > #tempo { displ
 #p-dias button small { display: block; font-size: 11px; font-weight: 400; opacity: .85; white-space: nowrap; }
 #p-dias button small.forte { font-weight: 700; color: var(--n-alto); }
 #p-dias button[aria-pressed=true] small.forte { color: inherit; }
+
+.d-link.icone { display: inline-flex; align-items: center; justify-content: center; }
+.d-link.icone img { display: block; }
+#d-fechar { margin-left: auto; align-self: flex-start; border: 0; background: transparent; font-size: 1.2rem; line-height: 1; padding: 4px 8px; }
+#d-fechar:hover { background: var(--linha); }
+
+/* ---------- tela de carregando ---------- */
+#carregando { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 50% 30%, #8a1019 0%, #3a0a0e 55%, #1b0407 100%); transition: opacity .45s ease, visibility .45s; }
+#carregando.saindo { opacity: 0; visibility: hidden; }
+.carga-caixa { display: grid; justify-items: center; gap: 22px; padding: 24px; text-align: center; }
+.carga-caixa h2 { margin: 0; font-size: 22px; text-transform: uppercase; letter-spacing: .08em; }
+.carga-marca { position: relative; width: 132px; height: 132px; display: grid; place-items: center; }
+.carga-marca img { position: relative; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .5)); animation: carga-pulso 2.4s ease-in-out infinite; }
+.carga-onda { position: absolute; inset: 14px; border-radius: 50%; border: 2px solid var(--ouro); opacity: 0; animation: carga-onda 2.4s ease-out infinite; }
+.carga-onda + .carga-onda { animation-delay: 1.2s; }
+.carga-viagem { position: relative; width: min(340px, 80vw); height: 82px; display: grid; justify-items: center; align-content: end; }
+.carga-viatura { animation: carga-balanco .6s ease-in-out infinite; }
+.carga-luz { position: absolute; left: calc(50% + 32px); top: 2px; width: 26px; height: 26px; border-radius: 50%; filter: blur(5px); animation: carga-sirene .7s steps(1) infinite; }
+.carga-pista { width: 100%; height: 4px; margin-top: 2px; border-radius: 2px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .55) 0 20px, transparent 20px 40px); background-size: 40px 100%; animation: carga-pista .45s linear infinite; }
+.carga-etapas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; text-align: left; font-size: 15px; }
+.carga-etapas li { display: flex; align-items: center; gap: 10px; opacity: .45; transition: opacity .3s; }
+.carga-etapas li[data-ativo], .carga-etapas li[data-feito] { opacity: 1; }
+.carga-icone { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .4); display: inline-block; box-sizing: border-box; }
+.carga-etapas li[data-ativo]:not([data-feito]) .carga-icone { border-color: var(--ouro) transparent var(--ouro) var(--ouro); animation: carga-giro .8s linear infinite; }
+.carga-etapas li[data-feito] .carga-icone { border-color: #3ecf6e; background: #3ecf6e; position: relative; }
+.carga-etapas li[data-feito] .carga-icone::after { content: ""; position: absolute; left: 4px; top: 0; width: 4px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#carga-aviso p { margin: 0 0 8px; font-size: 13px; opacity: .9; }
+#carga-aviso button { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .4); color: #fff; }
+@keyframes carga-pulso { 50% { transform: scale(1.06); } }
+@keyframes carga-onda { 0% { transform: scale(.7); opacity: .85; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes carga-balanco { 50% { transform: translateY(-3px); } }
+@keyframes carga-sirene { 0%, 100% { background: #ff2b2b; box-shadow: 0 0 18px 8px rgba(255, 43, 43, .8); } 50% { background: #2b7bff; box-shadow: 0 0 18px 8px rgba(43, 123, 255, .8); } }
+@keyframes carga-pista { to { background-position: -40px 0; } }
+@keyframes carga-giro { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  #carregando, #carregando * { animation: none !important; transition: none !important; }
+  .carga-luz { background: #ff2b2b; box-shadow: 0 0 18px 8px rgba(255, 43, 43, .8); }
+}

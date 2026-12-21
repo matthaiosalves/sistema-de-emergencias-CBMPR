@@ -10,6 +10,28 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<div id="carregando" role="status" aria-live="polite" aria-busy="true" aria-label="Carregando o painel">
+  <div class="carga-caixa">
+    <div class="carga-marca">
+      <span class="carga-onda"></span><span class="carga-onda"></span>
+      <img src="/brasao" alt="" width="84" height="84">
+    </div>
+    <h2>Painel de Ocorrências</h2>
+    <div class="carga-viagem" aria-hidden="true">
+      <span class="carga-luz"></span>
+      <img class="carga-viatura" src="/viatura.svg" alt="" width="150" height="64">
+      <div class="carga-pista"></div>
+    </div>
+    <ol class="carga-etapas">
+      <li data-etapa="conectar"><span class="carga-icone" aria-hidden="true"></span>Conectando ao monitor</li>
+      <li data-etapa="ocorrencias"><span class="carga-icone" aria-hidden="true"></span>Carregando ocorrências</li>
+    </ol>
+    <div id="carga-aviso" hidden>
+      <p>Ainda não consegui conectar ao monitor. Continuo tentando.</p>
+      <button id="carga-ver">Ver o painel assim mesmo</button>
+    </div>
+  </div>
+</div>
 <header>
   <div class="marca">
     <img src="/brasao" alt="Emblema do painel" width="42" height="42">
@@ -213,6 +235,7 @@
   <div class="d-topo">
     <span id="d-icone" aria-hidden="true"></span>
     <div><p id="d-tipo"></p><h2 id="d-natureza"></h2></div>
+    <button id="d-fechar" title="Fechar" aria-label="Fechar">✕</button>
   </div>
   <dl id="d-campos"></dl>
   <div class="d-local">
@@ -225,10 +248,9 @@
       <span id="d-posicao"></span>
       <button id="d-proxima" title="Próxima" aria-label="Próxima">›</button>
     </div>
-    <a id="d-mapa" class="d-link icone" target="_blank" rel="noopener noreferrer" title="Ver no Google Maps" aria-label="Ver no Google Maps">🗺️</a>
-    <a id="d-waze" class="d-link icone" target="_blank" rel="noopener noreferrer" title="Rota no Waze" aria-label="Rota no Waze">🧭</a>
-    <a id="d-zap" class="d-link icone" target="_blank" rel="noopener noreferrer" title="Compartilhar no WhatsApp" aria-label="Compartilhar no WhatsApp">💬</a>
-    <button id="d-fechar" class="principal" title="Fechar" aria-label="Fechar">✕</button>
+    <a id="d-mapa" class="d-link icone" target="_blank" rel="noopener noreferrer" title="Ver no Google Maps" aria-label="Ver no Google Maps"><img src="/icones/googlemaps.svg" alt="" width="22" height="22"></a>
+    <a id="d-waze" class="d-link icone" target="_blank" rel="noopener noreferrer" title="Rota no Waze" aria-label="Rota no Waze"><img src="/icones/waze.svg" alt="" width="22" height="22"></a>
+    <a id="d-zap" class="d-link icone" target="_blank" rel="noopener noreferrer" title="Compartilhar no WhatsApp" aria-label="Compartilhar no WhatsApp"><img src="/icones/whatsapp.svg" alt="" width="22" height="22"></a>
   </div>
 </dialog>
 
@@ -246,6 +268,7 @@
 <script src="/configuracao.js"></script>
 <script src="/clima.js"></script>
 <script src="/normal.js"></script>
+<script src="/carregando.js"></script>
 <script src="/passando.js"></script>
 <script src="/alertas.js"></script>
 <script src="/app.js"></script>

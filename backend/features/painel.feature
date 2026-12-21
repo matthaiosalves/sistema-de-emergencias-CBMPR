@@ -7,6 +7,22 @@ Funcionalidade: Painel de ocorrências em tempo real
   Contexto:
     Dado que o monitor está ligado
 
+  Cenário: Mostrar uma tela de carregando ao abrir ou recarregar a página
+    Quando abro ou recarrego o painel
+    Então vejo uma tela animada com as etapas "Conectando ao monitor" e "Carregando ocorrências"
+    E ela some sozinha quando o painel conecta e recebe as ocorrências
+
+  Cenário: Avisar quando o painel não consegue conectar
+    Dado que o monitor está fora do ar
+    Quando abro o painel e ele não conecta em alguns segundos
+    Então a tela de carregando avisa que não conseguiu conectar e continua tentando
+    E posso ver o painel assim mesmo
+
+  Cenário: Respeitar quem pede menos movimento
+    Dado que o sistema pede menos animação
+    Quando abro o painel
+    Então a tela de carregando aparece sem animações
+
   Cenário: Acompanhar as etapas do ETL
     Quando um ciclo de consulta termina com sucesso
     Então o painel mostra as etapas "Extrair", "Transformar" e "Carregar" como concluídas
@@ -67,6 +83,11 @@ Funcionalidade: Painel de ocorrências em tempo real
     Então ele se fecha depois de alguns segundos se eu não mexer nele
     Mas se eu mexer nele, ele fica aberto até eu fechar
     E o modal aberto por clique na lista nunca se fecha sozinho
+
+  Cenário: Ícones das redes e botão de fechar no canto do modal
+    Quando abro os detalhes de uma ocorrência
+    Então os links do Google Maps, do Waze e do WhatsApp mostram o ícone de cada um
+    E o botão de fechar fica no canto de cima, à direita, longe dos links
 
   Cenário: Não interromper a leitura
     Dado que estou vendo os detalhes de uma ocorrência
@@ -210,7 +231,7 @@ Funcionalidade: Painel de ocorrências em tempo real
     Dado que os alertas da previsão e o tempo agora não cabem na largura da tela
     Quando olho a Visão geral
     Então as duas faixas correm sozinhas para o lado e voltam, sem barra de rolagem
-    E param enquanto o mouse está em cima, para dar para ler e clicar
+    E nunca param, nem com o mouse em cima nem depois de eu mexer neles
     E ficam paradas se o sistema pede menos movimento ou se tudo cabe na tela
 
   Cenário: Resumo dos alertas da semana

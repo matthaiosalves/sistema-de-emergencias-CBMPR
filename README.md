@@ -137,7 +137,7 @@ Os bombeiros preenchem vítimas e veículos aos poucos, depois do registro. Na l
 
 **Indicadores com contexto.** Cada indicador de volume (*nas últimas 24h*, *na última hora* e *hoje até agora*) diz se o movimento está **dentro do normal**, acima (▲) ou abaixo (▼), comparando com o usual para o mesmo dia da semana e horário: a forma da semana vem do histórico inteiro (a matriz da aba Análise) e o nível vem da média diária das últimas 4 semanas, porque o volume cresce com os anos e muda com a estação (a média de 2020 a 2026, 315 por dia, ficou abaixo dos 340 de hoje e faria quase tudo parecer "acima do normal"). Ao passar o mouse aparece o valor esperado. A comparação considera o acaso: o desvio esperado de uma contagem cresce com a raiz do esperado, mais cerca de 8% de variação de um dia para outro, e só passa de "dentro do normal" depois de 1,5 desvio. Ela só vale para o estado todo: ao filtrar por município, tipo ou busca, some, e também some enquanto nenhuma ocorrência estiver carregada, para não dizer "100% abaixo do normal" por falta de dado. O envio ao Discord deixou de ser indicador e segue no *Fluxo de dados*.
 
-**Destaques.** O card ao lado da lista mostra as ocorrências **graves e óbitos mais recentes** (hora, cidade, natureza e gravidade; clique abre os detalhes) e a última ocorrência. Cidade com mais casos, horário de pico e tipo mais comum saíram, porque os gráficos já mostram isso. Nada das vítimas aparece além da gravidade. No topo, as opções *Alertar só o filtrado* e *Abrir detalhes no alerta* ficam recolhidas em **Opções de alerta**, e os alertas da previsão correm numa linha só, sem fechar, para a lista começar mais acima. **Alertas e tempo passam para o lado sozinhos** quando não cabem na largura (sem barra de rolagem): a faixa corre e volta, para com o mouse ou o foco em cima, espera um pouco depois de você mexer com o dedo ou a roda, e fica parada se o sistema pede menos movimento. 
+**Destaques.** O card ao lado da lista mostra as ocorrências **graves e óbitos mais recentes** (hora, cidade, natureza e gravidade; clique abre os detalhes) e a última ocorrência. Cidade com mais casos, horário de pico e tipo mais comum saíram, porque os gráficos já mostram isso. Nada das vítimas aparece além da gravidade. No topo, as opções *Alertar só o filtrado* e *Abrir detalhes no alerta* ficam recolhidas em **Opções de alerta**, e os alertas da previsão correm numa linha só, sem fechar, para a lista começar mais acima. **Alertas e tempo passam para o lado sozinhos** quando não cabem na largura (sem barra de rolagem): a faixa corre e volta **sem nunca parar** (nem com o mouse em cima, nem nas pontas), e só fica quieta se tudo cabe na tela ou se o sistema pede menos movimento. 
 
 **Resumo dos alertas.** Com 3 ou mais alertas da previsão do mesmo lado (acima ou abaixo do normal), o primeiro chip resume o padrão: período, variação, dia do pico e o motivo que se repete em pelo menos 60% dos dias (por exemplo, *Semana acima do normal · 21/12 a 26/12 · +10% a +16% · pico quinta-feira, 24/12 · Temperatura máxima*). Os chips de cada dia continuam atrás, e nenhum alerta ganha botão de fechar. Clicar no resumo abre a previsão no dia do pico.
 
@@ -212,6 +212,10 @@ Endereço, telefone, mapa e página oficial de cada batalhão e companhia, com q
 - O PDF é um arquivo montado pelo próprio painel (não é a impressão da tela), com resumo em texto, gráficos, tabelas e número de página. Funciona em *Análise*, *Previsão*, *Ambulâncias* e nas ocorrências.
 - **Baixar Excel:** arquivo CSV com as ocorrências filtradas ou, na visão *Análise*, o total por dia e a previsão.
 
+### Tela de carregando
+
+Ao abrir ou recarregar (F5), uma tela animada (brasão pulsando, viatura com a sirene piscando em vermelho e azul, em cima da pista) mostra as etapas *Conectando ao monitor* e *Carregando ocorrências*, e some sozinha quando o painel conecta e recebe os dados. Se não conectar em 6 segundos, ela avisa e oferece **Ver o painel assim mesmo**, enquanto continua tentando. Quem pede menos movimento no sistema vê a mesma tela sem animações. É só CSS, sem biblioteca nem arquivo de animação.
+
 ### Menu recolhido
 
 O menu lateral encolhe para sobrar mais espaço, e o painel lembra a escolha.
@@ -246,7 +250,7 @@ Feitos com [Apache ECharts](https://echarts.apache.org/), instalado junto com o 
 
 ### Detalhes de uma ocorrência
 
-Clique em qualquer linha. A janela mostra horário, endereço, vítimas, veículos e a unidade que atende, com um botão para abrir o local no mapa.
+Clique em qualquer linha. A janela mostra horário, endereço, vítimas, veículos e a unidade que atende, o mapa do local e três atalhos com os ícones reais do Google Maps, do Waze e do WhatsApp (só o endereço sai para lá, e só se você clicar). O × para fechar fica no canto de cima, à direita. Quando a janela abre sozinha por causa de um alerta, ela se fecha depois de 15 s se você não mexer nela, para não acumular; abrir por clique na lista nunca fecha sozinho.
 
 <p align="center">
   <img src="docs/imagens/detalhes.png" alt="Janela com os detalhes de uma ocorrência" width="760">

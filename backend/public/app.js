@@ -725,7 +725,7 @@ fetch("/api/municipios").then((r) => r.json()).then((dados) => {
 });
 
 const fonte = new EventSource("/eventos");
-fonte.onopen = () => { $("conexao").textContent = "Ao vivo"; $("conexao").className = "selo on"; };
+fonte.onopen = () => { $("conexao").textContent = "Ao vivo"; $("conexao").className = "selo on"; Carregando.etapa("conectar"); };
 fonte.onerror = () => { $("conexao").textContent = "Sem conexão com o monitor"; $("conexao").className = "selo off"; };
 fonte.addEventListener("estado", (e) => { estado = JSON.parse(e.data); desenharEstado(); relogio(); });
 fonte.addEventListener("ocorrencias", (e) => {
@@ -737,6 +737,7 @@ fonte.addEventListener("ocorrencias", (e) => {
   preencherMunicipios();
   alertar($("so-filtrado").checked ? novas.filter(passa) : novas);
   desenhar();
+  Carregando.pronto();
 });
 setInterval(relogio, 1000);
 botaoAlertas();

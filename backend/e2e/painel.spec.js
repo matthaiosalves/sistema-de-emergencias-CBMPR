@@ -90,6 +90,50 @@ test.afterEach(async () => {
     painel.servidor.close();
 });
 
+// A tela de carregando: segura o /eventos para dar tempo de ver a tela enquanto o painel "conecta".
+async function abrirDevagar(page, atraso) {
+    await page.route("**/eventos", async (rota) => {
+        await new Promise((r) => setTimeout(r, atraso));
+        await rota.continue().catch(() => {});
+    });
+    await page.goto(endereco);
+}
+
+test("Cenário: Mostrar uma tela de carregando ao abrir ou recarregar a página", async ({ page }) => {
+    await abrirDevagar(page, 1500);
+    const carga = page.locator("#carregando");
+    await expect(carga).toBeVisible();
+    await expect(carga).toContainText("Conectando ao monitor");
+    await expect(carga.locator("[data-etapa=conectar]")).not.toHaveAttribute("data-feito", "");
+    // Conectou e recebeu as ocorrências: a tela some e o painel aparece.
+    await expect(page.locator("#linhas tr")).toHaveCount(2);
+    await expect(carga).toBeHidden({ timeout: 5000 });
+    await expect(carga).toHaveCount(0);
+    // F5 mostra de novo.
+    await page.reload();
+    await expect(page.locator("#carregando")).toBeVisible();
+    await expect(page.locator("#carregando")).toHaveCount(0, { timeout: 5000 });
+});
+
+test("Cenário: Avisar quando o painel não consegue conectar", async ({ page }) => {
+    await page.route("**/eventos", (rota) => rota.abort());
+    await page.goto(endereco);
+    const carga = page.locator("#carregando");
+    await expect(carga).toBeVisible();
+    await expect(carga).toContainText("não consegui conectar", { timeout: 12000 });
+    await carga.getByRole("button", { name: "Ver o painel assim mesmo" }).click();
+    await expect(carga).toHaveCount(0);
+});
+
+test("Cenário: Respeitar quem pede menos movimento", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await abrirDevagar(page, 1500);
+    await expect(page.locator("#carregando")).toBeVisible();
+    for (const seletor of [".carga-viatura", ".carga-onda", ".carga-pista"]) {
+        await expect(page.locator(seletor).first()).toHaveCSS("animation-name", "none");
+    }
+});
+
 // As opções de alerta ficam recolhidas ao lado dos filtros para economizar espaço.
 async function opcoesDeAlerta(page) {
     const opcoes = page.locator(".opcoes-alerta");
@@ -306,6 +350,22 @@ test("Cenário: Ver os detalhes pela listagem", async ({ page }) => {
     await expect(modal(page)).toContainText("R2");
     await page.keyboard.press("Escape");
     await expect(modal(page)).toBeHidden();
+});
+
+test("Cenário: Ícones das redes e botão de fechar no canto do modal", async ({ page }) => {
+    await page.locator("#linhas tr", { hasText: "R1" }).click();
+    await expect(modal(page)).toBeVisible();
+    // Os links usam os ícones reais (Google Maps, Waze, WhatsApp), carregados de verdade.
+    for (const [nome, arquivo] of [["Ver no Google Maps", "googlemaps"], ["Rota no Waze", "waze"], ["Compartilhar no WhatsApp", "whatsapp"]]) {
+        const imagem = modal(page).getByRole("link", { name: nome }).locator("img");
+        await expect(imagem).toHaveAttribute("src", `/icones/${arquivo}.svg`);
+        await expect.poll(() => imagem.evaluate((i) => i.naturalWidth)).toBeGreaterThan(0);
+    }
+    // O fechar fica no topo, à direita, e não junto dos links.
+    const fechar = await modal(page).locator("#d-fechar").boundingBox();
+    const topo = await modal(page).locator(".d-topo").boundingBox();
+    expect(fechar.y).toBeLessThan(topo.y + topo.height);
+    expect(fechar.x + fechar.width).toBeGreaterThan(topo.x + topo.width - 40);
 });
 
 test("Cenário: Abrir o modal quando chega um alerta", async ({ page }) => {
@@ -561,7 +621,7 @@ test("Cenário: Resumo dos alertas da semana", async ({ page }) => {
 });
 
 test("Cenário: Alertas e tempo passam para o lado sozinhos, sem barra de rolagem", async ({ page }) => {
-    // Numa tela estreita as duas faixas não cabem: elas correm sozinhas, sem barra, e param com o mouse em cima.
+    // Numa tela estreita as duas faixas não cabem: elas correm sozinhas, sem barra, e nunca param, nem com o mouse em cima.
     const extras = [
         { dia: "2026-03-04", pct: 12, nivel: "atencao", fatores: [{ nome: "Temperatura máxima", efeito: 17 }] },
         { dia: "2026-03-05", pct: 16, nivel: "alto", fatores: [{ nome: "Temperatura máxima", efeito: 25 }] },
@@ -575,11 +635,11 @@ test("Cenário: Alertas e tempo passam para o lado sozinhos, sem barra de rolage
         expect(await faixa.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
         expect(await faixa.evaluate((e) => getComputedStyle(e).scrollbarWidth)).toBe("none");
         await expect.poll(() => faixa.evaluate((e) => e.scrollLeft), { timeout: 8000 }).toBeGreaterThan(20);
-        // Com o mouse em cima, para: o que está na tela dá para ler e clicar.
+        // Com o mouse em cima, continua correndo: a faixa nunca para.
         await faixa.hover();
-        const parado = await faixa.evaluate((e) => e.scrollLeft);
-        await page.waitForTimeout(700);
-        expect(Math.abs((await faixa.evaluate((e) => e.scrollLeft)) - parado)).toBeLessThan(3);
+        const antes = await faixa.evaluate((e) => e.scrollLeft);
+        await page.waitForTimeout(900);
+        expect(Math.abs((await faixa.evaluate((e) => e.scrollLeft)) - antes)).toBeGreaterThan(8);
         await page.mouse.move(2, 790);
     }
     // Quem pede menos movimento no sistema não vê nada correndo.
