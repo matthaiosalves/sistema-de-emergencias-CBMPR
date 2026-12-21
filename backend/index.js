@@ -8,6 +8,7 @@ const { executarCiclo } = require("./src/monitor");
 const { criarPainel } = require("./src/painel");
 const { criarBanco, comGravacao } = require("./src/banco");
 const { criarAnalise } = require("./src/analise");
+const { criarHoje } = require("./src/hoje");
 
 const config = carregarConfig();
 const umaVez = process.argv.includes("--uma-vez");
@@ -39,6 +40,7 @@ const painel = criarPainel({
     simulacao,
     analise: banco && criarAnalise({ carregar: () => banco.linhasParaAnalise() }),
     modelos: banco && ((nome) => banco.resultado(nome)),
+    hoje: banco && criarHoje({ carregar: (dia) => banco.ocorrenciasDoDia(dia) }),
     atualizarAgora: () => {
         if (rodando) return;
         clearTimeout(temporizador);

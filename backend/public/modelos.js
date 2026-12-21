@@ -4,6 +4,7 @@ const Modelos = (() => {
   const el = (id) => document.getElementById(id);
   const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
   const chave = (nome) => nome.normalize("NFD").replace(/\p{Diacritic}/gu, "").toUpperCase().replaceAll("`", "'").trim();
+  const inteiroBr = (n) => Math.round(n).toLocaleString("pt-BR");
   const numero = (n) => (n === null ? "-" : n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }));
   const curto = (iso) => `${SEMANA[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${iso.slice(8)}/${iso.slice(5, 7)}`;
   const variavel = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
@@ -121,6 +122,61 @@ const Modelos = (() => {
     }));
   }
 
+  // Hoje: o que já aconteceu contra o que o modelo esperava, para ver na hora se a previsão está certa.
+  const hojeLido = new Map();
+  let pedidoHoje = 0;
+
+  function lerHoje(municipio) {
+    const guardado = hojeLido.get(municipio);
+    if (guardado && Date.now() - guardado.em < 20000) return guardado.dados;
+    const dados = fetch(`/api/hoje?municipio=${encodeURIComponent(municipio)}`, { headers: { "x-painel": "1" } })
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    hojeLido.set(municipio, { em: Date.now(), dados });
+    return dados;
+  }
+
+  async function acompanharHoje(dia, lugar, disponivel) {
+    const cartao = el("p-cartao-hoje");
+    const pedido = ++pedidoHoje;
+    if (!disponivel) { cartao.hidden = true; return; }
+    const h = await lerHoje(cidade);
+    if (pedido !== pedidoHoje) return; // outra escolha chegou antes
+    const mostrar = Boolean(h) && h.dia === dia.dia;
+    cartao.hidden = !mostrar;
+    if (!mostrar) {
+      grafico?.setOption({ series: [{ name: "esperado" }, { name: "aconteceu", data: [] }] });
+      return;
+    }
+    const soma = (lista) => lista.reduce((s, n) => s + n, 0);
+    const ate = soma(dia.horas.slice(0, h.hora)) + dia.horas[h.hora] * (h.minuto / 60);
+    const resto = soma(dia.horas) - ate;
+    const real = h.total;
+    const arredonda = (n) => numero(Math.round(n * 10) / 10);
+    const relogio = `${String(h.hora).padStart(2, "0")}:${String(h.minuto).padStart(2, "0")}`;
+    const folga = real - ate;
+    const ritmo = real > ate * 1.25 + 1 ? "acima" : real < ate * 0.75 - 1 ? "abaixo" : "no";
+    cartao.dataset.nivel = { acima: "alto", abaixo: "atencao", no: "" }[ritmo];
+    const porcento = ate >= 1 ? ` (${folga >= 0 ? "+" : ""}${Math.round((real / ate - 1) * 100)}% do esperado até agora)` : "";
+    const frases = [
+      `Até as ${relogio} ${real === 1 ? "já aconteceu 1 ocorrência" : `já aconteceram ${inteiroBr(real)} ocorrências`} ${lugar}: o modelo esperava ${arredonda(ate)} até agora e ${arredonda(dia.total)} no dia todo.`,
+      ritmo === "no" ? `O dia está no ritmo previsto${porcento}.` : `O dia está ${ritmo === "acima" ? "acima" : "abaixo"} do ritmo previsto${porcento}.`,
+    ];
+    if (real >= dia.total) frases.push("Já chegou ao total previsto para o dia inteiro: a previsão ficou curta para hoje.");
+    else if (h.hora < 23) frases.push(`Se o resto do dia seguir o previsto, ele deve fechar perto de ${arredonda(real + resto)}.`);
+    if (cidade) frases.push("Em uma cidade os números são pequenos e variam muito de hora em hora: leia como tendência.");
+    el("p-hoje").replaceChildren(...frases.map((f) => criar("li", f)));
+    el("p-hoje-titulo").textContent = `Hoje até agora (${relogio})`;
+    grafico?.setOption({
+      series: [{ name: "esperado" }, {
+        name: "aconteceu", type: "line", z: 3, symbolSize: 7, lineStyle: { width: 2 }, itemStyle: { color: variavel("--texto") },
+        data: h.horas.map((n, i) => (i <= h.hora ? n : null)),
+      }],
+    });
+  }
+
+  // Com a Previsão aberta, o acompanhamento de hoje se atualiza sozinho a cada minuto.
+  setInterval(() => { if (guardados.previsao && el("painel-previsao").offsetWidth) desenharPrevisao(); }, 60000);
+
   function escolherHora(hora) {
     horaEscolhida = horaEscolhida === hora ? null : hora;
     desenharPrevisao();
@@ -160,6 +216,7 @@ const Modelos = (() => {
     const dia = dias[escolhido];
     desenharAlerta(d, dias);
     desenharPorque(d, dia, regiao);
+    acompanharHoje(dia, !cidade ? "no Paraná" : `em ${cidade}`, !cidade || Boolean(propria));
     el("p-titulo-horas").textContent = `Ocorrências esperadas por hora, ${curto(dia.dia)}`;
     const lugar = !cidade ? "no Paraná" : propria ? `em ${cidade}` : "nos demais municípios somados";
     const erroEstado = cidade ? undefined : d.modelos.find((m) => m.nome === (d.escolhidoDia || d.escolhido))?.erroDiaEstado;

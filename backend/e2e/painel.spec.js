@@ -31,6 +31,7 @@ test.beforeEach(async ({ page }) => {
         intervaloMs: 90000,
         atualizarAgora: () => pedidos++,
         modelos: async (nome) => modelos[nome],
+        hoje: async (municipio) => hojeFalso(municipio),
         analise: async (municipio) => analisar(historico, { hoje: "2026-03-02", municipio, minimoGraves: 1 }),
         localizar: async (o) => ({ lat: -24.95, lon: -53.45, preciso: o.registro !== "R2" }),
     });
@@ -543,6 +544,32 @@ test("Cenário: Os arquivos do painel não ficam velhos no navegador", async ({ 
         const resposta = await page.request.get(endereco + caminho);
         expect(resposta.headers()["cache-control"]).toBe("no-cache");
     }
+});
+
+// Hoje (02/03, meio-dia): em Cascavel 20 ocorrências entre 8h e 11h; no estado, 8 por hora.
+function hojeFalso(municipio) {
+    const horas = Array.from({ length: 24 }, (_, h) => (h >= 12 ? 0 : municipio ? (h >= 8 ? 5 : 0) : 8));
+    return { dia: "2026-03-02", hora: 12, minuto: 0, horas, total: horas.reduce((s, n) => s + n, 0) };
+}
+
+test("Cenário: Acompanhar hoje se a previsão está acertando", async ({ page }) => {
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    const previsao = page.locator("#painel-previsao");
+    await page.getByLabel("Município").selectOption("CASCAVEL");
+    const hoje = previsao.locator("#p-hoje");
+    await expect(hoje).toContainText("20 ocorrências");
+    await expect(hoje).toContainText("o modelo esperava 12 até agora");
+    await expect(hoje).toContainText("20 no dia todo");
+    await expect(hoje).toContainText("acima do ritmo");
+    // O gráfico por hora mostra o que já aconteceu ao lado do previsto.
+    const series = () => page.evaluate(() => echarts.getInstanceByDom(document.getElementById("p-horas")).getOption().series.map((s) => s.name));
+    await expect.poll(series).toEqual(["esperado", "aconteceu"]);
+    // No estado inteiro valem os números do estado.
+    await page.getByLabel("Município").selectOption("");
+    await expect(hoje).toContainText("96 ocorrências");
+    // Outro dia da semana não mostra o acompanhamento de hoje.
+    await previsao.locator("#p-dias button").nth(2).click();
+    await expect(hoje).toBeHidden();
 });
 
 test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {

@@ -298,6 +298,7 @@ Dias previstos a **10% ou mais** do normal para o mesmo dia da semana ganham um 
 
 - **Faixa de confiança:** o total do dia no estado vem com um intervalo de 80% ("entre 270 e 335"), calculado pelos erros dos dias de teste; a faixa abre com a raiz do número de dias à frente.
 - **Por tipo de ocorrência:** atendimento médico, acidente de trânsito, incêndio etc. são previstos separadamente, com o mesmo modelo diário com clima, numa tabela de 7 dias.
+- **Hoje até agora:** no dia de hoje, o painel mostra quantas ocorrências já aconteceram (no estado ou na cidade escolhida), quantas o modelo esperava até aquela hora e no dia todo, e se o dia está acima, abaixo ou no ritmo previsto, com a projeção de como o dia deve fechar. O gráfico por hora traz uma linha com o que já aconteceu ao lado das barras previstas. Atualiza a cada minuto. A conta é do dia de hoje (desde 00:00), diferente da lista das últimas 24 horas.
 - **Saúde do modelo:** em *Acertos e erros*, um aviso aparece quando o erro das últimas 2 semanas passa de 1,25 vez o do teste (atenção) ou 1,5 vez (alerta), ou quando menos de 30% dos dias foram acertos. É o sinal de que o padrão das ocorrências, ou o site, mudou.
 
 ### Quanto ela acerta

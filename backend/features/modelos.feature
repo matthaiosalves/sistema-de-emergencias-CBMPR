@@ -37,6 +37,13 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Quando abro a previsão do Paraná
     Então vejo uma tabela com a previsão dos próximos dias para cada tipo de ocorrência
 
+  Cenário: Acompanhar hoje se a previsão está acertando
+    Dado que hoje já aconteceram ocorrências em uma cidade
+    Quando abro a previsão dessa cidade no dia de hoje
+    Então vejo quantas ocorrências já aconteceram, quantas o modelo esperava até agora e no dia todo
+    E vejo se o dia está no ritmo previsto, acima ou abaixo
+    E o gráfico por hora mostra o que já aconteceu ao lado do previsto
+
   Cenário: O alerta não fecha sozinho
     Dado que apareceu um alerta da previsão
     Então ele continua na barra do topo, sem botão para dispensar

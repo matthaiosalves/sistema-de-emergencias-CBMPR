@@ -219,4 +219,4 @@ function criarAnalise({ carregar, agora = Date.now, hoje = hojeNoParana, validad
     };
 }
 
-module.exports = { analisar, criarAnalise };
+module.exports = { analisar, criarAnalise, chave };

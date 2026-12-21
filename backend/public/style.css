@@ -436,3 +436,6 @@ header.consultando #proxima::before { content: ""; display: inline-block; width:
 
 .p-saude { margin: 6px 0; padding: 8px 12px; border-left: 6px solid var(--nivel); border-radius: 8px; background: color-mix(in srgb, var(--nivel) 14%, transparent); font-size: 14px; }
 .p-saude[hidden] { display: none; }
+
+.p-hoje { border-left: 6px solid var(--nivel, var(--linha)); }
+.p-hoje[hidden] { display: none; }

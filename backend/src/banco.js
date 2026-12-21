@@ -85,6 +85,17 @@ function criarBanco(url, { esquema } = {}) {
             return rows;
         },
         // Gravado pelo serviço "modelos"; enquanto ele não roda, a tabela nem existe.
+        async ocorrenciasDoDia(dia) {
+            await preparar();
+            const { rows } = await consultar(
+                `SELECT extract(hour FROM data_hora AT TIME ZONE 'America/Sao_Paulo')::int AS hora, municipio
+                 FROM ocorrencias
+                 WHERE data_hora >= ($1::date)::timestamp AT TIME ZONE 'America/Sao_Paulo'
+                   AND data_hora < (($1::date + 1)::timestamp AT TIME ZONE 'America/Sao_Paulo')`,
+                [dia],
+            );
+            return rows;
+        },
         async resultado(nome) {
             try {
                 const { rows } = await consultar("SELECT dados FROM modelos.resultados WHERE nome = $1", [nome]);

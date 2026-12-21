@@ -52,7 +52,7 @@ const publicar = ({ registro, obm, dataHora, municipio, endereco, natureza, viti
     vitimas: resumirVitimas(vitimas),
 });
 
-function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local"), localizar = criarLocalizador(), analise, modelos }) {
+function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local"), localizar = criarLocalizador(), analise, modelos, hoje }) {
     const clientes = new Set();
     const parada = () => ({ status: "aguardando" });
     const etapasParadas = () => ({ extrair: parada(), transformar: parada(), carregar: parada() });
@@ -156,6 +156,19 @@ function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}
                 (erro) => {
                     console.error(`Análise: ${erro.message || erro.code}`);
                     responder(502, "text/plain", "Falha ao analisar.");
+                },
+            );
+            return;
+        }
+        if (req.method === "GET" && caminho === "/api/hoje") {
+            if (req.headers["x-painel"] !== "1") return responder(403, "text/plain", "Acesso negado.");
+            if (!hoje) return responder(404, "text/plain", "Sem banco de dados.");
+            const municipio = new URL(req.url, "http://localhost").searchParams.get("municipio") || "";
+            hoje(municipio).then(
+                (resultado) => responder(200, "application/json", JSON.stringify(resultado)),
+                (erro) => {
+                    console.error(`Hoje: ${erro.message || erro.code}`);
+                    responder(502, "text/plain", "Falha ao ler o dia de hoje.");
                 },
             );
             return;
