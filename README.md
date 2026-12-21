@@ -28,7 +28,7 @@
 
 | 📡 Tempo real | 📊 Análise | 🗺️ Mapa | 📄 Relatórios |
 |:---:|:---:|:---:|:---:|
-| coleta a cada poucos segundos (padrão 90 s, mínimo 10 s), com alerta sonoro, notificação e Discord | um ano de histórico, padrões, previsão com machine learning e posição de ambulâncias | círculos por cidade e rota até o endereço | PDF e planilha com um clique |
+| coleta a cada poucos segundos (padrão 90 s, mínimo 10 s), com alerta sonoro, notificação e Discord | histórico de 2020 até hoje, padrões, previsão com machine learning e posição de ambulâncias | círculos por cidade e rota até o endereço | PDF e planilha com um clique |
 
 <table>
   <tr>
@@ -332,6 +332,7 @@ Se faltar algum dia de coleta, o treino usa só o trecho depois do último burac
 O que também foi testado:
 
 - **Modelos mais complexos** (rede neural, floresta aleatória, Extra Trees, SVR, vizinhos próximos e combinações) não superaram de forma relevante o Ridge. A rede neural foi a pior: um ano de dados é pouco para ela.
+- **Histórico de 2020 a 2026 (mais de 2.500 dias).** O volume do site é estável (280 a 360 ocorrências por dia em todos os trimestres, sem salto de nível), então o período inteiro é comparável. Treinar com 6 meses, 1, 2, 3, 4 anos ou tudo, testado em três períodos de 180 dias, ficou dentro do ruído (erro entre 25 e 31 por dia, conforme o período): a média dos três testes foi 28,9 com 1 ano e 27,9 com tudo, uma melhora pequena, então o modelo usa todo o histórico. **Datas comemorativas e emendas de feriado não reduziram o erro** (25,4 com e sem elas), mas ficam no modelo porque não pioram. O ciclo completo com 7 anos leva cerca de 7 minutos.
 - **O clima ajuda mais nos primeiros dias.** Para o fim da semana a previsão do tempo já erra demais e o ganho quase some.
 - **Por cidade e hora** os modelos erram quase o mesmo (cerca de 0,4 ocorrência): são números pequenos, leia como tendência.
 
@@ -569,7 +570,8 @@ A página recebe as novidades por SSE (Server-Sent Events).
 - [x] Previsão de ocorrências por região e horário
 - [x] Posicionamento de ambulâncias (cobertura máxima)
 - [x] Clima na previsão e conferência dos acertos
-- [ ] Férias escolares e eventos na previsão, com um segundo ano de histórico
+- [x] Histórico de 2020 a 2026 e teste de janelas de treino e datas comemorativas (sem ganho relevante)
+- [ ] Férias escolares e eventos na previsão
 - [x] Distância por estrada e bases atuais no posicionamento
 - [x] Faixa de confiança, previsão por tipo de ocorrência, saúde do modelo e mapa de calor por cidade e hora
 - [x] SHAP por cidade e hora (biblioteca `shap`)
