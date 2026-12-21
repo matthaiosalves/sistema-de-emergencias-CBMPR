@@ -10,6 +10,16 @@ from previsao import feriados
 ANTECEDENCIA_TESTE = 2
 # O volume muda de patamar ao longo do ano: o erro das últimas semanas corrige a previsão.
 JANELA_VIES = 28
+# O padrão muda devagar (o dia da semana pesa diferente de um ano para outro): o passado vale menos a cada ano.
+# Testado em dois anos de dias que o modelo não viu: erro de 25,7 para 25,1 por dia, nos dois anos.
+MEIA_VIDA_DIAS = 365
+# v1 tratava todo o histórico igual; v2 dá mais peso ao recente.
+VERSAO_MODELO = "diario-ridge-v2"
+
+
+def pesos_recentes(n):
+    """Peso de cada dia do treino, do mais antigo ao mais novo: o último vale 1 e cada ano para trás vale metade."""
+    return 0.5 ** ((n - 1 - np.arange(n)) / MEIA_VIDA_DIAS)
 
 
 def vies_recente(real, previsto):
@@ -86,7 +96,7 @@ def _prever(x, total, treino, alvo):
     escala = a.std().replace(0, 1)
     media = a.mean()
     base = a.media_semanas
-    modelo = RidgeCV(alphas=np.logspace(-2, 3, 20)).fit((a - media) / escala, total[treino] - base)
+    modelo = RidgeCV(alphas=np.logspace(-2, 3, 20)).fit((a - media) / escala, total[treino] - base, sample_weight=pesos_recentes(len(a)))
     ajustado = base + modelo.predict((a - media) / escala)
     vies = vies_recente(total[treino], ajustado)
     z = (b - media) / escala

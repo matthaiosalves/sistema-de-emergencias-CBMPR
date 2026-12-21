@@ -2,12 +2,14 @@
 import unittest
 from datetime import date, timedelta
 
+import numpy as np
 import pandas as pd
 
 from cobertura import cenarios, cobrir, distancia_km, validar
+from avaliacao import avaliar, calibracao, metricas, por_segmento, referencias
 from conferencia import conferir, saude
 from datas import comemorativas, emendas
-from diario import ajustar, alertas, prever_diario, prever_grupos, vies_recente
+from diario import VERSAO_MODELO, ajustar, alertas, pesos_recentes, prever_diario, prever_grupos, vies_recente
 from previsao import feriados, grade, prever, recorte_continuo
 
 
@@ -252,6 +254,110 @@ class Diario(unittest.TestCase):
         ajustar(previsao, {"2026-03-02": 120.0})
         self.assertEqual(previsao["regioes"]["PARANA"][0]["total"], 120.0)
         self.assertEqual(previsao["regioes"]["CASCAVEL"][0], {"dia": "2026-03-02", "total": 12.0, "horas": [6.0, 6.0]})
+
+
+class Avaliacao(unittest.TestCase):
+    def serie(self, valores, inicio="2026-01-01"):
+        return pd.Series(valores, index=pd.date_range(inicio, periods=len(valores)), dtype=float)
+
+    def test_mede_erro_vies_e_acertos(self):
+        real = self.serie([100, 100, 100, 100])
+        previsto = self.serie([100, 105, 80, 121])
+        m = metricas(real, previsto)
+        self.assertEqual(m["erro"], 11.5)
+        self.assertEqual(m["vies"], 1.5)
+        self.assertEqual(m["acertos"], 50)
+        self.assertEqual(m["dias"], 4)
+
+    def test_referencias_so_usam_o_que_se_sabia_na_vespera(self):
+        total = self.serie([100 + 10 * (i % 7) for i in range(60)])
+        dias = total.index[-14:]
+        r = referencias(total, dias)
+        self.assertEqual(set(r), {"Igual à semana passada", "Média dos últimos 7 dias", "Mesmo dia da semana (8 semanas)"})
+        # Com a semana se repetindo, a semana passada e a média do mesmo dia acertam em cheio.
+        self.assertTrue((r["Igual à semana passada"] == total[dias]).all())
+        self.assertTrue(((r["Mesmo dia da semana (8 semanas)"] - total[dias]).abs() < 1e-9).all())
+        # A média de 7 dias do dia D termina dois dias antes: mudar o dia D-1 não pode alterá-la.
+        outro = total.copy()
+        outro[dias[3] - pd.Timedelta(days=1)] += 500
+        self.assertEqual(referencias(outro, dias)["Média dos últimos 7 dias"][dias[3]], r["Média dos últimos 7 dias"][dias[3]])
+
+    def test_a_faixa_e_conferida_so_com_erros_anteriores(self):
+        dias = pd.date_range("2026-01-01", periods=200)
+        previsto = pd.Series(100.0, index=dias)
+        real = pd.Series([100.0 + (i % 10 - 5) * 2 for i in range(200)], index=dias)  # erro de -10% a +8%, previsível
+        c = calibracao(real, previsto, nivel=0.8, janela=60, minimo=30)
+        self.assertEqual(c["nominal"], 80)
+        self.assertEqual(c["dias"], 170)
+        self.assertGreaterEqual(c["observado"], 70)
+        self.assertLessEqual(c["observado"], 100)
+        self.assertEqual(round(c["observado"] + c["abaixo"] + c["acima"]), 100)
+
+    def test_faixa_otimista_demais_aparece_como_cobertura_baixa(self):
+        dias = pd.date_range("2026-01-01", periods=200)
+        previsto = pd.Series(100.0, index=dias)
+        # O erro cresce todo dia: a faixa aprendida no passado fica sempre estreita demais.
+        real = pd.Series([100.0 + (1 + 0.3 * i) * (-1) ** i for i in range(200)], index=dias)
+        c = calibracao(real, previsto, nivel=0.8, janela=60, minimo=30)
+        self.assertLess(c["observado"], 60)
+
+    def test_erro_por_segmento(self):
+        dias = pd.date_range("2026-03-02", periods=28)  # começa numa segunda
+        real = pd.Series(100.0, index=dias)
+        previsto = real.copy()
+        previsto[dias.dayofweek == 6] -= 20  # domingos subestimados
+        segmentos = por_segmento(real, previsto)
+        semana = {s["nome"]: s for s in segmentos if s["grupo"] == "Dia da semana"}
+        self.assertEqual(semana["domingo"]["vies"], -20.0)
+        self.assertEqual(semana["domingo"]["dias"], 4)
+        self.assertEqual(semana["segunda-feira"]["erro"], 0.0)
+        self.assertEqual({s["grupo"] for s in segmentos}, {"Dia da semana", "Tipo de dia", "Movimento do dia"})
+
+    def test_separa_feriado_e_vespera(self):
+        dias = pd.date_range("2026-04-01", periods=10)  # 3 de abril de 2026 é Sexta-feira Santa
+        real = pd.Series(100.0, index=dias)
+        previsto = pd.Series(100.0, index=dias)
+        tipos = {s["nome"]: s["dias"] for s in por_segmento(real, previsto) if s["grupo"] == "Tipo de dia"}
+        self.assertEqual(tipos["Feriado"], 1)
+        self.assertEqual(tipos["Véspera de feriado"], 1)
+        self.assertEqual(tipos["Dia seguinte a feriado"], 1)
+        self.assertEqual(tipos["Dia comum"], 7)
+
+    def test_resumo_da_avaliacao_compara_com_a_melhor_referencia(self):
+        dias = pd.date_range("2025-01-01", periods=300)
+        total = pd.Series([100.0 + 20 * (d.dayofweek >= 5) + (i % 3) for i, d in enumerate(dias)], index=dias)
+        teste = total.iloc[-120:] + pd.Series([(-1) ** i * 2 for i in range(120)], index=total.index[-120:])  # erra por 2
+        r = avaliar(total, teste)
+        self.assertEqual(r["modelo"]["erro"], 2.0)
+        self.assertEqual(len(r["referencias"]), 3)
+        melhor = min(r["referencias"], key=lambda x: x["erro"])
+        self.assertEqual(r["melhorReferencia"], melhor["nome"])
+        self.assertEqual(r["ganhoPct"], round(100 * (1 - 2.0 / melhor["erro"])))
+        self.assertEqual(r["periodo"], [str(teste.index[0].date()), str(teste.index[-1].date())])
+        self.assertIn("observado", r["calibracao"])
+        self.assertTrue(r["segmentos"])
+
+    def test_aceita_a_previsao_como_dicionario_de_datas_em_texto(self):
+        dias = pd.date_range("2025-01-01", periods=300)
+        total = pd.Series([100.0 + (i % 7) for i in range(300)], index=dias)
+        teste = {d.strftime("%Y-%m-%d"): float(total[d]) + 3 for d in dias[-120:]}
+        r = avaliar(total, teste)
+        self.assertEqual(r["modelo"]["erro"], 3.0)
+        self.assertEqual(r["modelo"]["dias"], 120)
+
+    def test_referencia_perfeita_nao_quebra_o_ganho(self):
+        dias = pd.date_range("2025-01-01", periods=300)
+        total = pd.Series([100.0 + (i % 7) for i in range(300)], index=dias)  # a semana se repete: a conta simples acerta tudo
+        self.assertEqual(avaliar(total, total.iloc[-120:] + 1)["ganhoPct"], 0)
+
+    def test_o_modelo_da_mais_peso_ao_passado_recente(self):
+        w = pesos_recentes(1000)
+        self.assertEqual(w[-1], 1.0)
+        self.assertAlmostEqual(w[-1 - 365], 0.5, places=6)
+        self.assertTrue((np.diff(w) > 0).all())
+
+    def test_a_versao_do_modelo_e_um_texto_fixo(self):
+        self.assertRegex(VERSAO_MODELO, r"^diario-ridge-v\d+$")
 
 
 if __name__ == "__main__":

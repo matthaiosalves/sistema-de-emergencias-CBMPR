@@ -453,6 +453,21 @@ Cada dia leva cerca de 15 segundos (um ano, por volta de 1h30). Carregue com mod
 
 > ⚠️ `docker compose down` mantém os dados. **`docker compose down -v` apaga o banco inteiro.**
 
+### Avaliar o modelo (o que um cientista de dados perguntaria)
+
+O notebook [analise/02-previsao.ipynb](analise/02-previsao.ipynb) responde "o modelo presta?" com um teste de um ano em dias que ele não viu. Já vem executado, com os números reais. O que ele mostra:
+
+- **Contra quem ganhar:** o modelo erra 25,9 ocorrências por dia contra 31,4 da melhor conta simples (a média do mesmo dia da semana nas últimas 8 semanas), 33,4 da média dos 7 últimos dias e 41,5 da "igual à semana passada": cerca de 18% menos.
+- **Viés:** no ano inteiro é pequeno (−1% do movimento), mas mudava de sinal conforme o dia da semana (terças e quartas subestimadas, sábados superestimados).
+- **O que foi testado para consertar:** correção do erro recente (vale a pena; janelas de 14 a 112 dias dão o mesmo), tirar o dia da semana (não ajuda) e dar mais peso ao passado recente (melhora os dois anos testados, cerca de 3%). Só a última entrou, como versão `diario-ridge-v2`.
+- **Faixa de 80%:** conferida só com os erros dos dias anteriores, ela cobre 76% dos dias, levemente otimista; com 180 dias de histórico de erro chegaria a 80%.
+- **Onde erra mais:** nos dias mais movimentados (viés de −31 por dia: o modelo puxa para o normal), nos feriados e no dia seguinte.
+- **Limitações:** o que o site publica para a imprensa pode não ser tudo, o clima de teste antigo é o observado, um ano tem poucos feriados e nada aqui prova causa.
+
+A mesma avaliação aparece no painel, em **Previsão › Modelos**: tabela contra as referências simples, a calibração da faixa e o erro por dia da semana, tipo de dia e tamanho do movimento. O serviço de modelos a recalcula a cada ciclo (um ano de backtest, cerca de 5 segundos).
+
+**Versão de cada previsão.** Cada previsão guardada leva a versão do modelo (`modelos.previsoes.versao`), e a tabela `modelos.previsoes_historico` guarda todas, sem apagar as anteriores, para comparar versões e ver como o erro cresce com a antecedência.
+
 ### Explorar os dados no Jupyter
 
 O notebook [analise/01-exploracao.ipynb](analise/01-exploracao.ipynb) percorre o histórico com texto explicativo, gráficos e as respostas. Com o banco no ar (`docker compose up -d banco`):
@@ -463,6 +478,8 @@ python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt     # no Linux/macOS: .venv/bin/pip
 .venv\Scripts\jupyter lab 01-exploracao.ipynb
 ```
+
+O notebook de previsão (`02-previsao.ipynb`) usa o código de `modelos/`, então abra-o com o ambiente dele: `pip install -r modelos/requirements.txt matplotlib jupyterlab`.
 
 ### Tabelas de análise (dbt) e Metabase
 
@@ -531,7 +548,7 @@ backend/
 ├── test/             testes de unidade
 └── e2e/              testes de tela (Playwright)
 modelos/              dbt, previsão, cobertura e configuração do Metabase (Python)
-analise/              notebook de exploração
+analise/              notebooks: exploração dos dados e avaliação do modelo
 backups/              cópias do banco (fora do Git)
 ```
 

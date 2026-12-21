@@ -1003,6 +1003,27 @@ test("Cenário: Passar muito do previsto é dia atípico", async ({ page }) => {
     } finally { restaurar(); }
 });
 
+test("Cenário: Avaliar o modelo contra referências simples", async ({ page }) => {
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    const previsao = page.locator("#painel-previsao");
+    await previsao.getByRole("button", { name: "Modelos" }).click();
+    // O erro do modelo ao lado das referências, e quanto ele ganha da melhor.
+    await expect(previsao.locator("#p-referencias tr")).toHaveCount(4);
+    await expect(previsao.locator("#p-referencias")).toContainText("Mesmo dia da semana (8 semanas)");
+    await expect(previsao.locator("#p-ganho")).toContainText("15%");
+    // A faixa de 80%: em quantos dias o real caiu dentro, e para que lado errou.
+    await expect(previsao.locator("#p-calibracao")).toContainText("76%");
+    await expect(previsao.locator("#p-calibracao")).toContainText("honesta");
+    await expect(previsao.locator("#p-calibracao")).toContainText("acima");
+    // Onde o modelo erra mais.
+    await expect(previsao.locator("#p-segmentos tr")).toHaveCount(3);
+    await expect(previsao.locator("#p-segmentos")).toContainText("Feriado");
+    await expect(previsao.locator("#p-segmentos tr").first()).toContainText("-14");
+    // Versão do modelo que gerou a previsão.
+    await expect(previsao.locator("#p-versao")).toContainText("diario-ridge-v2");
+    await expect(previsao.locator("#p-versao")).toContainText("01/03/2026");
+});
+
 test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
     await page.getByRole("tab", { name: "Previsão" }).click();
     const previsao = page.locator("#painel-previsao");

@@ -12,9 +12,10 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import psycopg
 
+from avaliacao import avaliar
 from cobertura import cenarios, validar
 from conferencia import conferir, saude
-from diario import ajustar, alertas, prever_diario, prever_grupos
+from diario import JANELA_VIES, MEIA_VIDA_DIAS, VERSAO_MODELO, ajustar, alertas, prever_diario, prever_grupos
 import clima
 from previsao import prever, recorte_continuo
 
@@ -26,7 +27,12 @@ CREATE SCHEMA IF NOT EXISTS modelos;
 CREATE TABLE IF NOT EXISTS modelos.resultados (
     nome text PRIMARY KEY, dados jsonb NOT NULL, gerado_em timestamptz NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS modelos.previsoes (
-    dia date PRIMARY KEY, total real NOT NULL, modelo text NOT NULL, feito_em timestamptz NOT NULL DEFAULT now())
+    dia date PRIMARY KEY, total real NOT NULL, modelo text NOT NULL, feito_em timestamptz NOT NULL DEFAULT now());
+ALTER TABLE modelos.previsoes ADD COLUMN IF NOT EXISTS versao text;
+-- Cada previsão feita, sem apagar as anteriores: dá para comparar versões do modelo e o erro por antecedência.
+CREATE TABLE IF NOT EXISTS modelos.previsoes_historico (
+    dia date NOT NULL, feito_em timestamptz NOT NULL DEFAULT now(), total real NOT NULL,
+    modelo text NOT NULL, versao text NOT NULL, PRIMARY KEY (dia, feito_em))
 """
 
 
@@ -66,13 +72,18 @@ def gravar(conexao, nome, dados):
 
 def registrar(conexao, previsao, dados, hoje):
     """Guarda a previsão dos dias que ainda não começaram e confere os que já terminaram."""
+    modelo = previsao.get("escolhidoDia", previsao["escolhido"])
+    versao = (previsao.get("versao") or {}).get("modelo", modelo)
     for dia in previsao["regioes"]["PARANA"]:
         if dia["dia"] > str(hoje):
             conexao.execute(
-                "INSERT INTO modelos.previsoes (dia, total, modelo) VALUES (%s, %s, %s) "
-                "ON CONFLICT (dia) DO UPDATE SET total = EXCLUDED.total, modelo = EXCLUDED.modelo, feito_em = now()",
-                (dia["dia"], dia["total"], previsao.get("escolhidoDia", previsao["escolhido"])),
+                "INSERT INTO modelos.previsoes (dia, total, modelo, versao) VALUES (%s, %s, %s, %s) "
+                "ON CONFLICT (dia) DO UPDATE SET total = EXCLUDED.total, modelo = EXCLUDED.modelo, "
+                "versao = EXCLUDED.versao, feito_em = now()",
+                (dia["dia"], dia["total"], modelo, versao),
             )
+            conexao.execute("INSERT INTO modelos.previsoes_historico (dia, total, modelo, versao) VALUES (%s, %s, %s, %s)",
+                            (dia["dia"], dia["total"], modelo, versao))
     registradas = [(str(d), t) for d, t in conexao.execute("SELECT dia, total FROM modelos.previsoes WHERE dia < %s", (hoje,))]
     reais = {str(d): n for d, n in dados.dia.value_counts().items()}
     previsao["conferencia"] = conferir(registradas, previsao.pop("simuladas"), reais)
@@ -83,6 +94,7 @@ def registrar(conexao, previsao, dados, hoje):
 
 NOME_DIARIO = "Diário com previsão do tempo"
 DIAS_VALIDACAO = 60
+DIAS_AVALIACAO = 365  # um ano de dias que o modelo não viu, para compará-lo com as referências
 
 
 def com_clima(previsao, dados, hoje):
@@ -91,18 +103,25 @@ def com_clima(previsao, dados, hoje):
         return
     try:
         total = pd.to_datetime(dados.dia).value_counts().sort_index().asfreq("D", fill_value=0).astype(float)
-        observado, na_vespera = clima.buscar(total.index[0].date(), hoje)
+        observado, na_vespera = clima.buscar(total.index[0].date(), hoje, dias_teste=DIAS_AVALIACAO)
         diario = prever_diario(total, observado, na_vespera)
         grupos = prever_grupos(dados, observado, na_vespera)
     except Exception as erro:  # sem internet ou serviço fora: fica o modelo por hora
         print(f"Sem o clima: {erro}", file=sys.stderr)
         return
     previsao["grupos"] = grupos
+    try:
+        longo = prever_diario(total, observado, na_vespera, dias_teste=DIAS_AVALIACAO)["teste"]
+        previsao["avaliacao"] = avaliar(total, longo)
+    except Exception as erro:  # a avaliação é um extra: sem ela o painel só esconde o quadro
+        print(f"Sem a avaliação: {erro}", file=sys.stderr)
     atual = next(m for m in previsao["modelos"] if m["nome"] == previsao["escolhido"])
     previsao["modelos"].append({"nome": NOME_DIARIO, "erroHora": None, "desvio": None, "erroDiaEstado": diario["erro"]})
     if diario["erro"] < atual["erroDiaEstado"]:
         ajustar(previsao, diario["futuro"])
         previsao["escolhidoDia"] = NOME_DIARIO
+        previsao["versao"] = {"modelo": VERSAO_MODELO, "meiaVidaDias": MEIA_VIDA_DIAS, "janelaVies": JANELA_VIES,
+                              "treinadoAte": str(total.index[-1].date()), "dias": int(len(total))}
         previsao["simuladas"] = list(diario["teste"].items())
         previsao["explicacao"] = diario["explicacao"]
         previsao["intervalos"] = diario["intervalos"]

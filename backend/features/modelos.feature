@@ -35,6 +35,26 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Quando abro Acertos e erros
     Então vejo um aviso de que o modelo está errando mais que o normal
 
+  Cenário: Comparar o modelo com referências simples
+    Dado que o modelo diário foi testado em um ano de dias que ele não viu
+    Quando abro Modelos
+    Então vejo o erro médio do modelo ao lado de "mesmo dia da semana", "média dos últimos 7 dias" e "igual à semana passada"
+    E fica claro quanto o modelo ganha da melhor referência
+
+  Cenário: Conferir se a faixa de 80% é honesta
+    Dado que a faixa de cada dia foi calculada só com os erros anteriores a ele
+    Quando abro Modelos
+    Então vejo em quantos por cento dos dias o real caiu dentro da faixa
+    E vejo se os dias fora da faixa ficaram acima ou abaixo
+
+  Cenário: Ver onde o modelo erra mais
+    Quando abro Modelos
+    Então vejo o erro e o viés por dia da semana, por tipo de dia (feriado, véspera) e por tamanho do movimento
+
+  Cenário: Saber qual versão do modelo fez cada previsão
+    Quando o modelo registra uma previsão
+    Então fica guardada a versão do modelo, junto com cada previsão feita, sem apagar as anteriores
+
   Cenário: Ver os acertos e erros com um município filtrado
     Dado que filtrei um município
     Quando abro Acertos e erros

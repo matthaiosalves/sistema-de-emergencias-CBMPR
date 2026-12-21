@@ -328,7 +328,44 @@ const Modelos = (() => {
       return linha;
     }));
     const melhorDia = [...d.modelos].sort((a, b) => a.erroDiaEstado - b.erroDiaEstado)[0].nome;
+    desenharAvaliacao(d);
     el("p-nota").textContent = `Testado de ${d.teste[0].split("-").reverse().join("/")} a ${d.teste[1].split("-").reverse().join("/")}, dias que o modelo não viu. Quanto menor, melhor. O escolhido é o de menor desvio; no total diário do estado, quem erra menos é: ${melhorDia}.`;
+  }
+
+  function desenharAvaliacao(d) {
+    const a = d.avaliacao;
+    for (const id of ["p-ganho", "p-calibracao"]) el(id).textContent = "";
+    el("p-referencias").replaceChildren();
+    el("p-segmentos").replaceChildren();
+    el("p-versao").textContent = "";
+    if (a) {
+      const sinal = (v) => `${v > 0 ? "+" : ""}${numero(v)}`;
+      const linha = (nome, m, forte) => {
+        const tr = criar("tr");
+        tr.append(...[nome, numero(m.erro), sinal(m.vies), `${m.acertos}%`].map((t) => criar("td", t)));
+        if (forte) tr.className = "destaque";
+        return tr;
+      };
+      el("p-referencias").replaceChildren(linha("✔ Modelo", a.modelo, true), ...a.referencias.map((r) => linha(r.nome, r)));
+      const periodo = a.periodo.map((x) => x.split("-").reverse().join("/"));
+      el("p-ganho").textContent = a.ganhoPct > 0
+        ? `Em ${a.modelo.dias} dias que o modelo não viu (${periodo[0]} a ${periodo[1]}), ele erra ${numero(a.modelo.erro)} por dia e a melhor conta simples, “${a.melhorReferencia}”, erra ${numero(a.referencias.find((r) => r.nome === a.melhorReferencia).erro)}: o modelo erra ${a.ganhoPct}% menos.`
+        : `Em ${a.modelo.dias} dias que o modelo não viu, ele não ganha da conta simples "${a.melhorReferencia}". Vale rever o modelo.`;
+      const c = a.calibracao;
+      const folga = Math.abs(c.observado - c.nominal);
+      const veredito = folga <= 5 ? "A faixa é honesta" : c.observado < c.nominal ? "A faixa é otimista: estreita demais" : "A faixa é conservadora: larga demais";
+      el("p-calibracao").textContent = `${veredito}. Em ${c.dias} dias, o real caiu dentro da faixa de ${c.nominal}% em ${Math.round(c.observado)}% deles; em ${Math.round(c.abaixo)}% ficou abaixo e em ${Math.round(c.acima)}% ficou acima.`;
+      el("p-segmentos").replaceChildren(...a.segmentos.map((s) => {
+        const tr = criar("tr");
+        tr.append(...[s.nome, s.grupo, String(s.dias), numero(s.erro), sinal(s.vies)].map((t) => criar("td", t)));
+        return tr;
+      }));
+    }
+    const v = d.versao;
+    if (v) el("p-versao").textContent = `Versão do modelo: ${v.modelo}, treinado com dados até ${v.treinadoAte.split("-").reverse().join("/")} (${v.dias} dias). Cada previsão fica guardada com a versão que a fez.`;
+    for (const parte of document.querySelectorAll('#painel-previsao [data-parte="modelos"]')) {
+      if (parte.querySelector("#p-ganho, #p-calibracao, #p-segmentos")) parte.hidden = !a;
+    }
   }
 
   async function previsao(municipio) {
