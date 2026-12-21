@@ -260,6 +260,23 @@
   </div>
 </dialog>
 
+<dialog id="tempo-detalhes" aria-labelledby="t-titulo">
+  <div class="d-topo">
+    <span id="t-icone" aria-hidden="true"></span>
+    <div><p id="t-sub"></p><h2 id="t-titulo"></h2></div>
+    <button id="t-fechar" title="Fechar" aria-label="Fechar">✕</button>
+  </div>
+  <div id="t-agora" class="tempo-chips"></div>
+  <h3 class="t-secao">Próximos 7 dias</h3>
+  <div id="t-dias" class="t-dias"></div>
+  <h3 class="t-secao">Mapa do tempo</h3>
+  <div id="t-mapa"></div>
+  <p id="t-legenda" class="a-nota"></p>
+  <div class="d-rodape">
+    <a id="t-windy" class="d-link" target="_blank" rel="noopener noreferrer" aria-label="Ver o radar no Windy">Ver o radar no Windy</a>
+  </div>
+</dialog>
+
 <div id="toasts" aria-live="polite"></div>
 <script src="/vendor/echarts.js"></script>
 <script src="/vendor/leaflet.js"></script>

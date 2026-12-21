@@ -42,8 +42,9 @@ function avisoDe(hoje) {
 
 function resumir(municipio, { current: c, daily: d }) {
     const dias = (d.time || []).map((_, i) => resumirDia(d, i));
+    const [lat, lon] = COORDENADAS[municipio];
     return {
-        municipio,
+        municipio, lat, lon,
         temperatura: inteiro(c.temperature_2m), sensacao: inteiro(c.apparent_temperature), umidade: inteiro(c.relative_humidity_2m),
         chuva: decimal(c.precipitation), vento: inteiro(c.wind_speed_10m), rajada: inteiro(c.wind_gusts_10m),
         ...descrever(c.weather_code), hora: String(c.time || "").slice(11, 16),

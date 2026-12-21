@@ -237,6 +237,39 @@ test("Cenário: Usar o painel no celular", async ({ page }, info) => {
 
 const modal = (page) => page.locator("#detalhes");
 
+test("Cenário: Abrir a previsão do tempo ao clicar no tempo agora", async ({ page }, info) => {
+    if (info.project.name === "celular") return; // a faixa tem rolagem própria; o layout do celular é outro
+    const janela = page.locator("#tempo-detalhes");
+    await page.locator("#tempo .tempo-chip:not(.tempo-aviso)", { hasText: "CURITIBA" }).click();
+    await expect(janela).toBeVisible();
+    await expect(janela.locator("#t-titulo")).toContainText("CURITIBA");
+    await expect(janela.locator("#t-agora")).toContainText("21 °C");
+    // Os 7 dias, com a chuva forte destacada.
+    await expect(janela.locator(".t-dia")).toHaveCount(7);
+    await expect(janela.locator(".t-dia.forte")).toHaveCount(1);
+    await expect(janela.locator(".t-dia").nth(1)).toContainText("45,2 mm");
+    // Mapa do Paraná: uma bolinha para cada cidade, com a chuva de hoje.
+    await expect(janela.locator("#t-mapa .leaflet-container, #t-mapa.leaflet-container")).toHaveCount(1);
+    await expect(janela.locator("#t-mapa path.leaflet-interactive")).toHaveCount(2);
+    await expect(janela.locator("#t-legenda")).toContainText("chuva de hoje");
+    // O radar é um link para fora, que só abre se a pessoa clicar.
+    await expect(janela.getByRole("link", { name: "Ver o radar no Windy" })).toHaveAttribute("href", /windy\.com.*-25\.4/);
+    await janela.getByRole("button", { name: "Fechar" }).click();
+    await expect(janela).toBeHidden();
+    // O título abre a visão do estado inteiro.
+    await page.locator("#tempo-titulo").click();
+    await expect(janela.locator("#t-titulo")).toContainText("Paraná");
+    await expect(janela.locator("#t-mapa path.leaflet-interactive")).toHaveCount(2);
+    await page.keyboard.press("Escape");
+    await expect(janela).toBeHidden();
+    // Com um município escolhido, o chip principal abre o tempo dele.
+    await page.getByLabel("Município").selectOption("CASCAVEL");
+    await expect(page.locator("#tempo-titulo")).toHaveText("Tempo agora · CASCAVEL");
+    await page.locator("#tempo .tempo-principal").click();
+    await expect(janela.locator("#t-titulo")).toContainText("CASCAVEL");
+    await expect(janela.locator("#t-mapa path.leaflet-interactive")).toHaveCount(1);
+});
+
 test("Cenário: Ver o tempo agora no estado e em cada município", async ({ page }, info) => {
     if (info.project.name === "celular") return; // a faixa tem rolagem própria; o layout do celular é outro
     const tempo = page.locator("#tempo");
@@ -934,8 +967,9 @@ test("Cenário: Os arquivos do painel não ficam velhos no navegador", async ({ 
 const diasDeTempo = [4.6, 45.2, 0, 1, 0, 0, 2].map((chuva, i) => ({
     dia: `2026-03-0${i + 2}`, descricao: chuva >= 30 ? "Tempestade" : "Céu limpo", icone: chuva >= 30 ? "⛈️" : "☀️", max: 31, min: 18, chuva, prob: 70, rajada: 26,
 }));
+const PONTOS = { CURITIBA: [-25.43, -49.27], LONDRINA: [-23.31, -51.16], CASCAVEL: [-24.96, -53.46] };
 const tempoDe = (municipio, temperatura, aviso = null) => ({
-    municipio, temperatura, sensacao: temperatura + 2, umidade: 55, chuva: 0.2, vento: 12, rajada: 26,
+    municipio, lat: (PONTOS[municipio] || [-24.5, -52])[0], lon: (PONTOS[municipio] || [-24.5, -52])[1], temperatura, sensacao: temperatura + 2, umidade: 55, chuva: 0.2, vento: 12, rajada: 26,
     descricao: "Céu limpo", icone: "☀️", max: 31, min: 18, chuvaDia: 4.6, probChuva: 70, dias: diasDeTempo, aviso,
 });
 const climaFalso = (municipio) => (municipio

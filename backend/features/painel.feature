@@ -187,6 +187,13 @@ Funcionalidade: Painel de ocorrências em tempo real
     Então vejo o tempo dele: temperatura e sensação, umidade, vento e rajadas, chuva agora e a mínima, a máxima e a chuva do dia
     E só as coordenadas do município saem do computador, nunca o nome nem dados de ocorrências
 
+  Cenário: Abrir a previsão do tempo ao clicar no tempo agora
+    Quando clico no tempo de uma cidade na faixa "Tempo agora"
+    Então abre uma janela com o tempo de agora, a previsão dos próximos 7 dias e um mapa do Paraná com a chuva de hoje em cada cidade
+    E clicar no título "Tempo agora" abre a visão do estado, com todas as cidades no mapa
+    E a janela fecha no ×, no Esc ou clicando fora
+    E só as coordenadas saem do computador, e o link do radar só abre se eu clicar
+
   Cenário: Ver o tempo previsto de cada dia na previsão
     Quando abro a Previsão
     Então cada dia mostra o ícone do tempo, a máxima e a mínima e a chuva prevista

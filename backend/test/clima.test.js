@@ -35,6 +35,8 @@ test("Cenário: Ver o tempo agora no estado e em cada município", async () => {
     assert.strictEqual(c.aviso, null, "hoje (4,6 mm, rajadas de 40) não pede aviso");
     assert.ok(c.icone);
     assert.strictEqual(c.municipio, "CASCAVEL");
+    // As coordenadas vão junto para o mapa do tempo no painel.
+    assert.ok(c.lat < -24 && c.lat > -25.5 && c.lon < -53 && c.lon > -54, "Cascavel fica perto de -24,9 / -53,4");
 
     // Só as coordenadas saem; o nome do município não vai ao serviço de clima.
     assert.match(pedidos[0], /latitude=-24\.9\d*&longitude=-53\.4\d*/);
