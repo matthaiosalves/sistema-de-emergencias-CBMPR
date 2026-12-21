@@ -137,29 +137,71 @@ function destacar(lista) {
   anel("anel-vitimas", lista.filter((o) => o.vitimas.total > 0).length, lista.length);
   anel("anel-graves", graves, lista.length);
 
-  const lider = (chave) => contar(lista, chave)[0] || ["–", 0];
-  const [cidade, naCidade] = lider((o) => o.municipio);
-  const [hora, naHora] = lider((o) => Number(o.dataHora.slice(11, 13)));
-  const [tipo, doTipo] = lider((o) => tipoDe(o)[0]);
-  const itens = [
-    ["📍", "Cidade com mais casos", cidade, naCidade],
-    ["⏰", "Horário de pico", naHora ? `${hora}h` : "–", naHora],
-    [TIPOS.find(([nome]) => nome === tipo)?.[1] || "🚨", "Tipo mais comum", tipo, doTipo],
-    ["🕐", "Última ocorrência", lista[0] ? `${lista[0].dataHora.slice(11)} · ${lista[0].municipio}` : "–", 0],
-  ];
-  $("destaques").replaceChildren(...itens.map(([icone, rotulo, valor, quantidade]) => {
-    const item = criar("li");
+  // Cidade, hora de pico e tipo mais comum já estão nos gráficos: aqui ficam as graves mais recentes e a última ocorrência.
+  const linha = (icone, rotulo, valor, classe, registro) => {
+    const item = criar("li", undefined, classe);
     const texto = criar("div");
-    texto.append(criar("span", rotulo), criar("b", quantidade ? `${valor} (${quantidade})` : valor));
+    texto.append(criar("span", rotulo), criar("b", valor));
     item.append(criar("i", icone), texto);
+    if (registro) {
+      item.tabIndex = 0;
+      item.setAttribute("role", "button");
+      item.dataset.registro = registro;
+    }
     return item;
-  }));
+  };
+  const gravesRecentes = lista.filter((o) => /Grave|Óbito/.test(o.vitimas.gravidade)).slice(0, 4);
+  const itens = gravesRecentes.length
+    ? gravesRecentes.map((o) => linha(o.vitimas.gravidade === "Óbito" ? "⚫" : "🔴", `${o.dataHora.slice(11)} · ${o.municipio} · ${o.vitimas.gravidade}`, o.natureza, "grave", o.registro))
+    : [linha("✅", "Nas últimas 24h", "Nenhuma ocorrência grave", "vazio")];
+  itens.push(linha("🕐", "Última ocorrência", lista[0] ? `${lista[0].dataHora.slice(11)} · ${lista[0].municipio}` : "–"));
+  $("destaques").replaceChildren(...itens);
+}
+
+function abrirDoDestaque(evento) {
+  const item = evento.target.closest("li.grave");
+  const o = item && ocorrencias.find((x) => x.registro === item.dataset.registro);
+  if (o) abrirDetalhes([o]);
+}
+$("destaques").addEventListener("click", abrirDoDestaque);
+$("destaques").addEventListener("keydown", (e) => { if (e.key === "Enter") abrirDoDestaque(e); });
+
+// Só o estado todo tem "normal": com filtro a comparação some em vez de enganar.
+const hojeNoParana = () => {
+  const [a, m, d] = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10).split("-");
+  return `${d}/${m}/${a}`;
+};
+
+function contexto(id, real, esperado, filtrado) {
+  const el = $(id);
+  // Sem nenhuma ocorrência carregada (monitor acabou de ligar ou a coleta parou), comparar enganaria: "100% abaixo do normal".
+  const c = Normal.calor() && !filtrado && ocorrencias.length ? Normal.classificar(real, esperado) : null;
+  el.hidden = !c;
+  if (!c) return;
+  el.textContent = Normal.frase(c, real, esperado);
+  el.className = `ctx ${c.nivel === 0 ? "normal" : c.sentido === "acima" ? `acima n${c.nivel}` : "abaixo"}`;
+  const n = esperado >= 10 ? Math.round(esperado) : Math.round(esperado * 10) / 10;
+  el.title = `Esperado: ≈ ${n.toLocaleString("pt-BR")} (o usual para este dia da semana e horário, no nível das últimas 4 semanas)`;
+}
+
+function indicadores(lista) {
+  const filtrado = Boolean($("busca").value.trim() || $("municipio").value || $("tipo").value);
+  const agora = Date.now();
+  const total = lista.length;
+  const naHora = lista.filter((o) => agora - instante(o) <= 3600000).length;
+  const hoje = lista.filter((o) => o.dataHora.startsWith(hojeNoParana())).length;
+  $("kpi-total").textContent = total;
+  $("kpi-hora").textContent = naHora;
+  $("kpi-hoje").textContent = hoje;
+  const calor = Normal.calor();
+  contexto("ctx-total", total, calor && Normal.esperadoJanela(calor, agora, 24 * 60), filtrado);
+  contexto("ctx-hora", naHora, calor && Normal.esperadoJanela(calor, agora, 60), filtrado);
+  contexto("ctx-hoje", hoje, calor && Normal.esperadoHoje(calor, agora), filtrado);
 }
 
 function desenhar() {
   const lista = ocorrencias.filter(passa);
-  $("kpi-total").textContent = lista.length;
-  $("kpi-hora").textContent = lista.filter((o) => Date.now() - instante(o) <= 3600000).length;
+  indicadores(lista);
   $("kpi-vitimas").textContent = lista.filter((o) => o.vitimas.total > 0).length;
   destacar(lista);
   Mapa.desenhar(lista);
@@ -187,7 +229,6 @@ function desenharEstado() {
     cartao.querySelector("span").textContent = etapa.status === "ok" ? `${etapa.total} ${UNIDADE[nome]} · ${(etapa.ms / 1000).toFixed(1)} s` : "";
   }
   $("destino").textContent = estado.simulacao ? "Simulação (sem webhook)" : "Discord";
-  $("kpi-enviadas").textContent = estado.simulacao ? "–" : estado.enviadas;
 
   const ultima = estado.execucoes[0];
   $("aviso").hidden = !ultima?.erro;
@@ -609,6 +650,15 @@ $("busca").addEventListener("input", () => {
 // O tempo acompanha o município escolhido e se renova a cada 10 minutos.
 Clima.carregar($("municipio").value);
 setInterval(() => Clima.carregar($("municipio").value), 10 * 60 * 1000);
+// O "normal" vem do histórico; atualiza só os indicadores quando chega.
+const redesenharIndicadores = () => indicadores(ocorrencias.filter(passa));
+Normal.carregar(redesenharIndicadores);
+setInterval(() => Normal.carregar(redesenharIndicadores), 10 * 60 * 1000);
+// As opções de alerta ficam recolhidas; clicar fora fecha.
+document.addEventListener("click", (e) => {
+  const opcoes = document.querySelector(".opcoes-alerta");
+  if (opcoes.open && !opcoes.contains(e.target)) opcoes.open = false;
+});
 // A análise do histórico acompanha o filtro de município.
 $("municipio").addEventListener("input", () => {
   Clima.carregar($("municipio").value);

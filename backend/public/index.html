@@ -60,17 +60,22 @@
       <input id="busca" type="search" placeholder="🔎 Buscar cidade, rua, natureza, unidade, registro…" aria-label="Buscar">
       <select id="municipio" aria-label="Município"><option value="">Todos os municípios</option></select>
       <select id="tipo" aria-label="Tipo"><option value="">Todos os tipos</option></select>
-      <label><input id="so-filtrado" type="checkbox" checked> Alertar só o filtrado</label>
-      <label><input id="abrir-modal" type="checkbox" checked> Abrir detalhes no alerta</label>
+      <details class="opcoes-alerta">
+        <summary>🔔 Opções de alerta</summary>
+        <div class="opcoes-corpo">
+          <label><input id="so-filtrado" type="checkbox" checked> Alertar só o filtrado</label>
+          <label><input id="abrir-modal" type="checkbox" checked> Abrir detalhes no alerta</label>
+        </div>
+      </details>
       <span class="exportar"><button id="pdf">📄 Gerar PDF</button> <button id="csv">⬇ Baixar Excel</button></span>
     </section>
 
     <section class="indicadores" aria-label="Indicadores">
-      <div><i class="anel" id="anel-total" aria-hidden="true">🚨</i><p><strong id="kpi-total">–</strong><span>nas últimas 24h</span></p></div>
-      <div><i class="anel" id="anel-hora" aria-hidden="true">⏱</i><p><strong id="kpi-hora">–</strong><span>na última hora</span></p></div>
+      <div><i class="anel" id="anel-total" aria-hidden="true">🚨</i><p><strong id="kpi-total">–</strong><span>nas últimas 24h</span><em id="ctx-total" class="ctx" hidden></em></p></div>
+      <div><i class="anel" id="anel-hora" aria-hidden="true">⏱</i><p><strong id="kpi-hora">–</strong><span>na última hora</span><em id="ctx-hora" class="ctx" hidden></em></p></div>
+      <div><i class="anel" id="anel-hoje" aria-hidden="true">📅</i><p><strong id="kpi-hoje">–</strong><span>hoje até agora</span><em id="ctx-hoje" class="ctx" hidden></em></p></div>
       <div><i class="anel" id="anel-vitimas"></i><p><strong id="kpi-vitimas">–</strong><span>com vítimas</span></p></div>
       <div><i class="anel" id="anel-graves"></i><p><strong id="kpi-graves">–</strong><span>graves ou com óbito</span></p></div>
-      <div><i class="anel" aria-hidden="true">💬</i><p><strong id="kpi-enviadas">–</strong><span>enviadas ao Discord</span></p></div>
     </section>
 
     <section id="tempo" class="tempo-faixa" aria-label="Tempo agora" hidden>
@@ -96,7 +101,7 @@
       </section>
 
       <section id="painel-destaques" class="cartao">
-        <h2>Destaques do período</h2>
+        <h2>Graves e óbitos recentes</h2>
         <ul id="destaques"></ul>
       </section>
 
@@ -237,6 +242,7 @@
 <script src="/modelos.js"></script>
 <script src="/configuracao.js"></script>
 <script src="/clima.js"></script>
+<script src="/normal.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

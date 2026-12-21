@@ -16,6 +16,7 @@ const ARQUIVOS = {
     "/modelos.js": ["modelos.js", "text/javascript"],
     "/configuracao.js": ["configuracao.js", "text/javascript"],
     "/clima.js": ["clima.js", "text/javascript"],
+    "/normal.js": ["normal.js", "text/javascript"],
     "/batalhoes.json": ["batalhoes.json", "application/json"],
     "/style.css": ["style.css", "text/css"],
     "/emblema.svg": ["emblema.svg", "image/svg+xml"],

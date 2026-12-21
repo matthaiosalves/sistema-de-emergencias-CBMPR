@@ -170,6 +170,36 @@ Funcionalidade: Painel de ocorrências em tempo real
     E as que continuam como foram registradas têm um ○ avisando que podem faltar vítimas e veículos
     E o modal mostra a mesma situação
 
+  Cenário: Indicadores mostram se o movimento está normal
+    Dado o histórico de ocorrências por dia da semana e hora
+    Quando olho os indicadores sem filtro
+    Então "nas últimas 24h", "na última hora" e "hoje até agora" dizem se estão dentro do normal, acima ou abaixo
+    E a comparação considera o acaso: numa hora pequenas diferenças são normais, num dia a margem é de uns 15%
+    E ao filtrar por município, tipo ou busca a comparação some, porque o normal é do estado todo
+    E sem nenhuma ocorrência carregada não há comparação, para não dizer "100% abaixo do normal"
+    E o envio ao Discord deixa de ser indicador e continua no fluxo de dados
+
+  Cenário: O normal acompanha o nível recente e não a média de todos os anos
+    Dado que o volume cresce e varia com a estação
+    Quando o painel calcula o esperado para este dia da semana e horário
+    Então a forma da semana vem do histórico inteiro
+    E o nível vem da média diária das últimas 4 semanas, como no modelo de previsão
+    E sem 28 dias de dados vale a média do histórico
+
+  Cenário: Destaques mostram as ocorrências graves mais recentes
+    Dado ocorrências com vítimas graves ou óbito
+    Quando olho os destaques
+    Então vejo as mais recentes com hora, cidade, natureza e gravidade, e clicar abre os detalhes
+    E não vejo cidade, hora de pico e tipo mais comum, que os gráficos já mostram
+    E sem nenhuma, o painel diz que não há ocorrência grave
+    E nada das vítimas além da gravidade
+
+  Cenário: Filtros e exportação cabem numa linha só
+    Dado que as opções de alerta ficam recolhidas ao lado dos filtros
+    Quando clico em "Opções de alerta"
+    Então aparecem "Alertar só o filtrado" e "Abrir detalhes no alerta"
+    E clicar fora as recolhe
+
   Cenário: Recolher o menu lateral
     Quando clico em recolher o menu no computador
     Então o menu fica só com os ícones e o conteúdo ganha espaço

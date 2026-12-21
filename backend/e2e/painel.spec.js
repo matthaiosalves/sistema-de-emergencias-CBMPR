@@ -89,6 +89,12 @@ test.afterEach(async () => {
     painel.servidor.close();
 });
 
+// As opções de alerta ficam recolhidas ao lado dos filtros para economizar espaço.
+async function opcoesDeAlerta(page) {
+    const opcoes = page.locator(".opcoes-alerta");
+    if (!(await opcoes.evaluate((d) => d.open))) await opcoes.locator("summary").click();
+}
+
 async function ativarAlertas(page) {
     await page.getByRole("button", { name: /Ativar alertas/ }).click();
     await expect(page.getByRole("button", { name: /Alertas ativos/ })).toBeVisible();
@@ -305,7 +311,7 @@ test("Cenário: Não interromper a leitura", async ({ page }) => {
 });
 
 test("Cenário: Desligar a abertura automática", async ({ page }) => {
-    await page.getByLabel("Abrir detalhes no alerta").uncheck();
+    await opcoesDeAlerta(page).then(() => page.getByLabel("Abrir detalhes no alerta").uncheck());
     publicar([...iniciais, nova("R3", "TOLEDO")]);
 
     await expect(page.locator(".toast")).toContainText("TOLEDO");
@@ -335,7 +341,7 @@ test("Cenário: Identidade visual dos bombeiros", async ({ page }) => {
 
 test("Cenário: Lista longa em telas menores", async ({ page }, info) => {
     test.skip(info.project.name === "desktop", "só celular e tablet");
-    await page.getByLabel("Abrir detalhes no alerta").uncheck();
+    await opcoesDeAlerta(page).then(() => page.getByLabel("Abrir detalhes no alerta").uncheck());
     publicar(Array.from({ length: 80 }, (_, i) => nova("X" + i, "CASCAVEL")));
     await expect(page.locator("#linhas tr")).toHaveCount(80);
 
@@ -408,7 +414,7 @@ test("Cenário: Gráficos interativos", async ({ page }, info) => {
 test("Cenário: Painel com menu lateral e visões", async ({ page }, info) => {
     test.skip(info.project.name !== "desktop", "só computador");
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.getByLabel("Abrir detalhes no alerta").uncheck();
+    await opcoesDeAlerta(page).then(() => page.getByLabel("Abrir detalhes no alerta").uncheck());
     publicar(Array.from({ length: 80 }, (_, i) => nova("X" + i, "CASCAVEL")));
     await expect(page.locator("#linhas tr")).toHaveCount(80);
 
@@ -431,12 +437,83 @@ test("Cenário: Painel com menu lateral e visões", async ({ page }, info) => {
     await expect(page.locator("#painel-graficos")).toBeVisible();
 });
 
-test("Cenário: Destaques do período", async ({ page }) => {
-    publicar([...iniciais, nova("R3", "CASCAVEL")]);
+test("Cenário: Destaques mostram as ocorrências graves mais recentes", async ({ page }) => {
+    const grave = { ...nova("R3", "LONDRINA", "Acidente de Transito - Capotamento"), dataHora: "20/12/2026 01:10", vitimas: "X Y, Feminino, 40 anos Ferimentos Graves" };
+    await opcoesDeAlerta(page);
+    await page.getByLabel("Abrir detalhes no alerta").uncheck(); // senão o alerta da ocorrência nova abre o modal sozinho
+    publicar([...iniciais, grave]);
     const destaques = page.locator("#painel-destaques");
-    await expect(destaques).toContainText("CASCAVEL");
-    await expect(destaques).toContainText("0h");
-    await expect(destaques).toContainText("Incêndio");
+    await expect(destaques).toContainText("Graves e óbitos");
+    const item = destaques.locator("li.grave");
+    await expect(item).toHaveCount(1);
+    await expect(item).toContainText("LONDRINA");
+    await expect(item).toContainText("Capotamento");
+    await expect(item).toContainText("Grave");
+    // Não repete o que os gráficos já mostram.
+    await expect(destaques).not.toContainText("Cidade com mais casos");
+    await expect(destaques).not.toContainText("Horário de pico");
+    await expect(destaques).toContainText("Última ocorrência");
+    // Nada das vítimas além da gravidade.
+    await expect(destaques).not.toContainText("X Y");
+    // Em telas menores o card fica fora da aba da lista; o clique vale onde ele aparece.
+    if (test.info().project.name === "desktop") {
+        await item.click();
+        await expect(modal(page)).toContainText("R3");
+    }
+});
+
+test("Cenário: Destaques sem ocorrência grave", async ({ page }) => {
+    const destaques = page.locator("#painel-destaques");
+    await expect(destaques).toContainText("Nenhuma ocorrência grave");
+    await expect(destaques.locator("li.grave")).toHaveCount(0);
+});
+
+test("Cenário: Indicadores mostram se o movimento está normal", async ({ page }) => {
+    // O histórico de teste só tem movimento às 7h e às 18h: com o relógio fixo às 18:30 o esperado nunca é zero.
+    await page.waitForFunction(() => Normal.calor());
+    await page.clock.setFixedTime(new Date("2026-12-21T18:30:00-03:00"));
+    await page.getByLabel("Município", { exact: true }).selectOption("CASCAVEL");
+    await page.getByLabel("Município", { exact: true }).selectOption("");
+    // O normal vem do histórico; sem filtro, cada indicador diz se está acima ou abaixo do esperado.
+    const total = page.locator("#ctx-total");
+    await expect(total).toBeVisible();
+    await expect(total).toHaveText(/dentro do normal|acima do normal|abaixo do normal/);
+    await expect(total).toHaveAttribute("title", /Esperado: ≈ \d/);
+    await expect(page.locator("#ctx-hora")).toBeVisible();
+    await expect(page.locator("#ctx-hoje")).toBeVisible();
+    await expect(page.locator("#kpi-hoje")).toHaveText(/^\d+$/);
+    await expect(page.getByText("hoje até agora", { exact: false }).first()).toBeVisible();
+    // O normal é do estado todo: com filtro, a comparação some em vez de enganar.
+    await page.getByLabel("Município", { exact: true }).selectOption("CASCAVEL");
+    await expect(total).toBeHidden();
+    await expect(page.locator("#ctx-hoje")).toBeHidden();
+    await page.getByLabel("Município", { exact: true }).selectOption("");
+    await expect(total).toBeVisible();
+    // Sem nenhuma ocorrência carregada, nada de "100% abaixo do normal".
+    publicar([]);
+    await expect(total).toBeHidden();
+    publicar(iniciais);
+    await expect(total).toBeVisible();
+    // O envio ao Discord continua visível no fluxo de dados, não mais como indicador.
+    await expect(page.locator("#kpi-enviadas")).toHaveCount(0);
+    await expect(page.locator("#etapa-carregar")).toBeVisible();
+});
+
+test("Cenário: Filtros e exportação cabem numa linha só", async ({ page }) => {
+    const opcoes = page.locator(".opcoes-alerta");
+    await expect(opcoes).toBeVisible();
+    expect(await opcoes.evaluate((d) => d.open)).toBe(false);
+    await expect(page.getByLabel("Abrir detalhes no alerta")).toBeHidden();
+    await opcoes.locator("summary").click();
+    await expect(page.getByLabel("Abrir detalhes no alerta")).toBeVisible();
+    await expect(page.getByLabel("Alertar só o filtrado")).toBeVisible();
+    // Clicar fora recolhe de novo.
+    await page.locator("h1").click();
+    await expect(page.getByLabel("Abrir detalhes no alerta")).toBeHidden();
+    if (test.info().project.name === "desktop") {
+        const [busca, pdf] = await Promise.all([page.locator("#busca").boundingBox(), page.locator("#pdf").boundingBox()]);
+        expect(Math.abs(busca.y - pdf.y)).toBeLessThan(30);
+    }
 });
 
 test("Cenário: Ver o mapa por cidade", async ({ page }) => {
