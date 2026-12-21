@@ -586,8 +586,12 @@ for (const id of ["municipio", "tipo", "busca"]) $(id).addEventListener("input",
 $("busca").addEventListener("input", () => {
   if (document.querySelector(".area").dataset.aba === "batalhoes") Batalhoes.desenhar(ocorrencias, $("busca").value);
 });
+// O tempo acompanha o município escolhido e se renova a cada 10 minutos.
+Clima.carregar($("municipio").value);
+setInterval(() => Clima.carregar($("municipio").value), 10 * 60 * 1000);
 // A análise do histórico acompanha o filtro de município.
 $("municipio").addEventListener("input", () => {
+  Clima.carregar($("municipio").value);
   if (document.querySelector(".area").dataset.aba === "analise") Analise.carregar($("municipio").value);
   if (document.querySelector(".area").dataset.aba === "previsao") Modelos.previsao($("municipio").value);
 });

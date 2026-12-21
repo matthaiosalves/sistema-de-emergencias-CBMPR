@@ -9,6 +9,7 @@ const { criarPainel } = require("./src/painel");
 const { criarBanco, comGravacao } = require("./src/banco");
 const { criarAnalise } = require("./src/analise");
 const { criarHoje } = require("./src/hoje");
+const { criarClima } = require("./src/clima");
 const { abrirConfiguracao } = require("./src/configuracao");
 const path = require("path");
 
@@ -56,6 +57,7 @@ const painel = criarPainel({
     simulacao: simulando(),
     analise: banco && criarAnalise({ carregar: () => banco.linhasParaAnalise() }),
     modelos: banco && ((nome) => banco.resultado(nome)),
+    clima: criarClima({ ligado: process.env.CLIMA !== "0" }),
     hoje: banco && criarHoje({ carregar: (dia) => banco.ocorrenciasDoDia(dia) }),
     atualizarAgora: () => {
         if (rodando) return;

@@ -15,6 +15,7 @@ const ARQUIVOS = {
     "/batalhoes.js": ["batalhoes.js", "text/javascript"],
     "/modelos.js": ["modelos.js", "text/javascript"],
     "/configuracao.js": ["configuracao.js", "text/javascript"],
+    "/clima.js": ["clima.js", "text/javascript"],
     "/batalhoes.json": ["batalhoes.json", "application/json"],
     "/style.css": ["style.css", "text/css"],
     "/emblema.svg": ["emblema.svg", "image/svg+xml"],
@@ -53,7 +54,7 @@ const publicar = ({ registro, obm, dataHora, municipio, endereco, natureza, viti
     vitimas: resumirVitimas(vitimas),
 });
 
-function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local"), localizar = criarLocalizador(), analise, modelos, hoje, configuracao }) {
+function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local"), localizar = criarLocalizador(), analise, modelos, hoje, configuracao, clima }) {
     const clientes = new Set();
     const parada = () => ({ status: "aguardando" });
     const etapasParadas = () => ({ extrair: parada(), transformar: parada(), carregar: parada() });
@@ -193,6 +194,16 @@ function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}
                 });
                 return;
             }
+        }
+        if (req.method === "GET" && caminho === "/api/clima") {
+            if (req.headers["x-painel"] !== "1") return responder(403, "text/plain", "Acesso negado.");
+            if (!clima) return responder(404, "text/plain", "Clima indisponível.");
+            const municipio = new URL(req.url, "http://localhost").searchParams.get("municipio") || "";
+            clima(municipio).then(
+                (resultado) => responder(200, "application/json", JSON.stringify(resultado)),
+                (erro) => responder(erro.status || 502, "text/plain", erro.message || "Falha ao ler o clima."),
+            );
+            return;
         }
         if (req.method === "GET" && caminho === "/api/hoje") {
             if (req.headers["x-painel"] !== "1") return responder(403, "text/plain", "Acesso negado.");

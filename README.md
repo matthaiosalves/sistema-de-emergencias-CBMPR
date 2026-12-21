@@ -133,6 +133,8 @@ O painel mostra sempre as **últimas 24 horas**, e o filtro lista todos os 399 m
 
 Use a busca e os filtros de **município** e **tipo** para ver só o que interessa. A busca olha cidade, rua, natureza, tipo, unidade, veículos, registro e horário; todas as palavras digitadas precisam aparecer (em qualquer ordem, sem se importar com acento ou maiúsculas), por exemplo `cascavel colisão`. Os dados das vítimas não entram na busca.
 
+A coluna de destaques da Visão geral abre com o **tempo agora**: sem município escolhido, temperatura, condição, chuva do dia e vento das 8 principais cidades; com um município, a temperatura e a sensação, a umidade, o vento e as rajadas, a chuva e a mínima, a máxima e a chance de chuva do dia. Vem do Open-Meteo (o mesmo do modelo de previsão), renovado a cada 10 minutos, e só as coordenadas do município saem do computador. `CLIMA=0` desliga o card e a previsão com clima.
+
 | Ícone | Tipo |
 |:---:|---|
 | 🔥 | Incêndio |
@@ -308,7 +310,7 @@ Dias previstos a **10% ou mais** do normal para o mesmo dia da semana ganham um 
 
 - **Faixa de confiança:** o total do dia no estado vem com um intervalo de 80% ("entre 270 e 335"), calculado pelos erros dos dias de teste; a faixa abre com a raiz do número de dias à frente.
 - **Por tipo de ocorrência:** atendimento médico, acidente de trânsito, incêndio etc. são previstos separadamente, com o mesmo modelo diário com clima, numa tabela de 7 dias.
-- **Hoje até agora:** no dia de hoje, o painel mostra quantas ocorrências já aconteceram (no estado ou na cidade escolhida), quantas o modelo esperava até aquela hora e no dia todo, e se o dia está acima, abaixo ou no ritmo previsto, com a projeção de como o dia deve fechar. O gráfico por hora traz uma linha com o que já aconteceu ao lado das barras previstas. Atualiza a cada minuto. A conta é do dia de hoje (desde 00:00), diferente da lista das últimas 24 horas.
+- **Hoje até agora:** no dia de hoje, o painel mostra quantas ocorrências já aconteceram (no estado ou na cidade escolhida), quantas o modelo esperava até aquela hora e no dia todo, e se o dia está dentro do esperado ou fora dele, com a projeção de como o dia deve fechar. Como o acaso numa contagem varia com a raiz do esperado, só conta como fora do normal quem foge mais de 1,5 desvio (amarelo) ou 2,5 desvios (laranja); a menos de 10% do total previsto é acerto pelo critério do projeto. O gráfico por hora traz uma linha com o que já aconteceu ao lado das barras previstas. Atualiza a cada minuto. A conta é do dia de hoje (desde 00:00), diferente da lista das últimas 24 horas.
 - **Saúde do modelo:** em *Acertos e erros*, um aviso aparece quando o erro das últimas 2 semanas passa de 1,25 vez o do teste (atenção) ou 1,5 vez (alerta), ou quando menos de 30% dos dias foram acertos. É o sinal de que o padrão das ocorrências, ou o site, mudou.
 
 ### Quanto ela acerta

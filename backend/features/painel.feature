@@ -147,6 +147,13 @@ Funcionalidade: Painel de ocorrências em tempo real
     Então há um botão para compartilhar no WhatsApp a natureza, o endereço, o horário e o link do Google Maps
     E os dados das vítimas não vão na mensagem
 
+  Cenário: Ver o tempo agora no estado e em cada município
+    Quando abro a Visão geral sem escolher município
+    Então vejo temperatura, condição, chuva e vento das principais cidades do Paraná
+    Quando escolho um município
+    Então vejo o tempo dele: temperatura e sensação, umidade, vento e rajadas, chuva agora e a mínima, a máxima e a chuva do dia
+    E só as coordenadas do município saem do computador, nunca o nome nem dados de ocorrências
+
   Cenário: Recolher o menu lateral
     Quando clico em recolher o menu no computador
     Então o menu fica só com os ícones e o conteúdo ganha espaço
