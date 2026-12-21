@@ -4,6 +4,12 @@ const { criarPainel } = require("../src/painel");
 const { analisar } = require("../src/analise");
 const historico = require("../test/fixtures/historico");
 const modelos = require("../test/fixtures/modelos");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { abrirConfiguracao } = require("../src/configuracao");
+
+const WEBHOOK = "https://discord.com/api/webhooks/123456789/segredoABCDEF";
 
 const nova = (registro, municipio, natureza = "Incêndio - Edificação") => ({
     registro, municipio, natureza, obm: "1º BBM", endereco: "RUA DAS <b>FLORES</b>, nº 10",
@@ -12,6 +18,9 @@ const nova = (registro, municipio, natureza = "Incêndio - Edificação") => ({
 const iniciais = [nova("R1", "CASCAVEL"), nova("R2", "MARINGA", "Acidente de Transito - Colisão")];
 
 let painel;
+let configuracao;
+let testes;
+let falhaNoTeste;
 let endereco;
 let pedidos;
 
@@ -27,7 +36,18 @@ function publicar(lista) {
 
 test.beforeEach(async ({ page }) => {
     pedidos = 0;
+    testes = 0;
+    falhaNoTeste = false;
+    configuracao = abrirConfiguracao({ arquivo: path.join(fs.mkdtempSync(path.join(os.tmpdir(), "painel-")), "configuracao.json"), padrao: { webhook: WEBHOOK, intervaloS: 90 } });
     painel = criarPainel({
+        configuracao: {
+            ler: () => configuracao.publico(),
+            salvar: (pedido) => configuracao.salvar(pedido),
+            testar: async () => {
+                if (falhaNoTeste) throw new Error("O Discord respondeu 404.");
+                testes++;
+            },
+        },
         intervaloMs: 90000,
         atualizarAgora: () => pedidos++,
         modelos: async (nome) => modelos[nome],
@@ -570,6 +590,76 @@ test("Cenário: Acompanhar hoje se a previsão está acertando", async ({ page }
     // Outro dia da semana não mostra o acompanhamento de hoje.
     await previsao.locator("#p-dias button").nth(2).click();
     await expect(hoje).toBeHidden();
+});
+
+test("Cenário: Ligar e desligar o envio ao Discord", async ({ page }) => {
+    await page.getByRole("tab", { name: "Configurações" }).click();
+    const config = page.locator("#painel-config");
+    await expect(config).toBeVisible();
+    await expect(config.locator("#cfg-estado")).toContainText("Ligado");
+    await expect(page.getByRole("switch", { name: /Enviar as ocorrências ao Discord/ })).toBeChecked();
+    // Filtros da lista não fazem sentido aqui.
+    await expect(page.locator("#municipio")).toBeHidden();
+    await page.getByRole("switch").uncheck();
+    await expect(config.locator("#cfg-estado")).toContainText("Desligado");
+    await expect(config.locator("#cfg-aviso")).toContainText("Discord desligado");
+    expect(configuracao.webhookAtivo()).toBe("");
+    // Desligar não apaga a URL: dá para religar.
+    await page.getByRole("switch").check();
+    await expect(config.locator("#cfg-estado")).toContainText("Ligado");
+    expect(configuracao.webhookAtivo()).toBe(WEBHOOK);
+});
+
+test("Cenário: Trocar a URL do webhook sem expor o segredo", async ({ page }) => {
+    await page.getByRole("tab", { name: "Configurações" }).click();
+    const config = page.locator("#painel-config");
+    // O navegador só recebe o final da URL.
+    await expect(config.locator("#cfg-estado")).toContainText("…ABCDEF");
+    await expect(page.locator("body")).not.toContainText("segredoABCDEF");
+    const bruto = await page.request.get(`${endereco}/api/configuracao`, { headers: { "x-painel": "1" } });
+    expect(await bruto.text()).not.toContain("123456789");
+    expect((await page.request.get(`${endereco}/api/configuracao`)).status()).toBe(403);
+    expect((await page.request.put(`${endereco}/api/configuracao`, { data: { intervaloS: 20 } })).status()).toBe(403);
+
+    await config.getByLabel("URL do webhook").fill("https://exemplo.com/hook");
+    await config.getByRole("button", { name: "Salvar webhook" }).click();
+    await expect(config.locator("#cfg-aviso")).toContainText("webhook do Discord");
+    expect(configuracao.webhook()).toBe(WEBHOOK);
+
+    await config.getByLabel("URL do webhook").fill("https://discord.com/api/webhooks/987654321/novoGHIJKL");
+    await config.getByRole("button", { name: "Salvar webhook" }).click();
+    await expect(config.locator("#cfg-aviso")).toContainText("Webhook salvo");
+    await expect(config.locator("#cfg-estado")).toContainText("…GHIJKL");
+    await expect(config.getByLabel("URL do webhook")).toHaveValue("");
+
+    await config.getByRole("button", { name: "Remover webhook" }).click();
+    await expect(config.locator("#cfg-estado")).toContainText("Sem webhook");
+    await expect(page.getByRole("switch")).toBeDisabled();
+});
+
+test("Cenário: Testar o envio", async ({ page }) => {
+    await page.getByRole("tab", { name: "Configurações" }).click();
+    const config = page.locator("#painel-config");
+    await config.getByRole("button", { name: "Enviar mensagem de teste" }).click();
+    await expect(config.locator("#cfg-aviso")).toContainText("Mensagem de teste enviada");
+    expect(testes).toBe(1);
+    falhaNoTeste = true;
+    await config.getByRole("button", { name: "Enviar mensagem de teste" }).click();
+    await expect(config.locator("#cfg-aviso")).toContainText("404");
+});
+
+test("Cenário: Mudar o intervalo da consulta", async ({ page }) => {
+    await page.getByRole("tab", { name: "Configurações" }).click();
+    const config = page.locator("#painel-config");
+    await expect(config.getByLabel("Intervalo entre consultas (segundos)")).toHaveValue("90");
+    await config.getByLabel("Intervalo entre consultas (segundos)").fill("5");
+    await config.getByRole("button", { name: "Salvar intervalo" }).click();
+    await expect(config.locator("#cfg-aviso")).toContainText("entre 10 e 3600");
+    expect(configuracao.intervaloMs()).toBe(90000);
+    await config.getByLabel("Intervalo entre consultas (segundos)").fill("20");
+    await config.getByRole("button", { name: "Salvar intervalo" }).click();
+    await expect(config.locator("#cfg-aviso")).toContainText("Intervalo de 20 s salvo");
+    expect(configuracao.intervaloMs()).toBe(20000);
 });
 
 test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {

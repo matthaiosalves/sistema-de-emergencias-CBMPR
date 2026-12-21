@@ -9,35 +9,51 @@ const { criarPainel } = require("./src/painel");
 const { criarBanco, comGravacao } = require("./src/banco");
 const { criarAnalise } = require("./src/analise");
 const { criarHoje } = require("./src/hoje");
+const { abrirConfiguracao } = require("./src/configuracao");
+const path = require("path");
 
 const config = carregarConfig();
 const umaVez = process.argv.includes("--uma-vez");
-const simulacao = !config.webhook;
+// Discord (liga/desliga e URL) e intervalo mudam pelo painel, sem reiniciar; o .env só dá os valores de partida.
+const configuracao = abrirConfiguracao({
+    arquivo: path.join(path.dirname(config.arquivoEstado), "configuracao.json"),
+    padrao: { webhook: config.webhook, intervaloS: config.intervaloMs / 1000 },
+});
+const simulando = () => !configuracao.webhookAtivo();
 
 const buscarUltimas24h = criarBuscador();
 const buscar = () => buscarUltimas24h();
 const banco = config.bancoUrl ? criarBanco(config.bancoUrl) : null;
 
+// Simulação só imprime e guarda o que já viu na memória; com o Discord ligado, o estado fica em arquivo.
+const estadoReal = abrirEstado(config.arquivoEstado);
+const estadoSimulado = abrirEstado(null);
 const dependencias = {
     buscar: banco ? comGravacao(buscar, banco) : buscar,
-    enviar: simulacao ? async (texto) => console.log(texto) : (texto) => enviarMensagem(config.webhook, texto),
-    estado: abrirEstado(simulacao ? null : config.arquivoEstado),
     municipios: config.municipios,
     enviarAoIniciar: config.enviarAoIniciar,
 };
+// Em cada ciclo vale o que estiver configurado naquele momento.
+function dependenciasDoCiclo() {
+    const webhook = configuracao.webhookAtivo();
+    return webhook
+        ? { ...dependencias, enviar: (texto) => enviarMensagem(webhook, texto), estado: estadoReal }
+        : { ...dependencias, enviar: async (texto) => console.log(texto), estado: estadoSimulado };
+}
 
 const alerta = criarAlerta({
-    avisar: simulacao
-        ? async (texto) => console.log(texto)
-        : (texto) => enviarMensagem(config.webhook, texto, { titulo: "⚠️ Aviso do monitor", cor: 16753920 }),
+    avisar: (texto) => (simulando()
+        ? Promise.resolve(console.log(texto))
+        : enviarMensagem(configuracao.webhookAtivo(), texto, { titulo: "⚠️ Aviso do monitor", cor: 16753920 })),
 });
 
 let rodando = false;
 let temporizador;
+let modoReal; // se o ciclo anterior enviou de verdade; indefinido antes do primeiro
 
 const painel = criarPainel({
-    intervaloMs: config.intervaloMs,
-    simulacao,
+    intervaloMs: configuracao.intervaloMs(),
+    simulacao: simulando(),
     analise: banco && criarAnalise({ carregar: () => banco.linhasParaAnalise() }),
     modelos: banco && ((nome) => banco.resultado(nome)),
     hoje: banco && criarHoje({ carregar: (dia) => banco.ocorrenciasDoDia(dia) }),
@@ -46,15 +62,41 @@ const painel = criarPainel({
         clearTimeout(temporizador);
         ciclo();
     },
+    configuracao: {
+        ler: () => configuracao.publico(),
+        salvar(pedido) {
+            const antes = configuracao.publico();
+            const depois = configuracao.salvar(pedido);
+            painel.configurar({ simulacao: simulando(), intervaloMs: configuracao.intervaloMs() });
+            // Novo intervalo vale já: reagenda a próxima consulta a partir de agora.
+            if (depois.intervaloS !== antes.intervaloS && !rodando && temporizador && !umaVez) {
+                clearTimeout(temporizador);
+                temporizador = setTimeout(ciclo, configuracao.intervaloMs());
+                painel.agendado(Date.now() + configuracao.intervaloMs());
+            }
+            console.log(`⚙️ Configuração alterada: Discord ${depois.discord.ativo ? "ligado" : "desligado"}, intervalo ${depois.intervaloS} s.`);
+            return depois;
+        },
+        async testar() {
+            const url = configuracao.webhook();
+            if (!url) throw Object.assign(new Error("Informe a URL do webhook primeiro."), { status: 400 });
+            await enviarMensagem(url, "✅ Mensagem de teste enviada pelo painel de ocorrências. Se você está lendo isto, o webhook funciona.", { titulo: "🔔 Teste de configuração", cor: 3066993, tentativas: 1 });
+        },
+    },
 });
-dependencias.observar = painel.etapa;
+dependencias.observar = (...args) => painel.etapa(...args);
 
 async function ciclo() {
     rodando = true;
     painel.iniciarCiclo();
     const hora = new Date().toLocaleTimeString("pt-BR");
     try {
-        const enviadas = await executarCiclo(dependencias);
+        const real = !simulando();
+        // Ao religar o Discord depois de um tempo desligado, só as mais recentes vão ao canal.
+        if (real && modoReal === false) estadoReal.recomecar();
+        modoReal = real;
+        painel.configurar({ simulacao: !real });
+        const enviadas = await executarCiclo(dependenciasDoCiclo());
         console.log(`[${hora}] ${enviadas} ocorrência(s) nova(s).`);
         painel.terminarCiclo();
         await alerta.sucesso();
@@ -67,11 +109,11 @@ async function ciclo() {
     // Agenda o próximo só depois que este termina, para os ciclos nunca se sobreporem.
     rodando = false;
     if (umaVez) return;
-    temporizador = setTimeout(ciclo, config.intervaloMs);
-    painel.agendado(Date.now() + config.intervaloMs);
+    temporizador = setTimeout(ciclo, configuracao.intervaloMs());
+    painel.agendado(Date.now() + configuracao.intervaloMs());
 }
 
-if (simulacao) {
+if (simulando()) {
     console.log("⚠️ DISCORD_WEBHOOK_URL não configurada: modo simulação, as mensagens aparecem só no terminal.");
 }
 console.log("🚒 Monitoramento iniciado.");

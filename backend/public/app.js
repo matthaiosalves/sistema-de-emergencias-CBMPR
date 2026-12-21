@@ -554,6 +554,7 @@ function escolherAba(aba) {
   if (aba === "previsao") Modelos.previsao($("municipio").value);
   if (aba === "cobertura") Modelos.cobertura();
   if (aba === "batalhoes") Batalhoes.desenhar(ocorrencias, $("busca").value);
+  if (aba === "config") Configuracao.carregar();
 }
 for (const botao of document.querySelectorAll(".abas button")) botao.onclick = () => escolherAba(botao.dataset.aba);
 telaLarga.addEventListener("change", () => escolherAba(document.querySelector(".area").dataset.aba));

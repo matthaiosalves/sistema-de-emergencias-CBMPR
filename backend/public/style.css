@@ -439,3 +439,25 @@ header.consultando #proxima::before { content: ""; display: inline-block; width:
 
 .p-hoje { border-left: 6px solid var(--nivel, var(--linha)); }
 .p-hoje[hidden] { display: none; }
+
+/* ---------- configurações ---------- */
+#painel-config { display: none; }
+.area[data-aba="config"] > :not(#painel-config) { display: none !important; }
+.area[data-aba="config"] > #painel-config { display: flex; flex-direction: column; gap: 10px; }
+main:has(.area[data-aba="config"]) :is(.indicadores, .filtros) { display: none; }
+.cfg-interruptor { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; cursor: pointer; }
+.cfg-interruptor input { width: 20px; height: 20px; }
+.cfg-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0; }
+.cfg-linha label { font-weight: 600; }
+.cfg-linha input { flex: 1 1 280px; min-width: 0; padding: 8px 10px; border: 1px solid var(--linha); border-radius: 8px; background: var(--cartao); color: var(--texto); font: inherit; }
+#cfg-intervalo { flex: 0 0 110px; }
+#cfg-estado[data-ativo="true"] { color: var(--ok, #15803d); font-weight: 600; }
+#cfg-aviso:empty { display: none; }
+#cfg-aviso[data-erro="true"] { border-left: 6px solid var(--critico); }
+#cfg-aviso[data-erro="false"] { border-left: 6px solid #15803d; }
+@media (min-width: 1100px) and (min-height: 650px) {
+  .area[data-aba="config"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .area[data-aba="config"] > #painel-config { min-height: 0; overflow: auto; }
+  #painel-config > * { flex: none; }
+}
+@media print { .area:not([data-aba="config"]) > #painel-config { display: none !important; } }

@@ -123,7 +123,7 @@ Para parar: `docker compose down`. O monitor volta sozinho quando o Docker é re
 | Parte | O que mostra |
 |---|---|
 | **Cabeçalho** | se está ao vivo, quanto falta para a próxima consulta e o botão ☀️/🌙 de tema claro ou escuro |
-| **Menu lateral** (recolhe no botão **Recolher menu**) | as visões *Visão geral*, *Ocorrências*, *Gráficos*, *Mapa*, *Histórico*, *Análise*, *Previsão*, *Ambulâncias* e *Batalhões* |
+| **Menu lateral** (recolhe no botão **Recolher menu**) | as visões *Visão geral*, *Ocorrências*, *Gráficos*, *Mapa*, *Histórico*, *Análise*, *Previsão*, *Ambulâncias*, *Batalhões* e *Configurações* |
 | **Fluxo de dados** | o andamento de cada consulta (Extrair → Transformar → Carregar); fica vermelho onde falhar |
 | **Indicadores** (últimas 24h) | total, última hora, com vítimas, graves ou com óbito e enviadas ao Discord; os anéis mostram o percentual |
 | **Gráficos** | por hora, por tipo e por cidade |
@@ -177,6 +177,16 @@ A distância é a **pelas estradas**, calculada uma vez com [OSRM](https://proje
 **Teste com o tempo:** as bases são escolhidas só com os atendimentos de antes dos últimos 60 dias e medidas contra o que aconteceu depois, comparando com as melhores bases para esse período. Mostra se a escolha do passado continua valendo ou se a demanda mudou de lugar.
 
 > ⚠️ É um estudo, não uma recomendação: mede do centro de uma cidade ao de outra e não considera trânsito, quantidade de viaturas, população nem outros serviços (como o SAMU). Nem toda unidade da lista tem ambulância.
+
+### Configurações
+
+A aba **Configurações** muda o monitor sem editar arquivo nem reiniciar:
+
+- **Discord:** liga e desliga o envio das ocorrências. Desligado, as mensagens aparecem só no log do monitor e o painel indica "Simulação". Ao religar depois de um tempo, só as ocorrências mais recentes vão ao canal de uma vez.
+- **URL do webhook:** trocar, remover e **enviar uma mensagem de teste**. A URL é um segredo: o navegador só recebe os 6 últimos caracteres, e uma URL que não seja de webhook do Discord é recusada.
+- **Intervalo da consulta** ao site (10 a 3600 segundos), que vale já na próxima consulta.
+
+As escolhas ficam em `/dados/configuracao.json` (volume do Docker, só o dono lê) e prevalecem sobre o `.env`, que passa a dar só os valores de partida. As rotas de configuração exigem o cabeçalho próprio do painel e o endereço local, como as demais.
 
 ### Batalhões
 

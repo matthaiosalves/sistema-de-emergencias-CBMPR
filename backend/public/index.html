@@ -47,6 +47,7 @@
       <button role="tab" data-aba="previsao"><i aria-hidden="true">◎</i> <span class="rotulo">Previsão</span></button>
       <button role="tab" data-aba="cobertura"><i aria-hidden="true">✚</i> <span class="rotulo">Ambulâncias</span></button>
       <button role="tab" data-aba="batalhoes"><i aria-hidden="true">☎</i> <span class="rotulo">Batalhões</span></button>
+      <button role="tab" data-aba="config"><i aria-hidden="true">⚙</i> <span class="rotulo">Configurações</span></button>
     </nav>
   </aside>
 
@@ -121,6 +122,31 @@
         <p class="cartao b-emergencia">Emergência? Ligue <a href="tel:193">193</a>.</p>
         <p id="b-nota" class="a-nota"></p>
         <div id="b-lista"></div>
+      </section>
+
+      <section id="painel-config">
+        <article class="cartao a-largo">
+          <h2>Discord</h2>
+          <label class="cfg-interruptor"><input type="checkbox" id="cfg-discord" role="switch"> Enviar as ocorrências ao Discord</label>
+          <p id="cfg-estado" class="a-nota"></p>
+          <form id="cfg-form-webhook" class="cfg-linha">
+            <label for="cfg-webhook">URL do webhook</label>
+            <input id="cfg-webhook" type="password" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…">
+            <button type="submit">Salvar webhook</button>
+          </form>
+          <div class="cfg-linha"><button id="cfg-testar" type="button">Enviar mensagem de teste</button><button id="cfg-remover" type="button" hidden>Remover webhook</button></div>
+          <p class="a-nota">A URL é um segredo: o painel guarda e usa, mas nunca a mostra inteira. Ao ligar de novo depois de um tempo desligado, só as ocorrências mais recentes vão ao canal de uma vez. Com o Discord desligado, as mensagens aparecem só no log do monitor.</p>
+        </article>
+        <article class="cartao a-largo">
+          <h2>Consulta ao site dos Bombeiros</h2>
+          <form id="cfg-form-intervalo" class="cfg-linha" novalidate>
+            <label for="cfg-intervalo">Intervalo entre consultas (segundos)</label>
+            <input id="cfg-intervalo" type="number" step="1">
+            <button type="submit">Salvar intervalo</button>
+          </form>
+          <p class="a-nota">Entre 10 e 3600 segundos. Cada consulta leva alguns segundos, então o intervalo real é um pouco maior. Intervalos muito curtos aumentam a chance de o site bloquear. O novo valor vale já.</p>
+        </article>
+        <p id="cfg-aviso" class="cartao" role="status" aria-live="polite"></p>
       </section>
 
       <section id="painel-previsao">
@@ -203,6 +229,7 @@
 <script src="/analise.js"></script>
 <script src="/batalhoes.js"></script>
 <script src="/modelos.js"></script>
+<script src="/configuracao.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

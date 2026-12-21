@@ -14,6 +14,7 @@ const ARQUIVOS = {
     "/analise.js": ["analise.js", "text/javascript"],
     "/batalhoes.js": ["batalhoes.js", "text/javascript"],
     "/modelos.js": ["modelos.js", "text/javascript"],
+    "/configuracao.js": ["configuracao.js", "text/javascript"],
     "/batalhoes.json": ["batalhoes.json", "application/json"],
     "/style.css": ["style.css", "text/css"],
     "/emblema.svg": ["emblema.svg", "image/svg+xml"],
@@ -52,7 +53,7 @@ const publicar = ({ registro, obm, dataHora, municipio, endereco, natureza, viti
     vitimas: resumirVitimas(vitimas),
 });
 
-function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local"), localizar = criarLocalizador(), analise, modelos, hoje }) {
+function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local"), localizar = criarLocalizador(), analise, modelos, hoje, configuracao }) {
     const clientes = new Set();
     const parada = () => ({ status: "aguardando" });
     const etapasParadas = () => ({ extrair: parada(), transformar: parada(), carregar: parada() });
@@ -95,6 +96,12 @@ function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}
             }
             estado.execucoes.unshift({ ...atual, ms: Date.now() - atual.inicio, erro: erro?.message || null });
             estado.execucoes.length = Math.min(estado.execucoes.length, 30);
+            transmitir("estado", estado);
+        },
+        // Muda o que o painel mostra do monitor (modo simulação e intervalo) sem reiniciar.
+        configurar({ simulacao: novaSimulacao, intervaloMs: novoIntervalo }) {
+            if (novaSimulacao !== undefined) estado.simulacao = novaSimulacao;
+            if (novoIntervalo !== undefined) estado.intervaloMs = novoIntervalo;
             transmitir("estado", estado);
         },
         agendado(instante) {
@@ -159,6 +166,33 @@ function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}
                 },
             );
             return;
+        }
+        if (caminho === "/api/configuracao" || caminho === "/api/configuracao/testar") {
+            // Muda segredos e o ritmo das consultas: só com o cabeçalho próprio, que outro site não consegue enviar.
+            if (req.headers["x-painel"] !== "1") return responder(403, "text/plain", "Acesso negado.");
+            if (!configuracao) return responder(404, "text/plain", "Configuração indisponível.");
+            const json = (status, corpo) => responder(status, "application/json", JSON.stringify(corpo));
+            const falhar = (erro) => json(erro.status || 502, { erro: erro.message });
+            if (req.method === "GET" && caminho === "/api/configuracao") return json(200, configuracao.ler());
+            if (req.method === "POST" && caminho === "/api/configuracao/testar") {
+                Promise.resolve().then(() => configuracao.testar()).then(() => json(200, { ok: true }), falhar);
+                return;
+            }
+            if (req.method === "PUT" && caminho === "/api/configuracao") {
+                let corpo = "";
+                req.on("data", (pedaco) => {
+                    corpo += pedaco;
+                    if (corpo.length > 4096) req.destroy();
+                });
+                req.on("end", () => {
+                    try {
+                        json(200, configuracao.salvar(JSON.parse(corpo || "{}")));
+                    } catch (erro) {
+                        falhar(erro instanceof SyntaxError ? Object.assign(new Error("Pedido inválido."), { status: 400 }) : erro);
+                    }
+                });
+                return;
+            }
         }
         if (req.method === "GET" && caminho === "/api/hoje") {
             if (req.headers["x-painel"] !== "1") return responder(403, "text/plain", "Acesso negado.");

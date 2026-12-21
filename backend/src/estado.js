@@ -12,6 +12,10 @@ function abrirEstado(arquivo) {
         get primeiraExecucao() {
             return novo;
         },
+        // Ao religar o envio, trata como primeira execução: só as mais recentes vão ao canal.
+        recomecar() {
+            novo = true;
+        },
         jaViu: (registro) => vistos.has(registro),
         marcar(registros) {
             for (const registro of registros) vistos.add(registro);
