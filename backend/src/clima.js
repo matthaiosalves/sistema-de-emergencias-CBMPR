@@ -6,7 +6,9 @@ const COORDENADAS = require("./municipios-pr.json");
 const BASE = "https://api.open-meteo.com/v1/forecast";
 const PRINCIPAIS = ["CURITIBA", "LONDRINA", "MARINGA", "CASCAVEL", "PONTA GROSSA", "FOZ DO IGUACU", "GUARAPUAVA", "PARANAGUA"];
 const ATUAL = "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m";
-const DIARIO = "temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max";
+const DIARIO = "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max";
+const CHUVA_FORTE_MM = 30;
+const RAJADA_FORTE_KMH = 60;
 
 // Códigos WMO do Open-Meteo.
 const CODIGOS = [
@@ -23,7 +25,23 @@ const inteiro = (n) => (n === null || n === undefined ? null : Math.round(n));
 const decimal = (n) => (n === null || n === undefined ? null : Math.round(n * 10) / 10);
 const erro = (status, mensagem) => Object.assign(new Error(mensagem), { status });
 
+function resumirDia(d, i) {
+    return {
+        dia: d.time?.[i], ...descrever(d.weather_code?.[i]),
+        max: inteiro(d.temperature_2m_max?.[i]), min: inteiro(d.temperature_2m_min?.[i]),
+        chuva: decimal(d.precipitation_sum?.[i]), prob: inteiro(d.precipitation_probability_max?.[i]), rajada: inteiro(d.wind_gusts_10m_max?.[i]),
+    };
+}
+
+// Aviso só quando o dia de hoje pede atenção: chuva ou rajadas fortes.
+function avisoDe(hoje) {
+    if ((hoje.chuva ?? 0) >= CHUVA_FORTE_MM) return `Chuva forte prevista hoje (${CHUVA_FORTE_MM} mm ou mais): o modelo de previsão usa a chuva como um dos fatores.`;
+    if ((hoje.rajada ?? 0) >= RAJADA_FORTE_KMH) return `Rajadas fortes previstas hoje (${RAJADA_FORTE_KMH} km/h ou mais).`;
+    return null;
+}
+
 function resumir(municipio, { current: c, daily: d }) {
+    const dias = (d.time || []).map((_, i) => resumirDia(d, i));
     return {
         municipio,
         temperatura: inteiro(c.temperature_2m), sensacao: inteiro(c.apparent_temperature), umidade: inteiro(c.relative_humidity_2m),
@@ -31,7 +49,25 @@ function resumir(municipio, { current: c, daily: d }) {
         ...descrever(c.weather_code), hora: String(c.time || "").slice(11, 16),
         max: inteiro(d.temperature_2m_max?.[0]), min: inteiro(d.temperature_2m_min?.[0]),
         chuvaDia: decimal(d.precipitation_sum?.[0]), probChuva: inteiro(d.precipitation_probability_max?.[0]),
+        dias, aviso: dias[0] ? avisoDe(dias[0]) : null,
     };
+}
+
+// Para o estado, cada dia é a média das principais cidades (a condição é a da cidade mais frequente).
+function mediaDosDias(cidades) {
+    const media = (lista) => lista.reduce((s, n) => s + (n ?? 0), 0) / lista.length;
+    return cidades[0].dias.map((base, i) => {
+        const doDia = cidades.map((c) => c.dias[i]).filter(Boolean);
+        const contagem = new Map();
+        for (const d of doDia) contagem.set(d.descricao, (contagem.get(d.descricao) || 0) + 1);
+        const comum = doDia.find((d) => d.descricao === [...contagem].sort((a, b) => b[1] - a[1])[0][0]);
+        return {
+            dia: base.dia, descricao: comum.descricao, icone: comum.icone,
+            max: inteiro(media(doDia.map((d) => d.max))), min: inteiro(media(doDia.map((d) => d.min))),
+            chuva: decimal(media(doDia.map((d) => d.chuva))), prob: inteiro(media(doDia.map((d) => d.prob))),
+            rajada: Math.max(...doDia.map((d) => d.rajada ?? 0)),
+        };
+    });
 }
 
 function criarClima({ buscar = fetch, agora = Date.now, validadeMs = 10 * 60 * 1000, ligado = true } = {}) {
@@ -40,7 +76,7 @@ function criarClima({ buscar = fetch, agora = Date.now, validadeMs = 10 * 60 * 1
     async function consultar(nomes) {
         const locais = nomes.map((n) => COORDENADAS[n]);
         const url = `${BASE}?latitude=${locais.map((l) => l[0]).join(",")}&longitude=${locais.map((l) => l[1]).join(",")}`
-            + `&current=${ATUAL}&daily=${DIARIO}&timezone=America%2FSao_Paulo&forecast_days=1`;
+            + `&current=${ATUAL}&daily=${DIARIO}&timezone=America%2FSao_Paulo&forecast_days=7`;
         let resposta;
         try {
             resposta = await buscar(url, { signal: AbortSignal.timeout(10000) });
@@ -59,7 +95,12 @@ function criarClima({ buscar = fetch, agora = Date.now, validadeMs = 10 * 60 * 1
         if (nome && !COORDENADAS[nome]) throw erro(404, "Município não encontrado.");
         const lido = guardado.get(nome);
         if (lido && agora() - lido.em < validadeMs) return lido.dados;
-        const dados = nome ? (await consultar([nome]))[0] : { estado: await consultar(PRINCIPAIS) };
+        let dados;
+        if (nome) dados = (await consultar([nome]))[0];
+        else {
+            const estado = await consultar(PRINCIPAIS);
+            dados = { estado, dias: mediaDosDias(estado) };
+        }
         guardado.set(nome, { em: agora(), dados });
         return dados;
     };

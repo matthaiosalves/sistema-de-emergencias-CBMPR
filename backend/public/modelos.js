@@ -122,6 +122,34 @@ const Modelos = (() => {
     }));
   }
 
+  // O tempo previsto de cada dia, ao lado do botão do dia: o clima é um dos fatores do modelo.
+  const tempoLido = new Map();
+  let pedidoTempo = 0;
+
+  function lerTempo(municipio) {
+    const guardado = tempoLido.get(municipio);
+    if (guardado && Date.now() - guardado.em < 10 * 60 * 1000) return guardado.dados;
+    const dados = fetch(`/api/clima?municipio=${encodeURIComponent(municipio)}`, { headers: { "x-painel": "1" } })
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    tempoLido.set(municipio, { em: Date.now(), dados });
+    return dados;
+  }
+
+  async function anexarTempo(dias, disponivel) {
+    const pedido = ++pedidoTempo;
+    if (!disponivel) return;
+    const dados = await lerTempo(cidade);
+    if (pedido !== pedidoTempo || !dados?.dias) return;
+    const porDia = new Map(dados.dias.map((d) => [d.dia, d]));
+    [...el("p-dias").children].forEach((botao, i) => {
+      const t = porDia.get(dias[i]?.dia);
+      if (!t || botao.querySelector("small")) return;
+      const pequeno = criar("small", `${t.icone} ${t.max}°/${t.min}° · ${numero(t.chuva ?? 0)} mm`, t.chuva >= 30 ? "forte" : "");
+      pequeno.title = `${t.descricao}. Chance de chuva ${t.prob}%, rajadas de até ${t.rajada} km/h.`;
+      botao.append(pequeno);
+    });
+  }
+
   // Hoje: o que já aconteceu contra o que o modelo esperava, para ver na hora se a previsão está certa.
   const hojeLido = new Map();
   let pedidoHoje = 0;
@@ -231,6 +259,7 @@ const Modelos = (() => {
       return botao;
     }));
 
+    anexarTempo(dias, !cidade || Boolean(propria));
     const dia = dias[escolhido];
     desenharAlerta(d, dias);
     desenharPorque(d, dia, regiao);

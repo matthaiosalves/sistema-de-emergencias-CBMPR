@@ -133,7 +133,7 @@ O painel mostra sempre as **últimas 24 horas**, e o filtro lista todos os 399 m
 
 Use a busca e os filtros de **município** e **tipo** para ver só o que interessa. A busca olha cidade, rua, natureza, tipo, unidade, veículos, registro e horário; todas as palavras digitadas precisam aparecer (em qualquer ordem, sem se importar com acento ou maiúsculas), por exemplo `cascavel colisão`. Os dados das vítimas não entram na busca.
 
-A coluna de destaques da Visão geral abre com o **tempo agora**: sem município escolhido, temperatura, condição, chuva do dia e vento das 8 principais cidades; com um município, a temperatura e a sensação, a umidade, o vento e as rajadas, a chuva e a mínima, a máxima e a chance de chuva do dia. Vem do Open-Meteo (o mesmo do modelo de previsão), renovado a cada 10 minutos, e só as coordenadas do município saem do computador. `CLIMA=0` desliga o card e a previsão com clima.
+Uma faixa fina abaixo dos indicadores (Visão geral e Ocorrências) mostra o **tempo agora**: sem município escolhido, uma pílula por cidade com temperatura e chuva das 8 principais; com um município, temperatura, sensação, umidade, vento e rajadas, chuva e mínima, máxima e chance de chuva do dia. Um aviso laranja aparece quando há **chuva de 30 mm ou mais**, ou **rajadas de 60 km/h ou mais**, previstas para hoje. Na aba **Previsão**, cada dia também traz o tempo previsto (ícone, máxima e mínima, chuva), com a chuva forte destacada. Vem do Open-Meteo (o mesmo do modelo de previsão), renovado a cada 10 minutos, e só as coordenadas do município saem do computador. `CLIMA=0` desliga o card e a previsão com clima.
 
 | Ícone | Tipo |
 |:---:|---|

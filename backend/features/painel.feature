@@ -154,6 +154,15 @@ Funcionalidade: Painel de ocorrências em tempo real
     Então vejo o tempo dele: temperatura e sensação, umidade, vento e rajadas, chuva agora e a mínima, a máxima e a chuva do dia
     E só as coordenadas do município saem do computador, nunca o nome nem dados de ocorrências
 
+  Cenário: Ver o tempo previsto de cada dia na previsão
+    Quando abro a Previsão
+    Então cada dia mostra o ícone do tempo, a máxima e a mínima e a chuva prevista
+    E a chuva forte (30 mm ou mais) fica destacada
+
+  Cenário: Avisar de chuva ou vento forte previsto
+    Quando há chuva de 30 mm ou mais, ou rajadas de 60 km/h ou mais, previstas para hoje
+    Então a faixa do tempo mostra um aviso, no estado ou no município
+
   Cenário: Recolher o menu lateral
     Quando clico em recolher o menu no computador
     Então o menu fica só com os ícones e o conteúdo ganha espaço

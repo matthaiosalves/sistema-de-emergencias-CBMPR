@@ -4,7 +4,11 @@ const assert = require("node:assert");
 const { criarClima } = require("../src/clima");
 
 const atual = { temperature_2m: 27.4, apparent_temperature: 29.1, relative_humidity_2m: 55, precipitation: 0.2, weather_code: 61, wind_speed_10m: 12.3, wind_gusts_10m: 25.8, time: "2026-12-20T15:00" };
-const diario = { temperature_2m_max: [31.2], temperature_2m_min: [18.4], precipitation_sum: [4.6], precipitation_probability_max: [70] };
+const diario = {
+    time: ["2026-12-20", "2026-12-21", "2026-12-22"], weather_code: [61, 0, 95],
+    temperature_2m_max: [31.2, 33.0, 24.6], temperature_2m_min: [18.4, 19.0, 17.2],
+    precipitation_sum: [4.6, 0, 45.2], precipitation_probability_max: [70, 5, 95], wind_gusts_10m_max: [40, 30, 72],
+};
 const resposta = () => ({ ok: true, status: 200, json: async () => ({ current: atual, daily: diario }) });
 
 function falso(corpo = resposta) {
@@ -22,6 +26,13 @@ test("Cenário: Ver o tempo agora no estado e em cada município", async () => {
         { t: 27, s: 29, u: 55, v: 12, r: 26, ch: 0.2, max: 31, min: 18, dia: 4.6, p: 70 },
     );
     assert.strictEqual(c.descricao, "Chuva");
+    // Os próximos dias vêm junto, para a Previsão mostrar o tempo ao lado de cada dia.
+    assert.strictEqual(c.dias.length, 3);
+    assert.deepStrictEqual(
+        { dia: c.dias[2].dia, max: c.dias[2].max, min: c.dias[2].min, chuva: c.dias[2].chuva, prob: c.dias[2].prob, rajada: c.dias[2].rajada, descricao: c.dias[2].descricao },
+        { dia: "2026-12-22", max: 25, min: 17, chuva: 45.2, prob: 95, rajada: 72, descricao: "Tempestade" },
+    );
+    assert.strictEqual(c.aviso, null, "hoje (4,6 mm, rajadas de 40) não pede aviso");
     assert.ok(c.icone);
     assert.strictEqual(c.municipio, "CASCAVEL");
 
@@ -40,6 +51,24 @@ test("Cenário: Ver o tempo agora no estado e em cada município (várias cidade
     assert.strictEqual(estado.estado.length, 8);
     assert.strictEqual(estado.estado[0].municipio, "CURITIBA");
     assert.strictEqual(estado.estado[0].temperatura, 27);
+});
+
+test("Cenário: Avisar de chuva ou vento forte previsto", async () => {
+    const forte = (chuva, rajada) => ({ ok: true, status: 200, json: async () => ({ current: atual, daily: { ...diario, precipitation_sum: [chuva, 0, 0], wind_gusts_10m_max: [rajada, 30, 30] } }) });
+    assert.match((await criarClima({ buscar: async () => forte(45, 40) })("CASCAVEL")).aviso, /Chuva forte prevista hoje/);
+    assert.match((await criarClima({ buscar: async () => forte(2, 75) })("CASCAVEL")).aviso, /Rajadas fortes previstas hoje/);
+    assert.strictEqual((await criarClima({ buscar: async () => forte(29, 59) })("CASCAVEL")).aviso, null);
+});
+
+test("Cenário: Tempo dos próximos dias para o estado inteiro", async () => {
+    const { buscar } = falso((url) => {
+        const n = url.match(/latitude=([^&]+)/)[1].split(",").length;
+        return { ok: true, status: 200, json: async () => Array.from({ length: n }, () => ({ current: atual, daily: diario })) };
+    });
+    const estado = await criarClima({ buscar })("");
+    // Para o estado, cada dia é a média das principais cidades.
+    assert.strictEqual(estado.dias.length, 3);
+    assert.deepStrictEqual([estado.dias[0].max, estado.dias[2].chuva], [31, 45.2]);
 });
 
 test("Cenário: O tempo é reaproveitado por alguns minutos", async () => {

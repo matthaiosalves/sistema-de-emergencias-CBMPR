@@ -462,11 +462,19 @@ main:has(.area[data-aba="config"]) :is(.indicadores, .filtros) { display: none; 
 }
 @media print { .area:not([data-aba="config"]) > #painel-config { display: none !important; } }
 
-/* ---------- tempo agora ---------- */
-#tempo { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--linha); }
-#tempo[hidden] { display: none; }
-.tempo-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
-.tempo-lista strong { font-size: 22px; }
-.tempo-tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
-.tempo-tabela th { text-align: left; color: var(--fraco); font-weight: 600; padding: 2px 6px 4px 0; }
-.tempo-tabela td { padding: 3px 6px 3px 0; border-top: 1px solid var(--linha); }
+/* ---------- tempo agora: faixa fina abaixo dos indicadores ---------- */
+.tempo-faixa { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; box-shadow: var(--sombra); min-width: 0; }
+.tempo-faixa[hidden] { display: none; }
+.tempo-faixa h2 { margin: 0; flex: none; font-size: 12px; text-transform: uppercase; color: var(--fraco); }
+.tempo-chips { display: flex; flex: 1; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.tempo-chip { flex: none; display: inline-flex; align-items: baseline; gap: 2px; padding: 2px 7px; border: 1px solid var(--linha); border-radius: 99px; font-size: 12px; white-space: nowrap; }
+.tempo-chip b { font-size: 11px; margin-right: 2px; }
+.tempo-chip small { color: var(--fraco); }
+.tempo-principal strong { font-size: 16px; }
+.tempo-forte, .tempo-aviso { border-color: var(--n-alto); background: color-mix(in srgb, var(--n-alto) 14%, transparent); }
+main:has(.area:not([data-aba="geral"]):not([data-aba="lista"])) > #tempo { display: none; }
+@media (max-width: 700px) { .tempo-faixa { flex-wrap: wrap; } }
+@media print { #tempo { display: none !important; } }
+#p-dias button small { display: block; font-size: 11px; font-weight: 400; opacity: .85; white-space: nowrap; }
+#p-dias button small.forte { font-weight: 700; color: var(--n-alto); }
+#p-dias button[aria-pressed=true] small.forte { color: inherit; }

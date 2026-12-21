@@ -13,37 +13,40 @@ const Clima = (() => {
     return e;
   }
 
-  const temp = (n) => (n === null ? "–" : `${n} °C`);
+  const temp = (n) => (n === null || n === undefined ? "–" : `${n} °C`);
+
+  function chip(partes, classe = "", dica = "") {
+    const c = criar("span", undefined, `tempo-chip ${classe}`.trim());
+    if (dica) c.title = dica;
+    for (const [tag, texto] of partes) c.append(criar(tag, texto));
+    return c;
+  }
+
+  // Quem tem chuva ou rajadas fortes previstas hoje, num aviso só.
+  function avisoDoEstado(lista) {
+    const com = (inicio) => lista.filter((c) => c.aviso?.startsWith(inicio)).map((c) => c.municipio);
+    const partes = [["Chuva forte", com("Chuva")], ["Rajadas fortes", com("Rajadas")]].filter(([, nomes]) => nomes.length);
+    return partes.length ? chip([["b", "⚠"], ["span", ` ${partes.map(([nome, nomes]) => `${nome} hoje em ${nomes.join(", ")}`).join(" · ")}`]], "tempo-aviso") : null;
+  }
 
   function cidade(c) {
-    const linhas = [
-      [`${c.icone} ${temp(c.temperatura)}`, `${c.descricao}. Sensação de ${temp(c.sensacao)}.`],
-      ["Hoje", `mínima ${temp(c.min)}, máxima ${temp(c.max)}; chuva de ${numero(c.chuvaDia ?? 0)} mm${c.probChuva === null ? "" : ` (${c.probChuva}% de chance)`}.`],
-      ["Agora", `umidade ${c.umidade}%, vento de ${c.vento} km/h com rajadas de ${c.rajada} km/h, chuva de ${numero(c.chuva ?? 0)} mm na última hora.`],
+    const fatos = [
+      chip([["strong", `${c.icone} ${temp(c.temperatura)}`], ["span", ` ${c.descricao} · sensação ${temp(c.sensacao)}`]], "tempo-principal"),
+      chip([["span", `mín ${temp(c.min)} · máx ${temp(c.max)}`]], "", "Mínima e máxima de hoje"),
+      chip([["span", `chuva hoje ${numero(c.chuvaDia ?? 0)} mm${c.probChuva === null ? "" : ` (${c.probChuva}%)`}`]], "", "Chuva prevista para hoje e a chance de chover"),
+      chip([["span", `vento ${c.vento} km/h · rajadas ${c.rajada} km/h`]], "", "Agora"),
+      chip([["span", `umidade ${c.umidade}%`]], "", `Chuva na última hora: ${numero(c.chuva ?? 0)} mm`),
     ];
-    const lista = criar("ul", undefined, "tempo-lista");
-    lista.append(...linhas.map(([nome, texto], i) => {
-      const li = criar("li");
-      li.append(criar(i === 0 ? "strong" : "b", nome), criar("span", ` ${texto}`));
-      return li;
-    }));
-    return lista;
+    return c.aviso ? [chip([["b", "⚠"], ["span", ` ${c.aviso}`]], "tempo-aviso"), ...fatos] : fatos;
   }
 
   function estado(lista) {
-    const tabela = criar("table", undefined, "tempo-tabela");
-    const cab = criar("tr");
-    cab.append(...["Cidade", "Agora", "Chuva hoje", "Vento"].map((t) => criar("th", t)));
-    tabela.append(cab);
-    for (const c of lista) {
-      const linha = criar("tr");
-      linha.append(
-        criar("td", c.municipio), criar("td", `${c.icone} ${temp(c.temperatura)} · ${c.descricao}`),
-        criar("td", `${numero(c.chuvaDia ?? 0)} mm`), criar("td", `${c.vento} km/h`),
-      );
-      tabela.append(linha);
-    }
-    return tabela;
+    const aviso = avisoDoEstado(lista);
+    const cidades = lista.map((c) => chip(
+      [["b", c.municipio], ["span", ` ${c.icone} ${temp(c.temperatura)}`], ...((c.chuvaDia ?? 0) >= 1 ? [["small", ` ${numero(c.chuvaDia)} mm`]] : [])],
+      c.aviso ? "tempo-forte" : "", `${c.descricao}. Chuva hoje ${numero(c.chuvaDia ?? 0)} mm, vento ${c.vento} km/h.`,
+    ));
+    return aviso ? [aviso, ...cidades] : cidades;
   }
 
   async function carregar(municipio = "") {
@@ -53,9 +56,9 @@ const Clima = (() => {
     // Sem internet ou com CLIMA=0, o card simplesmente não aparece.
     if (!resposta?.ok) { el("tempo").hidden = true; return; }
     const dados = await resposta.json();
-    el("tempo").querySelector("h2").textContent = municipio ? `Tempo agora em ${dados.municipio}` : "Tempo agora nas principais cidades";
-    el("tempo-conteudo").replaceChildren(dados.estado ? estado(dados.estado) : cidade(dados));
-    el("tempo-nota").textContent = "Dados do Open-Meteo, atualizados a cada 10 minutos. Só as coordenadas das cidades são enviadas ao serviço.";
+    el("tempo-titulo").textContent = municipio ? `Tempo agora · ${dados.municipio}` : "Tempo agora";
+    el("tempo-conteudo").replaceChildren(...(dados.estado ? estado(dados.estado) : cidade(dados)));
+    el("tempo-titulo").title = "Dados do Open-Meteo, atualizados a cada 10 minutos. Só as coordenadas das cidades são enviadas ao serviço.";
     el("tempo").hidden = false;
   }
 

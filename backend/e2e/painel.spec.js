@@ -168,21 +168,43 @@ test("Cenário: Usar o painel no celular", async ({ page }, info) => {
 const modal = (page) => page.locator("#detalhes");
 
 test("Cenário: Ver o tempo agora no estado e em cada município", async ({ page }, info) => {
-    if (info.project.name !== "desktop") return; // o card fica na coluna de destaques da visão geral
+    if (info.project.name === "celular") return; // a faixa tem rolagem própria; o layout do celular é outro
     const tempo = page.locator("#tempo");
-    await expect(tempo).toContainText("Tempo agora nas principais cidades");
-    await expect(tempo.locator("tr", { hasText: "CURITIBA" })).toContainText("21 °C");
-    await expect(tempo.locator("tr", { hasText: "LONDRINA" })).toContainText("29 °C");
+    await expect(page.locator("#tempo-titulo")).toHaveText("Tempo agora");
+    await expect(tempo.locator(".tempo-chip", { hasText: "CURITIBA" })).toContainText("21 °C");
+    await expect(tempo.locator(".tempo-chip:not(.tempo-aviso)", { hasText: "LONDRINA" })).toContainText("29 °C");
+    // Aviso para quem tem rajadas fortes previstas.
+    await expect(tempo.locator(".tempo-aviso")).toContainText("Rajadas fortes hoje em LONDRINA");
     await page.getByLabel("Município").selectOption("CASCAVEL");
-    await expect(tempo).toContainText("Tempo agora em CASCAVEL");
-    await expect(tempo).toContainText("27 °C");
-    await expect(tempo).toContainText("Sensação de 29 °C");
-    await expect(tempo).toContainText("mínima 18 °C, máxima 31 °C");
-    await expect(tempo).toContainText("70% de chance");
-    await expect(tempo).toContainText("rajadas de 26 km/h");
-    await expect(tempo).toContainText("Só as coordenadas");
+    await expect(page.locator("#tempo-titulo")).toHaveText("Tempo agora · CASCAVEL");
+    for (const texto of ["27 °C", "sensação 29 °C", "mín 18 °C · máx 31 °C", "chuva hoje 4,6 mm (70%)", "vento 12 km/h · rajadas 26 km/h", "umidade 55%"]) {
+        await expect(tempo).toContainText(texto);
+    }
+    await expect(tempo.locator(".tempo-aviso")).toContainText("Chuva forte prevista hoje");
+    await expect(page.locator("#tempo-titulo")).toHaveAttribute("title", /Só as coordenadas/);
+    // É uma faixa fina, de largura total, e não um card espremido numa coluna.
+    const caixa = await tempo.boundingBox();
+    expect(caixa.height).toBeLessThan(70);
+    expect(caixa.width).toBeGreaterThan(600);
     await page.getByLabel("Município").selectOption("");
-    await expect(tempo).toContainText("principais cidades");
+    await expect(page.locator("#tempo-titulo")).toHaveText("Tempo agora");
+    // Só aparece na visão geral e nas ocorrências.
+    await page.getByRole("tab", { name: "Análise" }).click();
+    await expect(tempo).toBeHidden();
+});
+
+test("Cenário: Ver o tempo previsto de cada dia na previsão", async ({ page }) => {
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    const dias = page.locator("#p-dias button");
+    await expect(dias.first().locator("small")).toContainText("31°/18°");
+    await expect(dias.first().locator("small")).toContainText("4,6 mm");
+    // Chuva forte (45 mm) fica destacada.
+    await expect(dias.nth(1).locator("small")).toHaveClass(/forte/);
+    await expect(dias.nth(1).locator("small")).toHaveAttribute("title", /Tempestade/);
+    await expect(dias.nth(2).locator("small")).not.toHaveClass(/forte/);
+    // Cada botão traz o tempo uma vez só, mesmo depois de redesenhar.
+    await dias.nth(3).click();
+    await expect(dias.nth(0).locator("small")).toHaveCount(1);
 });
 
 test("Cenário: Buscar por cidade, rua ou qualquer parte da ocorrência", async ({ page }) => {
@@ -625,11 +647,16 @@ test("Cenário: Os arquivos do painel não ficam velhos no navegador", async ({ 
 });
 
 // Hoje (02/03, meio-dia): em Cascavel 20 ocorrências entre 8h e 11h; no estado, 8 por hora.
-const tempoDe = (municipio, temperatura) => ({
+const diasDeTempo = [4.6, 45.2, 0, 1, 0, 0, 2].map((chuva, i) => ({
+    dia: `2026-03-0${i + 2}`, descricao: chuva >= 30 ? "Tempestade" : "Céu limpo", icone: chuva >= 30 ? "⛈️" : "☀️", max: 31, min: 18, chuva, prob: 70, rajada: 26,
+}));
+const tempoDe = (municipio, temperatura, aviso = null) => ({
     municipio, temperatura, sensacao: temperatura + 2, umidade: 55, chuva: 0.2, vento: 12, rajada: 26,
-    descricao: "Céu limpo", icone: "☀️", max: 31, min: 18, chuvaDia: 4.6, probChuva: 70,
+    descricao: "Céu limpo", icone: "☀️", max: 31, min: 18, chuvaDia: 4.6, probChuva: 70, dias: diasDeTempo, aviso,
 });
-const climaFalso = (municipio) => (municipio ? tempoDe(municipio.toUpperCase(), 27) : { estado: [tempoDe("CURITIBA", 21), tempoDe("LONDRINA", 29)] });
+const climaFalso = (municipio) => (municipio
+    ? tempoDe(municipio.toUpperCase(), 27, municipio === "CASCAVEL" ? "Chuva forte prevista hoje (30 mm ou mais)." : null)
+    : { estado: [tempoDe("CURITIBA", 21), tempoDe("LONDRINA", 29, "Rajadas fortes previstas hoje (60 km/h ou mais).")], dias: diasDeTempo });
 
 let hojeEscolhido = null; // cada teste pode definir o que "já aconteceu hoje"
 function hojeFalso(municipio) {
