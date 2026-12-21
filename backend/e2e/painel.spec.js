@@ -218,9 +218,6 @@ test("Cenário: Mostrar quais ocorrências já foram atualizadas", async ({ page
     await expect(r1.locator(".marca")).toHaveAttribute("title", /Atualizada pelos bombeiros às \d{2}:\d{2}/);
     await expect(r2.locator(".marca.espera")).toHaveText("○");
     await expect(r2.locator(".marca")).toHaveAttribute("title", /Ainda como foi registrada.*vítimas e veículos/);
-    // A legenda explica os dois sinais.
-    await expect(page.locator("#legenda-atualizada")).toContainText("atualizada pelos bombeiros");
-    await expect(page.locator("#legenda-atualizada")).toContainText("ainda como foi registrada");
     // No modal também aparece a situação.
     await r1.click();
     await expect(modal(page)).toContainText("Atualizada pelos bombeiros");
@@ -231,7 +228,6 @@ test("Cenário: Mostrar quais ocorrências já foram atualizadas", async ({ page
     // Sem a informação (sem banco), não há sinal nenhum nem legenda.
     publicar(iniciais);
     await expect(page.locator("#linhas .marca")).toHaveCount(0);
-    await expect(page.locator("#legenda-atualizada")).toBeHidden();
 });
 
 test("Cenário: Buscar por cidade, rua ou qualquer parte da ocorrência", async ({ page }) => {

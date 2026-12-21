@@ -168,7 +168,7 @@ Funcionalidade: Painel de ocorrências em tempo real
     Quando olho a lista de ocorrências
     Então as que já mudaram depois do registro têm um ✔ com o horário da atualização
     E as que continuam como foram registradas têm um ○ avisando que podem faltar vítimas e veículos
-    E uma legenda explica os dois sinais, e o modal mostra a mesma situação
+    E o modal mostra a mesma situação
 
   Cenário: Recolher o menu lateral
     Quando clico em recolher o menu no computador

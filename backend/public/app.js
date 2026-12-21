@@ -173,7 +173,6 @@ function desenhar() {
   const visiveis = lista.slice(0, 300);
   $("contagem").textContent = lista.length > visiveis.length ? `(300 mais recentes de ${lista.length})` : `(${lista.length})`;
   $("linhas").replaceChildren(...visiveis.map(linhaOcorrencia));
-  $("legenda-atualizada").hidden = !visiveis.some((o) => o.atualizadaEm !== undefined);
 }
 
 const ROTULOS = { aguardando: "⏸ Aguardando", rodando: "⏳ Executando", ok: "✅ Concluído", erro: "❌ Falhou" };
