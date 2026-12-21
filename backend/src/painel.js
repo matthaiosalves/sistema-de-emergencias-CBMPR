@@ -49,8 +49,8 @@ function resumirVitimas(texto) {
     };
 }
 
-const publicar = ({ registro, obm, dataHora, municipio, endereco, natureza, vitimas, veiculos }) => ({
-    registro, obm, dataHora, municipio, endereco, natureza, veiculos,
+const publicar = ({ registro, obm, dataHora, municipio, endereco, natureza, vitimas, veiculos, atualizadaEm }) => ({
+    registro, obm, dataHora, municipio, endereco, natureza, veiculos, atualizadaEm,
     vitimas: resumirVitimas(vitimas),
 });
 

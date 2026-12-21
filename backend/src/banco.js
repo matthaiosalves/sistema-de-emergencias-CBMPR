@@ -105,6 +105,18 @@ function criarBanco(url, { esquema } = {}) {
                 throw erro;
             }
         },
+        // Quando cada registro mudou depois de coletado (os bombeiros preenchem vítimas e veículos aos poucos).
+        // Devolve registro -> instante da atualização (ISO, UTC), ou null se continua como foi registrado.
+        async situacao(registros) {
+            await preparar();
+            const { rows } = await consultar(
+                `SELECT registro, atualizada_em > coletada_em AS atualizada,
+                        to_char(atualizada_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS quando
+                 FROM ocorrencias WHERE registro = ANY($1)`,
+                [registros],
+            );
+            return new Map(rows.map((r) => [r.registro, r.atualizada ? r.quando : null]));
+        },
         async diasCarregados() {
             await preparar();
             const { rows } = await consultar("SELECT to_char(dia, 'YYYY-MM-DD') AS dia FROM dias_carregados");
@@ -126,6 +138,11 @@ function comGravacao(buscar, banco, { log = console.log, erro = console.error } 
         try {
             const { novas, atualizadas } = await banco.salvar(ocorrencias);
             if (novas || atualizadas) log(`💾 Banco: ${novas} nova(s), ${atualizadas} atualizada(s).`);
+            // Marca quais já foram atualizadas pelos bombeiros depois do registro; sem isso a lista sai sem marcação.
+            if (banco.situacao) {
+                const situacao = await banco.situacao(ocorrencias.map((o) => o.registro));
+                for (const o of ocorrencias) o.atualizadaEm = situacao.get(o.registro) ?? null;
+            }
         } catch (falha) {
             erro(`Não foi possível gravar no banco: ${falha.message || falha.code}`);
         }

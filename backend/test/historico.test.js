@@ -53,6 +53,28 @@ test("Cenário: Falha no banco não interrompe o alerta", async () => {
     assert.match(erros[0], /banco fora/);
 });
 
+test("Cenário: Marcar as ocorrências já atualizadas pelos bombeiros", async () => {
+    const consultados = [];
+    const banco = {
+        salvar: async () => ({ novas: 0, atualizadas: 0 }),
+        // R1 mudou depois de coletada; R2 continua como foi registrada; R3 ainda não está no banco.
+        situacao: async (registros) => (consultados.push(registros), new Map([["R1", "2026-12-20T23:50:00Z"], ["R2", null]])),
+    };
+    const lista = await comGravacao(async () => [ocorrencia("R1"), ocorrencia("R2"), ocorrencia("R3")], banco, { log: () => {} })();
+    assert.deepStrictEqual(consultados[0], ["R1", "R2", "R3"]);
+    assert.deepStrictEqual(lista.map((o) => o.atualizadaEm), ["2026-12-20T23:50:00Z", null, null]);
+
+    // Sem a informação do banco, a lista sai como veio, sem marcação.
+    const erros = [];
+    const sem = await comGravacao(
+        async () => [ocorrencia("R1")],
+        { salvar: async () => ({ novas: 0, atualizadas: 0 }), situacao: async () => { throw new Error("banco fora"); } },
+        { log: () => {}, erro: (m) => erros.push(m) },
+    )();
+    assert.strictEqual(sem[0].atualizadaEm, undefined);
+    assert.match(erros[0], /banco fora/);
+});
+
 test("Cenário: Carregar o histórico por período", async () => {
     assert.deepStrictEqual(datasEntre("2026-02-27", "2026-03-01"), ["2026-02-27", "2026-02-28", "2026-03-01"]);
     assert.throws(() => datasEntre("2026-03-02", "2026-03-01"));

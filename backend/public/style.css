@@ -103,6 +103,11 @@ th { position: sticky; top: 0; z-index: 1; background: var(--cartao); color: var
 .lista tbody tr.nova td { background: var(--novo); }
 .lista td:first-child { border-left: 4px solid var(--cor, var(--linha)); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lista td b { display: block; font-weight: 600; }
+.hora-linha { display: flex; align-items: center; gap: 6px; }
+.marca { font-style: normal; font-size: 0.8rem; line-height: 1; }
+.marca.ok { color: #1a7f37; font-weight: 700; }
+.marca.espera { color: var(--fraco); }
+.legenda-marcas { margin: 0 0 8px; color: var(--fraco); font-size: 0.8rem; }
 .lista td small { display: block; color: var(--fraco); }
 .etiqueta { display: inline-block; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--critico); color: var(--critico); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .historico { font-size: 12px; }

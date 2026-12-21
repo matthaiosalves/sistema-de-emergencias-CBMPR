@@ -98,12 +98,29 @@ function linhaOcorrencia(o) {
   const [data, hora] = o.dataHora.split(" ");
   const vitimas = textoVitimas(o.vitimas);
   linha.append(
-    celula(criar("b", hora), criar("small", data.slice(0, 5))),
+    celula(criar("div", undefined, "hora-linha"), criar("small", data.slice(0, 5))),
     celula(criar("b", `${icone} ${o.natureza}`), criar("small", o.registro)),
     celula(criar("b", o.municipio), criar("small", o.endereco)),
     vitimas ? celula(criar("span", vitimas, "etiqueta")) : celula(),
   );
+  // Quem preenche aos poucos são os bombeiros: ✔ já foi atualizada, ○ continua como foi registrada.
+  const topo = linha.querySelector(".hora-linha");
+  topo.append(criar("b", hora));
+  const marca = marcaDeAtualizacao(o);
+  if (marca) topo.append(marca);
   return linha;
+}
+
+const horaLocal = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+function marcaDeAtualizacao(o) {
+  if (o.atualizadaEm === undefined) return null; // sem banco não há como saber
+  const atualizada = Boolean(o.atualizadaEm);
+  const marca = criar("i", atualizada ? "✔" : "○", `marca ${atualizada ? "ok" : "espera"}`);
+  marca.title = atualizada
+    ? `Atualizada pelos bombeiros às ${horaLocal(o.atualizadaEm)}: vítimas, veículos e unidade já estão como informados.`
+    : "Ainda como foi registrada: vítimas e veículos podem não estar preenchidos.";
+  return marca;
 }
 
 function anel(id, parte, total) {
@@ -156,6 +173,7 @@ function desenhar() {
   const visiveis = lista.slice(0, 300);
   $("contagem").textContent = lista.length > visiveis.length ? `(300 mais recentes de ${lista.length})` : `(${lista.length})`;
   $("linhas").replaceChildren(...visiveis.map(linhaOcorrencia));
+  $("legenda-atualizada").hidden = !visiveis.some((o) => o.atualizadaEm !== undefined);
 }
 
 const ROTULOS = { aguardando: "⏸ Aguardando", rodando: "⏳ Executando", ok: "✅ Concluído", erro: "❌ Falhou" };
@@ -234,6 +252,9 @@ function mostrarDetalhes() {
     ["Veículos", o.veiculos || "Nenhum informado"],
     ["Unidade", o.obm || "Não informada"],
     ["Registro", o.registro],
+    ...(o.atualizadaEm === undefined ? [] : [["Situação", o.atualizadaEm
+      ? `Atualizada pelos bombeiros às ${horaLocal(o.atualizadaEm)}`
+      : "Ainda como foi registrada (podem faltar vítimas e veículos)"]]),
   ];
   $("d-campos").replaceChildren(...campos.flatMap(([nome, valor]) => [criar("dt", nome), criar("dd", valor)]));
   // O endereço só vai para o Google ou o Waze se a pessoa clicar no botão.

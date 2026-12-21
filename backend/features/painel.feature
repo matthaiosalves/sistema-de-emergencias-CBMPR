@@ -163,6 +163,13 @@ Funcionalidade: Painel de ocorrências em tempo real
     Quando há chuva de 30 mm ou mais, ou rajadas de 60 km/h ou mais, previstas para hoje
     Então a faixa do tempo mostra um aviso, no estado ou no município
 
+  Cenário: Mostrar quais ocorrências já foram atualizadas
+    Dado que os bombeiros preenchem vítimas e veículos aos poucos, depois do registro
+    Quando olho a lista de ocorrências
+    Então as que já mudaram depois do registro têm um ✔ com o horário da atualização
+    E as que continuam como foram registradas têm um ○ avisando que podem faltar vítimas e veículos
+    E uma legenda explica os dois sinais, e o modal mostra a mesma situação
+
   Cenário: Recolher o menu lateral
     Quando clico em recolher o menu no computador
     Então o menu fica só com os ícones e o conteúdo ganha espaço

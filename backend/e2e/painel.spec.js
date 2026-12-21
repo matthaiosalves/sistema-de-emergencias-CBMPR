@@ -207,6 +207,33 @@ test("Cenário: Ver o tempo previsto de cada dia na previsão", async ({ page })
     await expect(dias.nth(0).locator("small")).toHaveCount(1);
 });
 
+test("Cenário: Mostrar quais ocorrências já foram atualizadas", async ({ page }) => {
+    publicar([
+        { ...iniciais[0], atualizadaEm: "2026-12-20T23:50:00Z" },   // já mudou depois do registro
+        { ...iniciais[1], atualizadaEm: null },                    // ainda como foi registrada
+    ]);
+    const r1 = page.locator("#linhas tr", { hasText: "R1" });
+    const r2 = page.locator("#linhas tr", { hasText: "R2" });
+    await expect(r1.locator(".marca.ok")).toHaveText("✔");
+    await expect(r1.locator(".marca")).toHaveAttribute("title", /Atualizada pelos bombeiros às \d{2}:\d{2}/);
+    await expect(r2.locator(".marca.espera")).toHaveText("○");
+    await expect(r2.locator(".marca")).toHaveAttribute("title", /Ainda como foi registrada.*vítimas e veículos/);
+    // A legenda explica os dois sinais.
+    await expect(page.locator("#legenda-atualizada")).toContainText("atualizada pelos bombeiros");
+    await expect(page.locator("#legenda-atualizada")).toContainText("ainda como foi registrada");
+    // No modal também aparece a situação.
+    await r1.click();
+    await expect(modal(page)).toContainText("Atualizada pelos bombeiros");
+    await modal(page).getByRole("button", { name: "Fechar" }).click();
+    await r2.click();
+    await expect(modal(page)).toContainText("Ainda como foi registrada");
+    await modal(page).getByRole("button", { name: "Fechar" }).click();
+    // Sem a informação (sem banco), não há sinal nenhum nem legenda.
+    publicar(iniciais);
+    await expect(page.locator("#linhas .marca")).toHaveCount(0);
+    await expect(page.locator("#legenda-atualizada")).toBeHidden();
+});
+
 test("Cenário: Buscar por cidade, rua ou qualquer parte da ocorrência", async ({ page }) => {
     publicar([{ ...iniciais[0], veiculos: "Automóvel - FIAT, Cor: Prata" }, iniciais[1]]);
     const busca = page.getByLabel("Buscar", { exact: true });
