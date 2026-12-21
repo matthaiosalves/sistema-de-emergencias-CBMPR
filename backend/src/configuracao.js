@@ -20,7 +20,9 @@ function abrirConfiguracao({ arquivo, padrao }) {
 
     const url = () => salvo.webhook ?? padrao.webhook ?? "";
     const ativo = () => Boolean(url()) && (salvo.discordAtivo ?? true);
-    const intervaloS = () => salvo.intervaloS ?? padrao.intervaloS;
+    // Valor guardado fora da faixa (arquivo editado à mão) não vale: cai no padrão, que nunca é menor que o mínimo.
+    const valido = (s) => Number.isInteger(s) && s >= MINIMO_S && s <= MAXIMO_S;
+    const intervaloS = () => (valido(salvo.intervaloS) ? salvo.intervaloS : Math.max(MINIMO_S, padrao.intervaloS));
 
     function gravar() {
         if (!arquivo) return;

@@ -53,6 +53,15 @@ test("Cenário: Mudar o intervalo da consulta", () => {
     assert.strictEqual(c.intervaloMs(), 15000);
 });
 
+test("Cenário: O intervalo nunca fica abaixo de 10 segundos, nem por arquivo editado", () => {
+    const f = arquivo();
+    for (const ruim of [3, 0, -5, "x"]) {
+        fs.writeFileSync(f, JSON.stringify({ intervaloS: ruim }));
+        const c = abrirConfiguracao({ arquivo: f, padrao: { webhook: "", intervaloS: 90 } });
+        assert.ok(c.intervaloMs() >= 10000, `valor ${ruim} não pode valer`);
+    }
+});
+
 test("Cenário: As configurações ficam salvas", () => {
     const f = arquivo();
     const a = abrirConfiguracao({ arquivo: f, padrao: { webhook: "", intervaloS: 90 } });

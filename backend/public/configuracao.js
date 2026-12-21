@@ -75,6 +75,9 @@ const Configuracao = (() => {
   el("cfg-form-intervalo").onsubmit = (e) => {
     e.preventDefault();
     const valor = Number(el("cfg-intervalo").value);
+    if (!Number.isInteger(valor) || valor < Number(el("cfg-intervalo").min)) {
+      return aviso(`O intervalo precisa ser entre ${el("cfg-intervalo").min} e ${el("cfg-intervalo").max} segundos.`, true);
+    }
     return salvar({ intervaloS: valor }, `Intervalo de ${valor} s salvo. A próxima consulta já usa o novo valor.`);
   };
 
