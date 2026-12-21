@@ -44,6 +44,19 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     E vejo se o dia está no ritmo previsto, acima ou abaixo
     E o gráfico por hora mostra o que já aconteceu ao lado do previsto
 
+  Cenário: Variação normal não vira alarme
+    Dado que Cascavel tem 16,3 previstos e já aconteceram 18 ocorrências
+    Quando abro a previsão do dia
+    Então o card diz que está dentro do esperado e a menos de 10% do previsto, sem dizer que a previsão ficou curta
+
+  Cenário: Passar um pouco do previsto pede atenção
+    Dado que passou de 1,5 desvios do previsto, o desvio sendo a raiz do previsto
+    Então o card diz que está um pouco fora do normal, em amarelo
+
+  Cenário: Passar muito do previsto é dia atípico
+    Dado que passou de 2,5 desvios do previsto
+    Então o card diz que está bem fora do previsto, em laranja
+
   Cenário: O alerta não fecha sozinho
     Dado que apareceu um alerta da previsão
     Então ele continua na barra do topo, sem botão para dispensar

@@ -153,16 +153,34 @@ const Modelos = (() => {
     const real = h.total;
     const arredonda = (n) => numero(Math.round(n * 10) / 10);
     const relogio = `${String(h.hora).padStart(2, "0")}:${String(h.minuto).padStart(2, "0")}`;
-    const folga = real - ate;
-    const ritmo = real > ate * 1.25 + 1 ? "acima" : real < ate * 0.75 - 1 ? "abaixo" : "no";
-    cartao.dataset.nivel = { acima: "alto", abaixo: "atencao", no: "" }[ritmo];
-    const porcento = ate >= 1 ? ` (${folga >= 0 ? "+" : ""}${Math.round((real / ate - 1) * 100)}% do esperado até agora)` : "";
+    // O acaso numa contagem varia com a raiz do esperado; só fugir muito disso conta como fora do normal.
+    // 0 = dentro do esperado (até 1,5 desvio), 1 = um pouco fora (até 2,5), 2 = bem fora.
+    const gravidade = (desvios) => (Math.abs(desvios) <= 1.5 ? 0 : Math.abs(desvios) <= 2.5 ? 1 : 2);
+    const ritmoNivel = gravidade((real - ate) / Math.sqrt(Math.max(ate, 1)));
+    const previsto = dia.total;
+    const acima = real >= ate;
+    const porcento = ate >= 1 ? ` (${real >= ate ? "+" : ""}${Math.round((real / ate - 1) * 100)}% do esperado até agora)` : "";
     const frases = [
-      `Até as ${relogio} ${real === 1 ? "já aconteceu 1 ocorrência" : `já aconteceram ${inteiroBr(real)} ocorrências`} ${lugar}: o modelo esperava ${arredonda(ate)} até agora e ${arredonda(dia.total)} no dia todo.`,
-      ritmo === "no" ? `O dia está no ritmo previsto${porcento}.` : `O dia está ${ritmo === "acima" ? "acima" : "abaixo"} do ritmo previsto${porcento}.`,
+      `Até as ${relogio} ${real === 1 ? "já aconteceu 1 ocorrência" : `já aconteceram ${inteiroBr(real)} ocorrências`} ${lugar}: o modelo esperava ${arredonda(ate)} até agora e ${arredonda(previsto)} no dia todo.`,
+      ritmoNivel === 0 ? `O dia está dentro do esperado até agora${porcento}.`
+        : `O dia está ${acima ? "acima" : "abaixo"} do ritmo previsto${ritmoNivel === 1 ? ", um pouco fora do normal" : ", bem fora do normal"}${porcento}.`,
     ];
-    if (real >= dia.total) frases.push("Já chegou ao total previsto para o dia inteiro: a previsão ficou curta para hoje.");
-    else if (h.hora < 23) frases.push(`Se o resto do dia seguir o previsto, ele deve fechar perto de ${arredonda(real + resto)}.`);
+    let totalNivel = 0;
+    if (real >= previsto) {
+      if (real - previsto <= 0.1 * real) {
+        frases.push(`Já está a menos de 10% do total previsto para o dia: pelo critério de acerto do projeto, é acerto se fechar assim.`);
+      } else {
+        totalNivel = gravidade((real - previsto) / Math.sqrt(Math.max(previsto, 1)));
+        frases.push([
+          `Passou do total previsto, mas dentro da variação normal para ${cidade ? "uma cidade" : "o estado"}.`,
+          "Passou do total previsto: está um pouco fora do normal.",
+          "Está bem fora do previsto: dia atípico ou o modelo errou.",
+        ][totalNivel]);
+      }
+    } else if (h.hora < 23) {
+      frases.push(`Se o resto do dia seguir o previsto, ele deve fechar perto de ${arredonda(real + resto)}.`);
+    }
+    cartao.dataset.nivel = ["", "atencao", "alto"][Math.max(ritmoNivel, totalNivel)];
     if (cidade) frases.push("Em uma cidade os números são pequenos e variam muito de hora em hora: leia como tendência.");
     el("p-hoje").replaceChildren(...frases.map((f) => criar("li", f)));
     el("p-hoje-titulo").textContent = `Hoje até agora (${relogio})`;

@@ -38,6 +38,7 @@ test.beforeEach(async ({ page }) => {
     pedidos = 0;
     testes = 0;
     falhaNoTeste = false;
+    hojeEscolhido = null;
     configuracao = abrirConfiguracao({ arquivo: path.join(fs.mkdtempSync(path.join(os.tmpdir(), "painel-")), "configuracao.json"), padrao: { webhook: WEBHOOK, intervaloS: 90 } });
     painel = criarPainel({
         configuracao: {
@@ -52,6 +53,7 @@ test.beforeEach(async ({ page }) => {
         atualizarAgora: () => pedidos++,
         modelos: async (nome) => modelos[nome],
         hoje: async (municipio) => hojeFalso(municipio),
+        clima: async (municipio) => climaFalso(municipio),
         analise: async (municipio) => analisar(historico, { hoje: "2026-03-02", municipio, minimoGraves: 1 }),
         localizar: async (o) => ({ lat: -24.95, lon: -53.45, preciso: o.registro !== "R2" }),
     });
@@ -164,6 +166,24 @@ test("Cenário: Usar o painel no celular", async ({ page }, info) => {
 });
 
 const modal = (page) => page.locator("#detalhes");
+
+test("Cenário: Ver o tempo agora no estado e em cada município", async ({ page }, info) => {
+    if (info.project.name !== "desktop") return; // o card fica na coluna de destaques da visão geral
+    const tempo = page.locator("#tempo");
+    await expect(tempo).toContainText("Tempo agora nas principais cidades");
+    await expect(tempo.locator("tr", { hasText: "CURITIBA" })).toContainText("21 °C");
+    await expect(tempo.locator("tr", { hasText: "LONDRINA" })).toContainText("29 °C");
+    await page.getByLabel("Município").selectOption("CASCAVEL");
+    await expect(tempo).toContainText("Tempo agora em CASCAVEL");
+    await expect(tempo).toContainText("27 °C");
+    await expect(tempo).toContainText("Sensação de 29 °C");
+    await expect(tempo).toContainText("mínima 18 °C, máxima 31 °C");
+    await expect(tempo).toContainText("70% de chance");
+    await expect(tempo).toContainText("rajadas de 26 km/h");
+    await expect(tempo).toContainText("Só as coordenadas");
+    await page.getByLabel("Município").selectOption("");
+    await expect(tempo).toContainText("principais cidades");
+});
 
 test("Cenário: Buscar por cidade, rua ou qualquer parte da ocorrência", async ({ page }) => {
     publicar([{ ...iniciais[0], veiculos: "Automóvel - FIAT, Cor: Prata" }, iniciais[1]]);
@@ -605,7 +625,15 @@ test("Cenário: Os arquivos do painel não ficam velhos no navegador", async ({ 
 });
 
 // Hoje (02/03, meio-dia): em Cascavel 20 ocorrências entre 8h e 11h; no estado, 8 por hora.
+const tempoDe = (municipio, temperatura) => ({
+    municipio, temperatura, sensacao: temperatura + 2, umidade: 55, chuva: 0.2, vento: 12, rajada: 26,
+    descricao: "Céu limpo", icone: "☀️", max: 31, min: 18, chuvaDia: 4.6, probChuva: 70,
+});
+const climaFalso = (municipio) => (municipio ? tempoDe(municipio.toUpperCase(), 27) : { estado: [tempoDe("CURITIBA", 21), tempoDe("LONDRINA", 29)] });
+
+let hojeEscolhido = null; // cada teste pode definir o que "já aconteceu hoje"
 function hojeFalso(municipio) {
+    if (hojeEscolhido) return hojeEscolhido;
     const horas = Array.from({ length: 24 }, (_, h) => (h >= 12 ? 0 : municipio ? (h >= 8 ? 5 : 0) : 8));
     return { dia: "2026-03-02", hora: 12, minuto: 0, horas, total: horas.reduce((s, n) => s + n, 0) };
 }
@@ -698,6 +726,49 @@ test("Cenário: Mudar o intervalo da consulta", async ({ page }) => {
     await config.getByRole("button", { name: "Salvar intervalo" }).click();
     await expect(config.locator("#cfg-aviso")).toContainText("Intervalo de 20 s salvo");
     expect(configuracao.intervaloMs()).toBe(20000);
+});
+
+// Fim do dia (23:01) em Cascavel com 16,3 previstos, e `real` ocorrências já registradas.
+async function fechamentoDoDia(page, real) {
+    const dia = modelos.previsao.regioes.CASCAVEL[0];
+    const original = { total: dia.total, horas: dia.horas };
+    dia.total = 16.3;
+    dia.horas = Array(24).fill(16.3 / 24);
+    const horas = Array(24).fill(0);
+    for (let i = 0; i < real; i++) horas[i % 23]++;
+    hojeEscolhido = { dia: "2026-03-02", hora: 23, minuto: 1, horas, total: real };
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    await page.getByLabel("Município").selectOption("CASCAVEL");
+    return () => Object.assign(dia, original);
+}
+
+test("Cenário: Variação normal não vira alarme", async ({ page }) => {
+    const restaurar = await fechamentoDoDia(page, 18);
+    try {
+        const hoje = page.locator("#p-hoje");
+        await expect(hoje).toContainText("18 ocorrências");
+        await expect(hoje).toContainText("dentro do esperado");
+        await expect(hoje).toContainText("a menos de 10%");
+        await expect(hoje).not.toContainText("ficou curta");
+        await expect(page.locator("#p-cartao-hoje")).not.toHaveAttribute("data-nivel", /.+/);
+    } finally { restaurar(); }
+});
+
+test("Cenário: Passar um pouco do previsto pede atenção", async ({ page }) => {
+    const restaurar = await fechamentoDoDia(page, 24);
+    try {
+        await expect(page.locator("#p-hoje")).toContainText("um pouco fora do normal");
+        await expect(page.locator("#p-cartao-hoje")).toHaveAttribute("data-nivel", "atencao");
+    } finally { restaurar(); }
+});
+
+test("Cenário: Passar muito do previsto é dia atípico", async ({ page }) => {
+    const restaurar = await fechamentoDoDia(page, 30);
+    try {
+        await expect(page.locator("#p-hoje")).toContainText("bem fora do previsto");
+        await expect(page.locator("#p-hoje")).toContainText("dia atípico ou o modelo errou");
+        await expect(page.locator("#p-cartao-hoje")).toHaveAttribute("data-nivel", "alto");
+    } finally { restaurar(); }
 });
 
 test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
