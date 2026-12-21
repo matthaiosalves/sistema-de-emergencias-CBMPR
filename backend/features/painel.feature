@@ -62,6 +62,12 @@ Funcionalidade: Painel de ocorrências em tempo real
     Então o modal abre com a primeira
     E consigo passar para a próxima
 
+  Cenário: Fechar sozinho o modal aberto por um alerta
+    Quando surge uma ocorrência nova e o modal abre sozinho
+    Então ele se fecha depois de alguns segundos se eu não mexer nele
+    Mas se eu mexer nele, ele fica aberto até eu fechar
+    E o modal aberto por clique na lista nunca se fecha sozinho
+
   Cenário: Não interromper a leitura
     Dado que estou vendo os detalhes de uma ocorrência
     Quando surge uma ocorrência nova

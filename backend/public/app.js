@@ -312,17 +312,34 @@ function mostrarDetalhes() {
 }
 
 // Com o modal já aberto, as novas entram na fila sem tirar o que está sendo lido.
-function abrirDetalhes(lista) {
+// Aberto por um alerta, o modal se fecha sozinho depois de alguns segundos para não acumular;
+// mexer nele (mouse, toque ou teclado) cancela o fechamento, e abrir por clique nunca fecha sozinho.
+let SEGUNDOS_MODAL_AUTOMATICO = 15;
+let fechamentoAutomatico = null;
+
+function cancelarFechamentoAutomatico() {
+  clearTimeout(fechamentoAutomatico);
+  fechamentoAutomatico = null;
+}
+
+function agendarFechamentoAutomatico() {
+  cancelarFechamentoAutomatico();
+  fechamentoAutomatico = setTimeout(() => $("detalhes").close(), SEGUNDOS_MODAL_AUTOMATICO * 1000);
+}
+
+function abrirDetalhes(lista, automatico = false) {
   const janela = $("detalhes");
   if (janela.open) {
     fila.push(...lista.filter((o) => !fila.some((f) => f.registro === o.registro)));
     mostrarDetalhes();
+    if (automatico && fechamentoAutomatico) agendarFechamentoAutomatico();
     return;
   }
   fila = [...lista];
   posicao = 0;
   mostrarDetalhes();
   janela.showModal();
+  if (automatico) agendarFechamentoAutomatico();
 }
 
 function toast(titulo, texto, aoClicar, nivel, fixo = false) {
@@ -356,7 +373,7 @@ function notificar(titulo, texto, id, lista) {
 
 // Na página: abre o modal ou, se a pessoa desligou, mostra um aviso clicável.
 function avisar(titulo, texto, lista) {
-  if ($("abrir-modal").checked) abrirDetalhes(lista);
+  if ($("abrir-modal").checked) abrirDetalhes(lista, true);
   else toast(titulo, texto, () => abrirDetalhes(lista));
 }
 
@@ -380,7 +397,7 @@ function alertar(novas) {
     notificar(titulo, texto, "lote", novas);
     return;
   }
-  if ($("abrir-modal").checked) abrirDetalhes(novas);
+  if ($("abrir-modal").checked) abrirDetalhes(novas, true);
   for (const o of novas) {
     const titulo = `${tipoDe(o)[1]} ${o.natureza}`;
     const texto = `${o.municipio} · ${o.endereco}`;
@@ -622,6 +639,10 @@ $("linhas").addEventListener("keydown", (evento) => {
   abrirDaLista(evento);
 });
 $("d-fechar").onclick = () => $("detalhes").close();
+$("detalhes").addEventListener("close", cancelarFechamentoAutomatico);
+for (const tipo of ["pointerdown", "pointermove", "keydown", "wheel", "focusin"]) {
+  $("detalhes").addEventListener(tipo, cancelarFechamentoAutomatico, { passive: true });
+}
 $("d-anterior").onclick = () => { posicao--; mostrarDetalhes(); };
 $("d-proxima").onclick = () => { posicao++; mostrarDetalhes(); };
 // Clique fora do conteúdo (no fundo escurecido) fecha.

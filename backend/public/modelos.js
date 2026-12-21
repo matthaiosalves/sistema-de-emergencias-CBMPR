@@ -306,14 +306,14 @@ const Modelos = (() => {
     }
 
     const conferidos = d.conferencia || [];
-    el("p-cartao-conferencia").hidden = Boolean(cidade) || !conferidos.length;
+    el("p-cartao-conferencia").hidden = !conferidos.length;
     const s = d.saude;
     el("p-saude").hidden = !s || s.nivel === "ok";
     if (s && s.nivel !== "ok") {
       el("p-saude").dataset.nivel = s.nivel === "alerta" ? "alto" : "atencao";
       el("p-saude").textContent = `${s.nivel === "alerta" ? "Atenção: o modelo está errando mais que o normal" : "O erro do modelo subiu"}. Nos últimos ${s.dias} dias o erro médio foi de ${numero(s.erroRecente)} por dia (no teste era ${numero(s.erroTeste)}) e ${s.acertosRecentes}% dos dias foram acertos. Pode ter mudado o padrão das ocorrências ou o site; vale rever o treino.`;
     }
-    el("p-placar").textContent = `Acertou ${conferidos.filter((c) => c.acertou).length} de ${conferidos.length} dias.`;
+    el("p-placar").textContent = `Acertou ${conferidos.filter((c) => c.acertou).length} de ${conferidos.length} dias.${cidade ? ` A conferência é do estado inteiro; o modelo não é conferido por cidade (${cidade}).` : ""}`;
     el("p-conferencia").replaceChildren(...conferidos.map((c) => {
       const linha = criar("tr");
       const dia = `${curto(c.dia)}${c.simulada ? " (simulada)" : ""}`;

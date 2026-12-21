@@ -230,6 +230,7 @@ button.principal { background: var(--vermelho); border-color: var(--vermelho); c
 #d-mapa-area { height: 190px; border-radius: 10px; z-index: 0; }
 #d-precisao { margin: 6px 0 0; font-size: 12px; color: var(--fraco); }
 .d-link { color: inherit; padding: 6px 12px; border: 1px solid var(--linha); border-radius: 8px; text-decoration: none; }
+.d-link.icone, #d-fechar, #d-anterior, #d-proxima { min-width: 38px; text-align: center; font-size: 1.1rem; line-height: 1.2; }
 :root[data-tema="escuro"] .leaflet-tile { filter: brightness(.7) contrast(1.1); }
 .leaflet-tooltip { color: #131a2a; }
 @media (min-width: 1100px) and (min-height: 650px) {

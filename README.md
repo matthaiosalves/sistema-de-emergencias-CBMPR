@@ -261,7 +261,7 @@ Clique em qualquer linha. A janela mostra horário, endereço, vítimas, veícul
 | Opção | Efeito |
 |---|---|
 | **Alertar só o filtrado** | avisa apenas o que passa nos filtros, como incêndios em uma cidade |
-| **Abrir detalhes no alerta** | abre a janela sozinha; desmarque para receber só um aviso no canto |
+| **Abrir detalhes no alerta** | abre a janela sozinha e a fecha depois de 15 s se você não mexer nela (para não acumular); desmarque para receber só um aviso no canto |
 
 São centenas de ocorrências por dia no estado: filtre por cidade ou tipo para não ser interrompido o tempo todo.
 

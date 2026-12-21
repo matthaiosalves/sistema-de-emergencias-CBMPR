@@ -318,6 +318,26 @@ test("Cenário: Abrir o modal quando chega um alerta", async ({ page }) => {
     await expect(modal(page)).toContainText("R4");
 });
 
+test("Cenário: Fechar sozinho o modal aberto por um alerta", async ({ page }) => {
+    await page.evaluate("SEGUNDOS_MODAL_AUTOMATICO = 1.5");
+    publicar([...iniciais, nova("R3", "TOLEDO")]);
+    await expect(modal(page)).toBeVisible();
+    await expect(modal(page)).toBeHidden({ timeout: 4000 });
+
+    // Mexendo nele, fica aberto.
+    publicar([...iniciais, nova("R3", "TOLEDO"), nova("R5", "LONDRINA")]);
+    await expect(modal(page)).toBeVisible();
+    await modal(page).locator("#d-fechar").hover();
+    await page.waitForTimeout(2500);
+    await expect(modal(page)).toBeVisible();
+    await modal(page).getByRole("button", { name: "Fechar" }).click();
+
+    // Aberto por clique na lista, nunca fecha sozinho.
+    await page.locator("#linhas tr", { hasText: "R1" }).click();
+    await page.waitForTimeout(2500);
+    await expect(modal(page)).toBeVisible();
+});
+
 test("Cenário: Não interromper a leitura", async ({ page }) => {
     await page.locator("#linhas tr", { hasText: "R1" }).click();
     publicar([...iniciais, nova("R3", "TOLEDO")]);
@@ -1042,7 +1062,9 @@ test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
 
     await page.getByLabel("Município").selectOption("CASCAVEL");
     await expect(previsao.locator("#p-resumo")).toContainText("CASCAVEL");
-    await expect(previsao.locator("#p-cartao-conferencia")).toBeHidden();
+    // Acertos e erros seguem aparecendo (do estado inteiro), com o aviso de que não são da cidade.
+    await expect(previsao.locator("#p-cartao-conferencia")).toBeAttached();
+    await expect(previsao.locator("#p-placar")).toContainText("estado inteiro");
     // Numa cidade o quadro vem do SHAP do modelo por hora: o dia inteiro e, ao clicar numa barra, aquela hora.
     await expect(previsao.locator("#p-porque")).toContainText("Mesmo dia da semana nas últimas 8 semanas");
     await expect(previsao.locator("#p-titulo-porque")).toContainText("CASCAVEL");

@@ -35,6 +35,11 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Quando abro Acertos e erros
     Então vejo um aviso de que o modelo está errando mais que o normal
 
+  Cenário: Ver os acertos e erros com um município filtrado
+    Dado que filtrei um município
+    Quando abro Acertos e erros
+    Então continuo vendo a lista, com o aviso de que a conferência é do estado inteiro
+
   Cenário: Testar com o tempo se as bases escolhidas continuam valendo
     Quando abro Ambulâncias
     Então o texto compara as bases escolhidas com o passado e as melhores para os últimos 60 dias
