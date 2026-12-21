@@ -377,6 +377,7 @@ Cada ocorrência é enviada uma única vez:
 - Na primeira vez vão só as **10 mais recentes**, para não lotar o canal.
 - Se o Discord ou o site falharem, o envio é tentado de novo depois.
 - Após **5 falhas seguidas**, o canal recebe um aviso, e outro quando voltar.
+- **Site fora do ar ou IP bloqueado:** depois de **3 falhas de conexão seguidas**, o monitor para de consultar a grade e só testa se a porta do site abre, com espera crescente (1, 2, 5, 10 e no máximo 15 minutos). Se a falha durar mais de 1 hora com a internet funcionando, o diagnóstico vira **provável bloqueio de IP** e a espera passa para 30 a 60 minutos (um bloqueio silencioso aparece como timeout, igual a uma queda do site). Resposta 403 ou 429 já é tratada como bloqueio, e falta de internet tem o próprio diagnóstico. O painel e o aviso do Discord dizem o diagnóstico e a próxima verificação; o botão de atualizar força uma tentativa. Para não ser bloqueado, prefira um intervalo de **60 s ou mais**: o mínimo de 10 s é um limite técnico, não um ritmo seguro para um serviço público.
 
 ## Banco de dados e histórico
 

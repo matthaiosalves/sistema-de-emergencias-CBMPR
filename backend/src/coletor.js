@@ -144,4 +144,4 @@ function criarBuscador({ buscar = buscarDia, validadeMs = 15 * 60 * 1000 } = {})
     };
 }
 
-module.exports = { extrairOcorrencias, montarBusca, datasParaConsultar, buscarDia, criarBuscador };
+module.exports = { extrairOcorrencias, montarBusca, datasParaConsultar, buscarDia, criarBuscador, URL_GRADE };

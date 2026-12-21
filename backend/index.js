@@ -1,6 +1,6 @@
 const { criarAlerta } = require("./src/alerta");
 const { carregarConfig } = require("./src/config");
-const { criarBuscador, buscarDia } = require("./src/coletor");
+const { criarBuscador, buscarDia, URL_GRADE } = require("./src/coletor");
 const { recuperarDias } = require("./src/historico");
 const { enviarMensagem } = require("./src/discord");
 const { abrirEstado } = require("./src/estado");
@@ -11,6 +11,7 @@ const { criarAnalise } = require("./src/analise");
 const { criarHoje } = require("./src/hoje");
 const { criarClima } = require("./src/clima");
 const { abrirConfiguracao } = require("./src/configuracao");
+const { criarSonda, abrirPorta } = require("./src/sonda");
 const path = require("path");
 
 const config = carregarConfig();
@@ -48,6 +49,12 @@ const alerta = criarAlerta({
         : enviarMensagem(configuracao.webhookAtivo(), texto, { titulo: "⚠️ Aviso do monitor", cor: 16753920 })),
 });
 
+// Site fora do ar ou IP bloqueado: o monitor espera cada vez mais e só testa se a porta abre, em vez de insistir.
+const sonda = criarSonda({
+    internet: () => abrirPorta("1.1.1.1", 443),
+    portaAberta: () => abrirPorta(new URL(URL_GRADE).hostname, 80),
+});
+
 let rodando = false;
 let temporizador;
 let modoReal; // se o ciclo anterior enviou de verdade; indefinido antes do primeiro
@@ -62,7 +69,7 @@ const painel = criarPainel({
     atualizarAgora: () => {
         if (rodando) return;
         clearTimeout(temporizador);
-        ciclo();
+        ciclo(true); // pedido manual: tenta mesmo em espera
     },
     configuracao: {
         ler: () => configuracao.publico(),
@@ -71,7 +78,7 @@ const painel = criarPainel({
             const depois = configuracao.salvar(pedido);
             painel.configurar({ simulacao: simulando(), intervaloMs: configuracao.intervaloMs() });
             // Novo intervalo vale já: reagenda a próxima consulta a partir de agora.
-            if (depois.intervaloS !== antes.intervaloS && !rodando && temporizador && !umaVez) {
+            if (depois.intervaloS !== antes.intervaloS && !rodando && temporizador && !umaVez && !sonda.emEspera()) {
                 clearTimeout(temporizador);
                 temporizador = setTimeout(ciclo, configuracao.intervaloMs());
                 painel.agendado(Date.now() + configuracao.intervaloMs());
@@ -88,10 +95,22 @@ const painel = criarPainel({
 });
 dependencias.observar = (...args) => painel.etapa(...args);
 
-async function ciclo() {
+function agendar(ms) {
+    temporizador = setTimeout(ciclo, ms);
+    painel.agendado(Date.now() + ms);
+}
+
+async function ciclo(forcar = false) {
     rodando = true;
+    // Em espera, só vê se a porta do site abre; a grade não é consultada enquanto o site não volta.
+    if (!forcar && !umaVez && !(await sonda.podeConsultar())) {
+        console.log(`[${new Date().toLocaleTimeString("pt-BR")}] Site ainda sem resposta; próxima verificação em ${Math.round(sonda.espera() / 60000)} min.`);
+        rodando = false;
+        return agendar(sonda.espera());
+    }
     painel.iniciarCiclo();
     const hora = new Date().toLocaleTimeString("pt-BR");
+    let diagnostico = { espera: null };
     try {
         const real = !simulando();
         // Ao religar o Discord depois de um tempo desligado, só as mais recentes vão ao canal.
@@ -101,18 +120,21 @@ async function ciclo() {
         const enviadas = await executarCiclo(dependenciasDoCiclo());
         console.log(`[${hora}] ${enviadas} ocorrência(s) nova(s).`);
         painel.terminarCiclo();
+        sonda.sucesso();
         await alerta.sucesso();
     } catch (erro) {
         console.error(`[${hora}] Falha no ciclo: ${erro.message}${erro.cause ? ` (${erro.cause.message})` : ""}`);
         if (umaVez) process.exitCode = 1;
-        painel.terminarCiclo(erro);
-        await alerta.falha(erro);
+        diagnostico = await sonda.aposFalha(erro);
+        if (diagnostico.texto) console.error(`[${hora}] ${diagnostico.texto[0].toUpperCase()}${diagnostico.texto.slice(1)}`);
+        const mostrado = diagnostico.texto ? new Error(diagnostico.texto) : erro;
+        painel.terminarCiclo(mostrado);
+        await alerta.falha(mostrado);
     }
     // Agenda o próximo só depois que este termina, para os ciclos nunca se sobreporem.
     rodando = false;
     if (umaVez) return;
-    temporizador = setTimeout(ciclo, configuracao.intervaloMs());
-    painel.agendado(Date.now() + configuracao.intervaloMs());
+    agendar(diagnostico.espera ?? configuracao.intervaloMs());
 }
 
 if (simulando()) {
@@ -128,6 +150,7 @@ ciclo();
 // Dias em que o computador ficou desligado são buscados de novo, ao ligar e a cada 12 horas.
 async function recuperar() {
     try {
+        if (sonda.emEspera()) throw new Error("site em espera; a recarga fica para a próxima vez");
         await recuperarDias({
             hoje: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()),
             buscar: buscarDia, banco, pausaMs: 5000,
