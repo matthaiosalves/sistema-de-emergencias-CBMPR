@@ -254,7 +254,14 @@ const Modelos = (() => {
       const botao = criar("button");
       botao.setAttribute("aria-pressed", String(i === escolhido));
       const alerta = !cidade && (d.alertas || []).some((a) => a.dia === dia.dia);
-      botao.append(criar("span", `${alerta ? "⚠ " : ""}${curto(dia.dia)}`), criar("b", numero(Math.round(dia.total * 10) / 10)));
+      // Para o estado há faixa de 80%: o número vira inteiro, porque o modelo não tem precisão de décimos.
+      const faixa = !cidade ? d.intervalos?.[dia.dia] : undefined;
+      botao.append(criar("span", `${alerta ? "⚠ " : ""}${curto(dia.dia)}`), criar("b", faixa ? inteiroBr(dia.total) : numero(Math.round(dia.total * 10) / 10)));
+      if (faixa) {
+        const aba = criar("em", `${inteiroBr(faixa[0])}–${inteiroBr(faixa[1])}`, "faixa");
+        aba.title = `Com 80% de confiança, o total do dia deve ficar entre ${inteiroBr(faixa[0])} e ${inteiroBr(faixa[1])}.`;
+        botao.append(aba);
+      }
       botao.onclick = () => { escolhido = i; horaEscolhida = null; desenharPrevisao(); };
       return botao;
     }));

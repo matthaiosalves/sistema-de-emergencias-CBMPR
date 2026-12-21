@@ -424,7 +424,8 @@ main:has(.area[data-aba="cobertura"]) .filtros { display: none; }
 [data-nivel="critico"] { --nivel: var(--n-critico); }
 .p-alerta[data-nivel] { border-left-color: var(--nivel); }
 .toast[data-nivel] { border-left-color: var(--nivel); }
-.barra-alertas { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.barra-alertas { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.barra-alertas::-webkit-scrollbar, .tempo-chips::-webkit-scrollbar { display: none; }
 .barra-alertas .alerta-chip { flex: 0 0 auto; }
 .barra-alertas[hidden] { display: none; }
 .alerta-chip { display: flex; align-items: stretch; background: var(--cartao); border: 1px solid var(--linha); border-left: 6px solid var(--nivel); border-radius: 10px; box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
@@ -486,7 +487,7 @@ main:has(.area[data-aba="config"]) :is(.indicadores, .filtros) { display: none; 
 .tempo-faixa { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; box-shadow: var(--sombra); min-width: 0; }
 .tempo-faixa[hidden] { display: none; }
 .tempo-faixa h2 { margin: 0; flex: none; font-size: 12px; text-transform: uppercase; color: var(--fraco); }
-.tempo-chips { display: flex; flex: 1; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.tempo-chips { display: flex; flex: 1; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .tempo-chip { flex: none; display: inline-flex; align-items: baseline; gap: 2px; padding: 2px 7px; border: 1px solid var(--linha); border-radius: 99px; font-size: 12px; white-space: nowrap; }
 .tempo-chip b { font-size: 11px; margin-right: 2px; }
 .tempo-chip small { color: var(--fraco); }
@@ -495,6 +496,7 @@ main:has(.area[data-aba="config"]) :is(.indicadores, .filtros) { display: none; 
 main:has(.area:not([data-aba="geral"]):not([data-aba="lista"])) > #tempo { display: none; }
 @media (max-width: 700px) { .tempo-faixa { flex-wrap: wrap; } }
 @media print { #tempo { display: none !important; } }
+#p-dias button em.faixa { display: block; font-style: normal; font-size: 11px; opacity: .85; white-space: nowrap; }
 #p-dias button small { display: block; font-size: 11px; font-weight: 400; opacity: .85; white-space: nowrap; }
 #p-dias button small.forte { font-weight: 700; color: var(--n-alto); }
 #p-dias button[aria-pressed=true] small.forte { color: inherit; }

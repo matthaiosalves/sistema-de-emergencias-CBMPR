@@ -1,7 +1,7 @@
 // Cenários de features/historico.feature
 const test = require("node:test");
 const assert = require("node:assert");
-const { paraLinha, criarBanco, comGravacao } = require("../src/banco");
+const { paraLinha, criarBanco, comGravacao, normalizarMunicipio } = require("../src/banco");
 const { datasEntre, carregarHistorico, recuperarDias } = require("../src/historico");
 
 const ocorrencia = (registro, extra = {}) => ({
@@ -16,6 +16,27 @@ test("Cenário: Guardar sem identificar as vítimas", () => {
         natureza: "Incêndio", obm: "1º BBM", veiculos: "", vitimas_total: 1, gravidade: "Leve",
     });
     assert.doesNotMatch(JSON.stringify(linha), /Masculino|30 anos|A B/);
+});
+
+test("Cenário: Um município tem um nome só (ocorrências antigas)", { skip: !process.env.BANCO_TESTE_URL }, async (t) => {
+    const primeiro = criarBanco(process.env.BANCO_TESTE_URL, { esquema: "teste_nomes" });
+    await primeiro.preparar();
+    t.after(async () => {
+        await primeiro.consultar("DROP SCHEMA teste_nomes CASCADE");
+        await primeiro.fechar();
+    });
+    for (const [registro, nome] of [["A", "FOZ DO IGUAÇU"], ["B", "SAO JORGE D`OESTE"], ["C", "CASCAVEL"], ["D", "Nova Esperança "]]) {
+        await primeiro.consultar(
+            "INSERT INTO ocorrencias (registro, data_hora, municipio, endereco, natureza, obm, veiculos, vitimas_total, gravidade) VALUES ($1, now(), $2, 'x', 'x', 'x', '', 0, '')",
+            [registro, nome],
+        );
+    }
+    // Uma nova inicialização padroniza o que já estava gravado.
+    const segundo = criarBanco(process.env.BANCO_TESTE_URL, { esquema: "teste_nomes" });
+    await segundo.preparar();
+    const { rows } = await segundo.consultar("SELECT registro, municipio FROM ocorrencias ORDER BY registro");
+    await segundo.fechar();
+    assert.deepStrictEqual(rows.map((r) => r.municipio), ["FOZ DO IGUACU", "SAO JORGE D'OESTE", "CASCAVEL", "NOVA ESPERANCA"]);
 });
 
 // Teste contra um PostgreSQL de verdade, quando BANCO_TESTE_URL estiver definida.
@@ -51,6 +72,18 @@ test("Cenário: Falha no banco não interrompe o alerta", async () => {
     );
     assert.strictEqual((await buscar()).length, 1);
     assert.match(erros[0], /banco fora/);
+});
+
+test("Cenário: Um município tem um nome só, com ou sem acento", () => {
+    const base = { registro: "R1", dataHora: "20/12/2026 10:00", endereco: "X", natureza: "APH - Y", obm: "1", veiculos: "", vitimas: "" };
+    const nome = (municipio) => paraLinha({ ...base, municipio }).municipio;
+    // O site já escreveu "FOZ DO IGUAÇU" e hoje escreve "FOZ DO IGUACU": é a mesma cidade.
+    assert.strictEqual(nome("FOZ DO IGUAÇU"), "FOZ DO IGUACU");
+    assert.strictEqual(nome("FOZ DO IGUACU"), "FOZ DO IGUACU");
+    assert.strictEqual(nome("  Foz do Iguaçu "), "FOZ DO IGUACU");
+    assert.strictEqual(nome("NOVA ESPERANÇA"), "NOVA ESPERANCA");
+    assert.strictEqual(nome("SAO JORGE D`OESTE"), "SAO JORGE D'OESTE");
+    assert.strictEqual(normalizarMunicipio("PAIÇANDU"), "PAICANDU");
 });
 
 test("Cenário: Marcar as ocorrências já atualizadas pelos bombeiros", async () => {

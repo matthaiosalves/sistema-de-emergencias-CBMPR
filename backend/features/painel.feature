@@ -200,6 +200,21 @@ Funcionalidade: Painel de ocorrências em tempo real
     Então aparecem "Alertar só o filtrado" e "Abrir detalhes no alerta"
     E clicar fora as recolhe
 
+  Cenário: Alertas e tempo passam para o lado sozinhos, sem barra de rolagem
+    Dado que os alertas da previsão e o tempo agora não cabem na largura da tela
+    Quando olho a Visão geral
+    Então as duas faixas correm sozinhas para o lado e voltam, sem barra de rolagem
+    E param enquanto o mouse está em cima, para dar para ler e clicar
+    E ficam paradas se o sistema pede menos movimento ou se tudo cabe na tela
+
+  Cenário: Resumo dos alertas da semana
+    Dado 3 ou mais alertas da previsão apontando para o mesmo lado (acima ou abaixo do normal)
+    Quando olho a barra de alertas
+    Então o primeiro chip resume o período, a faixa de variação, o dia do pico e o motivo que mais se repete
+    E os chips de cada dia continuam atrás, e nenhum alerta ganha botão de fechar
+    E clicar no resumo abre a previsão no dia do pico
+    E com menos de 3 alertas, ou sem motivo em comum, não se inventa resumo nem causa
+
   Cenário: Recolher o menu lateral
     Quando clico em recolher o menu no computador
     Então o menu fica só com os ícones e o conteúdo ganha espaço

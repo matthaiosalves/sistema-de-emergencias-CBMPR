@@ -111,7 +111,7 @@
           <div class="sub-abas"><button data-sub="resumo" aria-pressed="true">Resumo</button><button data-sub="graficos" aria-pressed="false">Gráficos</button><button data-sub="transito" aria-pressed="false">Trânsito</button><button data-sub="cidades" aria-pressed="false">Cidades</button></div>
           <article data-parte="resumo" class="cartao a-largo"><h2>O que isso significa</h2><ul id="a-explica" class="explica"></ul></article>
           <article data-parte="resumo" class="cartao a-largo"><h2>O que os dados mostram</h2><ul id="a-achados" class="a-numeros"></ul></article>
-          <article data-parte="resumo" class="cartao a-largo"><h2>Previsão para os próximos 7 dias</h2><ul id="a-previsao" class="a-numeros"></ul><p id="a-erro" class="a-nota"></p></article>
+          <article data-parte="resumo" class="cartao a-largo"><h2>E os próximos dias?</h2><p class="a-nota">A previsão (com o tempo, a faixa de confiança e o motivo de cada número) fica numa aba só, para haver um único número para o futuro.</p><button id="a-ir-previsao" type="button">Ver a previsão →</button></article>
           <article data-parte="graficos" class="cartao a-largo"><h2>Ocorrências por dia</h2><div id="a-dia" class="a-grafico"></div></article>
           <article data-parte="graficos" class="cartao a-largo"><h2>Média por dia da semana e hora</h2><div id="a-calor" class="a-grafico alto"></div></article>
           <article data-parte="cidades" id="a-cartao-cidade-hora" class="cartao a-largo"><h2>Em que hora cada cidade mais chama</h2><div id="a-cidade-hora" class="a-grafico alto"></div><p class="a-nota">Cada linha mostra como as ocorrências da cidade se distribuem pelas horas do dia (% do total dela). Cores mais fortes são as horas de maior movimento relativo.</p></article>
@@ -243,6 +243,8 @@
 <script src="/configuracao.js"></script>
 <script src="/clima.js"></script>
 <script src="/normal.js"></script>
+<script src="/passando.js"></script>
+<script src="/alertas.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

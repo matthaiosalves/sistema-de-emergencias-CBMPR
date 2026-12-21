@@ -25,11 +25,21 @@ CREATE TABLE IF NOT EXISTS dias_carregados (
     carregado_em  timestamptz NOT NULL DEFAULT now()
 );`;
 
+// O site já escreveu "FOZ DO IGUAÇU" e hoje escreve "FOZ DO IGUACU": sem acento, em maiúsculas e com apóstrofo, é uma cidade só.
+// Mesma regra do modelo de staging do dbt (stg_ocorrencias).
+const normalizarMunicipio = (nome) => nome.normalize("NFD").replace(/`/g, "'").replace(/\p{M}/gu, "").toUpperCase().trim();
+
+// Uma vez por inicialização: ocorrências gravadas antes dessa regra recebem o nome normalizado.
+const NORMALIZAR_ANTIGOS = `
+UPDATE ocorrencias
+SET municipio = replace(translate(upper(trim(municipio)), 'ÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'AAAAEEIOOOUUC'), chr(96), chr(39))
+WHERE municipio ~ '[ÁÀÂÃÉÊÍÓÔÕÚÜÇáàâãéêíóôõúüç]' OR strpos(municipio, chr(96)) > 0 OR municipio <> upper(trim(municipio))`;
+
 // Os dados pessoais das vítimas ficam de fora: só quantidade e gravidade são gravadas.
 function paraLinha({ registro, dataHora, municipio, endereco, natureza, obm, veiculos, vitimas }) {
     const [, dia, mes, ano, hora] = /(\d{2})\/(\d{2})\/(\d{4}) (\d{2}:\d{2})/.exec(dataHora);
     const { total, gravidade } = resumirVitimas(vitimas);
-    return { registro, data_hora: `${ano}-${mes}-${dia} ${hora}`, municipio, endereco, natureza, obm, veiculos, vitimas_total: total, gravidade };
+    return { registro, data_hora: `${ano}-${mes}-${dia} ${hora}`, municipio: normalizarMunicipio(municipio), endereco, natureza, obm, veiculos, vitimas_total: total, gravidade };
 }
 
 // O horário do site é o do Paraná.
@@ -60,6 +70,8 @@ function criarBanco(url, { esquema } = {}) {
         if (pronto) return;
         if (esquema) await consultar(`CREATE SCHEMA IF NOT EXISTS ${esquema}`);
         await consultar(ESTRUTURA);
+        const { rowCount } = await consultar(NORMALIZAR_ANTIGOS);
+        if (rowCount) console.log(`🏙️ Banco: ${rowCount} ocorrência(s) com nome de município padronizado (sem acento).`);
         pronto = true;
     }
 
@@ -150,4 +162,4 @@ function comGravacao(buscar, banco, { log = console.log, erro = console.error } 
     };
 }
 
-module.exports = { paraLinha, criarBanco, comGravacao };
+module.exports = { paraLinha, criarBanco, comGravacao, normalizarMunicipio };

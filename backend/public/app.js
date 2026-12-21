@@ -519,20 +519,39 @@ function desenharBarraAlertas(alertas) {
   // Alerta não se dispensa: fica na barra enquanto a previsão o mantiver.
   const ativos = [...alertas].sort((a, b) => (PESO[b.nivel] || 0) - (PESO[a.nivel] || 0) || a.dia.localeCompare(b.dia));
   $("barra-alertas").hidden = !ativos.length;
-  $("barra-alertas").replaceChildren(...ativos.map((a) => {
-    const chip = criar("div", undefined, "alerta-chip");
-    chip.dataset.nivel = a.nivel;
+  const verDia = (dia) => {
+    document.querySelector('[data-aba="previsao"]').click();
+    Modelos.previsao($("municipio").value).then(() => Modelos.escolherDia(dia));
+  };
+  const chipDe = (nivel, negrito, texto, pequeno, titulo, aoClicar, classe = "") => {
+    const chip = criar("div", undefined, `alerta-chip ${classe}`.trim());
+    chip.dataset.nivel = nivel;
     const abrir = criar("button", undefined, "abrir");
-    const motivos = a.fatores.slice(0, 2).map((f) => `${f.nome} ${f.efeito > 0 ? "+" : ""}${f.efeito.toLocaleString("pt-BR")}`).join(" · ");
-    abrir.append(criar("b", `${a.pct > 0 ? "▲" : "▼"} ${NIVEL[a.nivel] || "Atenção"}`), criar("span", `${Modelos.extenso(a.dia)}  ${a.pct > 0 ? "+" : ""}${a.pct}%`), criar("small", motivos));
-    abrir.title = "Ver este dia na previsão";
-    abrir.onclick = () => {
-      document.querySelector('[data-aba="previsao"]').click();
-      Modelos.previsao($("municipio").value).then(() => Modelos.escolherDia(a.dia));
-    };
+    abrir.append(criar("b", negrito), criar("span", texto), criar("small", pequeno));
+    abrir.title = titulo;
+    abrir.onclick = aoClicar;
     chip.append(abrir);
     return chip;
-  }));
+  };
+
+  // Vários dias do mesmo lado são um padrão: o resumo vem na frente, e cada dia continua logo atrás.
+  const resumo = Alertas.resumir(ativos);
+  const chips = [];
+  if (resumo) {
+    const sinal = resumo.sentido === "acima" ? "▲" : "▼";
+    const mais = resumo.sentido === "acima" ? "+" : "−";
+    chips.push(chipDe(
+      resumo.nivel, `${sinal} Semana ${resumo.sentido} do normal`,
+      `${diaCurto(resumo.de)} a ${diaCurto(resumo.ate)}  ${mais}${resumo.min}% a ${mais}${resumo.max}%`,
+      `pico ${Modelos.extenso(resumo.pico)}${resumo.fator ? ` · ${resumo.fator}` : ""}`,
+      "Ver o dia do pico na previsão", () => verDia(resumo.pico), "resumo",
+    ));
+  }
+  for (const a of ativos) {
+    const motivos = a.fatores.slice(0, 2).map((f) => `${f.nome} ${f.efeito > 0 ? "+" : ""}${f.efeito.toLocaleString("pt-BR")}`).join(" · ");
+    chips.push(chipDe(a.nivel, `${a.pct > 0 ? "▲" : "▼"} ${NIVEL[a.nivel] || "Atenção"}`, `${Modelos.extenso(a.dia)}  ${a.pct > 0 ? "+" : ""}${a.pct}%`, motivos, "Ver este dia na previsão", () => verDia(a.dia)));
+  }
+  $("barra-alertas").replaceChildren(...chips);
 }
 
 // Avisa quando a previsão passa a ter um dia fora do normal que ainda não foi avisado.
@@ -650,6 +669,9 @@ $("busca").addEventListener("input", () => {
 // O tempo acompanha o município escolhido e se renova a cada 10 minutos.
 Clima.carregar($("municipio").value);
 setInterval(() => Clima.carregar($("municipio").value), 10 * 60 * 1000);
+// Alertas da previsão e tempo agora correm sozinhos quando não cabem na largura.
+Passando.ligar($("barra-alertas"));
+Passando.ligar($("tempo-conteudo"));
 // O "normal" vem do histórico; atualiza só os indicadores quando chega.
 const redesenharIndicadores = () => indicadores(ocorrencias.filter(passa));
 Normal.carregar(redesenharIndicadores);

@@ -4,6 +4,12 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
   Quero ver os modelos rodando sobre o histórico dentro do painel
   Para comparar métodos e estudar onde posicionar recursos
 
+  Cenário: Cada dia previsto mostra a faixa de confiança
+    Dado a previsão dos próximos dias do estado
+    Quando olho os botões dos dias
+    Então cada um mostra o total em número inteiro e a faixa de 80% de confiança logo abaixo
+    E uma cidade, que não tem faixa própria, continua mostrando só o número
+
   Cenário: Ver a previsão por cidade e hora
     Quando abro a visão Previsão
     Então vejo os próximos dias, a curva por hora do dia escolhido e o erro de cada modelo

@@ -137,7 +137,9 @@ Os bombeiros preenchem vítimas e veículos aos poucos, depois do registro. Na l
 
 **Indicadores com contexto.** Cada indicador de volume (*nas últimas 24h*, *na última hora* e *hoje até agora*) diz se o movimento está **dentro do normal**, acima (▲) ou abaixo (▼), comparando com o usual para o mesmo dia da semana e horário: a forma da semana vem do histórico inteiro (a matriz da aba Análise) e o nível vem da média diária das últimas 4 semanas, porque o volume cresce com os anos e muda com a estação (a média de 2020 a 2026, 315 por dia, ficou abaixo dos 340 de hoje e faria quase tudo parecer "acima do normal"). Ao passar o mouse aparece o valor esperado. A comparação considera o acaso: o desvio esperado de uma contagem cresce com a raiz do esperado, mais cerca de 8% de variação de um dia para outro, e só passa de "dentro do normal" depois de 1,5 desvio. Ela só vale para o estado todo: ao filtrar por município, tipo ou busca, some, e também some enquanto nenhuma ocorrência estiver carregada, para não dizer "100% abaixo do normal" por falta de dado. O envio ao Discord deixou de ser indicador e segue no *Fluxo de dados*.
 
-**Destaques.** O card ao lado da lista mostra as ocorrências **graves e óbitos mais recentes** (hora, cidade, natureza e gravidade; clique abre os detalhes) e a última ocorrência. Cidade com mais casos, horário de pico e tipo mais comum saíram, porque os gráficos já mostram isso. Nada das vítimas aparece além da gravidade. No topo, as opções *Alertar só o filtrado* e *Abrir detalhes no alerta* ficam recolhidas em **Opções de alerta**, e os alertas da previsão correm numa linha só, sem fechar, para a lista começar mais acima.
+**Destaques.** O card ao lado da lista mostra as ocorrências **graves e óbitos mais recentes** (hora, cidade, natureza e gravidade; clique abre os detalhes) e a última ocorrência. Cidade com mais casos, horário de pico e tipo mais comum saíram, porque os gráficos já mostram isso. Nada das vítimas aparece além da gravidade. No topo, as opções *Alertar só o filtrado* e *Abrir detalhes no alerta* ficam recolhidas em **Opções de alerta**, e os alertas da previsão correm numa linha só, sem fechar, para a lista começar mais acima. **Alertas e tempo passam para o lado sozinhos** quando não cabem na largura (sem barra de rolagem): a faixa corre e volta, para com o mouse ou o foco em cima, espera um pouco depois de você mexer com o dedo ou a roda, e fica parada se o sistema pede menos movimento. 
+
+**Resumo dos alertas.** Com 3 ou mais alertas da previsão do mesmo lado (acima ou abaixo do normal), o primeiro chip resume o padrão: período, variação, dia do pico e o motivo que se repete em pelo menos 60% dos dias (por exemplo, *Semana acima do normal · 21/12 a 26/12 · +10% a +16% · pico quinta-feira, 24/12 · Temperatura máxima*). Os chips de cada dia continuam atrás, e nenhum alerta ganha botão de fechar. Clicar no resumo abre a previsão no dia do pico.
 
 Uma faixa fina abaixo dos indicadores (Visão geral e Ocorrências) mostra o **tempo agora**: sem município escolhido, uma pílula por cidade com temperatura e chuva das 8 principais; com um município, temperatura, sensação, umidade, vento e rajadas, chuva e mínima, máxima e chance de chuva do dia. Um aviso laranja aparece quando há **chuva de 30 mm ou mais**, ou **rajadas de 60 km/h ou mais**, previstas para hoje. Na aba **Previsão**, cada dia também traz o tempo previsto (ícone, máxima e mínima, chuva), com a chuva forte destacada. Vem do Open-Meteo (o mesmo do modelo de previsão), renovado a cada 10 minutos, e só as coordenadas do município saem do computador. `CLIMA=0` desliga o card e a previsão com clima.
 
@@ -155,7 +157,7 @@ A visão **Análise** resume o banco inteiro, começando por um quadro **O que i
 
 | Aba | O que tem |
 |---|---|
-| **Resumo** | o texto explicativo, os números principais e a previsão simples dos próximos 7 dias |
+| **Resumo** | o texto explicativo e os números principais (a previsão fica só na aba Previsão, para haver um único número para o futuro) |
 | **Gráficos** | ocorrências por dia, hora e mês e os dias fora do comum |
 | **Trânsito** | tipos de veículo envolvidos e vias com mais acidentes |
 | **Cidades** | ocorrências por 100 mil habitantes (população do IBGE) e onde há mais vítimas graves |
@@ -314,6 +316,7 @@ Dias previstos a **10% ou mais** do normal para o mesmo dia da semana ganham um 
 
 ### Faixa de confiança, tipos de ocorrência e saúde do modelo
 
+- **Faixa nos botões dos dias:** para o estado, cada dia mostra o total em número inteiro e a faixa de 80% logo abaixo (por exemplo, *390* e *350–430*), em vez de uma precisão de décimos que o modelo não tem. As cidades, que não têm faixa própria, mostram só o número.
 - **Faixa de confiança:** o total do dia no estado vem com um intervalo de 80% ("entre 270 e 335"), calculado pelos erros dos dias de teste; a faixa abre com a raiz do número de dias à frente.
 - **Por tipo de ocorrência:** atendimento médico, acidente de trânsito, incêndio etc. são previstos separadamente, com o mesmo modelo diário com clima, numa tabela de 7 dias.
 - **Hoje até agora:** no dia de hoje, o painel mostra quantas ocorrências já aconteceram (no estado ou na cidade escolhida), quantas o modelo esperava até aquela hora e no dia todo, e se o dia está dentro do esperado ou fora dele, com a projeção de como o dia deve fechar. Como o acaso numa contagem varia com a raiz do esperado, só conta como fora do normal quem foge mais de 1,5 desvio (amarelo) ou 2,5 desvios (laranja); a menos de 10% do total previsto é acerto pelo critério do projeto. O gráfico por hora traz uma linha com o que já aconteceu ao lado das barras previstas. Atualiza a cada minuto. A conta é do dia de hoje (desde 00:00), diferente da lista das últimas 24 horas.
@@ -330,6 +333,8 @@ Acerto é ficar a até **10%** do que aconteceu, no total do dia do estado. Em 6
 | Com o clima e a correção das últimas semanas | **43** | **26,3** |
 
 Medido em 20/12/2026, sobre um ano de dados. **Leia com cautela:** a correção foi escolhida comparando variantes nesses mesmos dias, então o número pode estar um pouco otimista. A confirmação vem da lista **Acertos e erros**, onde cada previsão é registrada antes de o dia acontecer (para isso o computador precisa ficar ligado).
+
+**Nomes de município.** O site já escreveu *FOZ DO IGUAÇU* e hoje escreve *FOZ DO IGUACU*, o que dividia a cidade em duas (14.685 e 20.639 ocorrências). Os nomes agora são gravados sem acento, em maiúsculas e com apóstrofo (a mesma regra do dbt), e ao iniciar o monitor padroniza o que já estava no banco.
 
 Se faltar algum dia de coleta, o treino usa só o trecho depois do último buraco, para um dia sem registro não ser lido como "zero ocorrências".
 

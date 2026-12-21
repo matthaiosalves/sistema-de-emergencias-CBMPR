@@ -21,7 +21,8 @@ Funcionalidade: Análise do histórico dentro do painel
 
   Cenário: Ver a análise no painel
     Quando abro a visão Análise
-    Então vejo os achados, os gráficos e a previsão
+    Então vejo os achados e os gráficos
+    E a previsão não se repete aqui: um botão leva à aba Previsão, que é a única fonte do número para o futuro
     E um texto explica em palavras o que os números querem dizer
     E a visão é dividida nas abas Resumo, Gráficos, Trânsito e Cidades
 
@@ -36,7 +37,7 @@ Funcionalidade: Análise do histórico dentro do painel
   Cenário: Baixar os dados em planilha
     Quando clico em baixar Excel na lista
     Então recebo um CSV com as ocorrências filtradas, sem dados das vítimas
-    E na visão Análise o CSV traz o total por dia e a previsão
+    E na visão Análise o CSV traz o total registrado por dia, sem previsão
 
   Cenário: Veículos envolvidos e vias com mais acidentes
     Quando a análise é calculada

@@ -85,6 +85,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.afterEach(async () => {
+    modelos.previsao.alertas = modelos.previsao.alertas.filter((a) => a.dia === "2026-03-03"); // alertas extras de um teste
     painel.servidor.closeAllConnections();
     painel.servidor.close();
 });
@@ -197,6 +198,21 @@ test("Cenário: Ver o tempo agora no estado e em cada município", async ({ page
     // Só aparece na visão geral e nas ocorrências.
     await page.getByRole("tab", { name: "Análise" }).click();
     await expect(tempo).toBeHidden();
+});
+
+test("Cenário: Cada dia previsto mostra a faixa de confiança", async ({ page }) => {
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    const dias = page.locator("#p-dias button");
+    // Para o estado: número inteiro e a faixa de 80% logo abaixo, em vez de uma precisão que o modelo não tem.
+    await expect(dias.first().locator("b")).toHaveText(/^\d{1,3}(\.\d{3})*$/);
+    await expect(dias.first().locator("em.faixa")).toHaveText("270–335");
+    await expect(dias.first().locator("em.faixa")).toHaveAttribute("title", /80% de confiança/);
+    await expect(dias.nth(1).locator("em.faixa")).toHaveText("268–340");
+    // O tempo continua aparecendo uma vez só ao lado da faixa.
+    await expect(dias.first().locator("small")).toHaveCount(1);
+    // Cidade pequena: sem faixa (não há intervalo para ela) e com casas decimais.
+    await page.getByLabel("Município", { exact: true }).selectOption("CASCAVEL");
+    await expect(dias.first().locator("em.faixa")).toHaveCount(0);
 });
 
 test("Cenário: Ver o tempo previsto de cada dia na previsão", async ({ page }) => {
@@ -499,6 +515,69 @@ test("Cenário: Indicadores mostram se o movimento está normal", async ({ page 
     await expect(page.locator("#etapa-carregar")).toBeVisible();
 });
 
+test("Cenário: Resumo dos alertas da semana", async ({ page }) => {
+    // Com 3 alertas acima do normal, um chip na frente conta o padrão; os chips de cada dia continuam atrás.
+    modelos.previsao.alertas.push(
+        { dia: "2026-03-04", pct: 12, nivel: "atencao", fatores: [{ nome: "Temperatura máxima", efeito: 17 }] },
+        { dia: "2026-03-05", pct: 16, nivel: "alto", fatores: [{ nome: "Temperatura máxima", efeito: 25 }] },
+    );
+    await page.reload();
+    const chips = page.locator("#barra-alertas .alerta-chip");
+    await expect(chips).toHaveCount(4);
+    const resumo = chips.first();
+    await expect(resumo).toHaveClass(/resumo/);
+    await expect(resumo).toHaveAttribute("data-nivel", "alto");
+    await expect(resumo).toContainText("Semana acima do normal");
+    await expect(resumo).toContainText("03/03 a 05/03");
+    await expect(resumo).toContainText("+12% a +18%");
+    await expect(resumo).toContainText("pico");
+    await expect(resumo).toContainText("Temperatura máxima");
+    // Segue sem botão de fechar, como os outros alertas.
+    await expect(resumo.locator(".fechar")).toHaveCount(0);
+    // Clicar leva ao dia do pico na previsão.
+    await resumo.locator("button.abrir").click();
+    await expect(page.locator("#painel-previsao")).toBeVisible();
+    await expect(page.locator("#p-dias button[aria-pressed=true]")).toContainText("03/03");
+});
+
+test("Cenário: Alertas e tempo passam para o lado sozinhos, sem barra de rolagem", async ({ page }) => {
+    // Numa tela estreita as duas faixas não cabem: elas correm sozinhas, sem barra, e param com o mouse em cima.
+    const extras = [
+        { dia: "2026-03-04", pct: 12, nivel: "atencao", fatores: [{ nome: "Temperatura máxima", efeito: 17 }] },
+        { dia: "2026-03-05", pct: 16, nivel: "alto", fatores: [{ nome: "Temperatura máxima", efeito: 25 }] },
+    ];
+    modelos.previsao.alertas.push(...extras);
+    await page.setViewportSize({ width: 480, height: 800 });
+    await page.reload();
+    for (const id of ["#barra-alertas", "#tempo-conteudo"]) {
+        const faixa = page.locator(id);
+        await expect(faixa).toBeVisible();
+        expect(await faixa.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+        expect(await faixa.evaluate((e) => getComputedStyle(e).scrollbarWidth)).toBe("none");
+        await expect.poll(() => faixa.evaluate((e) => e.scrollLeft), { timeout: 8000 }).toBeGreaterThan(20);
+        // Com o mouse em cima, para: o que está na tela dá para ler e clicar.
+        await faixa.hover();
+        const parado = await faixa.evaluate((e) => e.scrollLeft);
+        await page.waitForTimeout(700);
+        expect(Math.abs((await faixa.evaluate((e) => e.scrollLeft)) - parado)).toBeLessThan(3);
+        await page.mouse.move(2, 790);
+    }
+    // Quem pede menos movimento no sistema não vê nada correndo.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    await expect(page.locator("#barra-alertas")).toBeVisible();
+    await page.waitForTimeout(3500);
+    expect(await page.locator("#barra-alertas").evaluate((e) => e.scrollLeft)).toBe(0);
+});
+
+test("Cenário: Faixas que cabem na tela ficam paradas", async ({ page }) => {
+    await page.setViewportSize({ width: 2400, height: 900 });
+    await page.waitForTimeout(3500);
+    for (const id of ["#barra-alertas", "#tempo-conteudo"]) {
+        expect(await page.locator(id).evaluate((e) => e.scrollLeft)).toBe(0);
+    }
+});
+
 test("Cenário: Filtros e exportação cabem numa linha só", async ({ page }) => {
     const opcoes = page.locator(".opcoes-alerta");
     await expect(opcoes).toBeVisible();
@@ -582,7 +661,9 @@ test("Cenário: Ver a análise no painel", async ({ page }) => {
     const analise = page.locator("#painel-analise");
     await expect(analise).toContainText("01/01/2026 a 01/03/2026");
     await expect(analise).toContainText("Pico dos acidentes de trânsito");
-    await expect(analise.locator("#a-previsao li")).toHaveCount(7);
+    // Um número só para o futuro: a previsão fica na aba Previsão, e a Análise aponta para lá.
+    await expect(analise.locator("#a-previsao")).toHaveCount(0);
+    await expect(analise.locator("#a-ir-previsao")).toBeVisible();
     // Dividida em abas, como a previsão.
     await expect(analise.locator("#a-vias")).toBeHidden();
     await analise.getByRole("button", { name: "Gráficos" }).click();
@@ -602,7 +683,10 @@ test("Cenário: Ver a análise no painel", async ({ page }) => {
     await expect(explica).toContainText("Em um dia comum");
     await expect(explica).toContainText("O dia da semana com mais movimento");
     await expect(explica).toContainText("O dia mais cheio do período foi 14/02/2026");
-    await expect(explica).toContainText("próximos 7 dias");
+    await expect(explica).not.toContainText("próximos 7 dias");
+    await analise.locator("#a-ir-previsao").click();
+    await expect(page.locator("#painel-previsao")).toBeVisible();
+    await page.getByRole("tab", { name: "Análise" }).click();
 
     await page.getByLabel("Município").selectOption("MARINGA");
     await expect(analise.locator("#a-resumo")).toContainText("60 ocorrências");
@@ -629,11 +713,12 @@ test("Cenário: Baixar os dados em planilha", async ({ page }) => {
     expect(lista.texto).not.toMatch(/MARINGA|Masculino|30 anos/);
 
     await page.getByRole("tab", { name: "Análise" }).click();
-    await expect(page.locator("#a-previsao li")).toHaveCount(7);
     const analise = await baixar(page);
     expect(analise.nome).toMatch(/^analise-.*\.csv$/);
     expect(analise.texto).toContain('"Dia";"Ocorrências"');
-    expect(analise.texto).toContain("previsão");
+    expect(analise.texto).toContain("registrado");
+    // A previsão não é repetida aqui: ela fica na aba Previsão.
+    expect(analise.texto).not.toContain("previsão");
 });
 
 test("Cenário: Gerar relatório em PDF", async ({ page }) => {

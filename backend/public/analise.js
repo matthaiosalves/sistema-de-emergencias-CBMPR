@@ -95,10 +95,6 @@ const Analise = (() => {
     const faltam = a.periodo.faltando.length;
     if (faltam) frases.push(`Atenção: ${faltam} dia(s) do período estão sem coleta e serão buscados de novo quando o monitor reiniciar.`);
 
-    if (a.previsao) {
-      const media = soma(a.previsao.dias.map((d) => d.esperado)) / a.previsao.dias.length;
-      frases.push(`Para os próximos 7 dias, a expectativa é de cerca de ${media < 10 ? numero(Math.round(media * 10) / 10) : inteiro(media)} por dia.`);
-    }
     return frases;
   }
 
@@ -120,15 +116,7 @@ const Analise = (() => {
       return item;
     }));
 
-    const p = a.previsao;
-    el("a-previsao").replaceChildren(...(p?.dias || []).map((d) => {
-      const item = criar("li");
-      item.append(criar("span", diaCurto(d.data)), criar("b", numero(d.esperado)));
-      return item;
-    }));
-    el("a-erro").textContent = p
-      ? `Média do mesmo dia da semana nas 8 semanas anteriores. Erro médio nos últimos 90 dias: ${numero(p.erro)} por dia (repetindo o dia anterior seria ${numero(p.erroRepetindoOntem)}).`
-      : "Ainda não há semanas suficientes para prever.";
+    el("a-ir-previsao").onclick = () => document.querySelector('[data-aba="previsao"]').click();
 
     const sete = a.porDia.map((_, i) => {
       const janela = a.porDia.slice(Math.max(0, i - 6), i + 1);
@@ -231,9 +219,7 @@ const Analise = (() => {
   // Linhas da planilha: o total de cada dia e os dias previstos.
   function tabela() {
     if (!dados) return null;
-    return [["Dia", "Ocorrências", "Tipo"],
-      ...dados.porDia.map(([d, n]) => [data(d), n, "registrado"]),
-      ...(dados.previsao?.dias || []).map((d) => [data(d.data), numero(d.esperado), "previsão"])];
+    return [["Dia", "Ocorrências", "Tipo"], ...dados.porDia.map(([d, n]) => [data(d), n, "registrado"])];
   }
 
   return { carregar, desenhar, tabela, dados: () => dados };

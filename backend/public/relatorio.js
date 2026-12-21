@@ -125,7 +125,6 @@ const Relatorio = (() => {
     r.colunas("Média por dia em cada hora", Array.from({ length: 24 }, (_, h) => [`${h}h`, soma(a.calor.map((d) => d[h])) / 7]));
     r.colunas("Média por dia da semana", a.calor.map((horas, i) => [SEMANA[i], soma(horas)]));
     r.barras("Veículos envolvidos em acidentes", a.veiculos.tipos);
-    r.tabela("Previsão para os próximos 7 dias", { head: [["Dia", "Esperado"]], body: textos("#a-previsao li span").map((dia, i) => [dia, textos("#a-previsao li b")[i]]) });
     r.tabela("Ocorrências por 100 mil habitantes (por ano)", tabelaDaTela("#a-taxas"));
     r.tabela("Vias com mais acidentes", tabelaDaTela("#a-vias"));
     r.tabela(`Onde há mais vítimas graves${municipio ? ` (${municipio})` : ""}`, tabelaDaTela("#a-cidades"));
