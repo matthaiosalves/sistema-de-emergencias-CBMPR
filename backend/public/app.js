@@ -328,6 +328,7 @@ function agendarFechamentoAutomatico() {
 }
 
 function abrirDetalhes(lista, automatico = false) {
+  if (Carregando.oculto()) return; // com o tapume ligado, nenhuma janela abre por cima
   const janela = $("detalhes");
   if (janela.open) {
     fila.push(...lista.filter((o) => !fila.some((f) => f.registro === o.registro)));
@@ -723,6 +724,8 @@ fetch("/api/municipios").then((r) => r.json()).then((dados) => {
   municipios = Object.keys(dados);
   preencherMunicipios();
 });
+
+$("ocultar").onclick = () => Carregando.ocultar();
 
 const fonte = new EventSource("/eventos");
 fonte.onopen = () => { $("conexao").textContent = "Ao vivo"; $("conexao").className = "selo on"; Carregando.etapa("conectar"); };

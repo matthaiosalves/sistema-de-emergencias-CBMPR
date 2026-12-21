@@ -21,13 +21,39 @@ const Carregando = (() => {
     }
   }
 
+  function esconder() {
+    tela.classList.add("saindo");
+    setTimeout(() => { if (tela.classList.contains("saindo")) tela.hidden = true; }, 500);
+  }
+
   function sair() {
     if (saiu || !tela) return;
     saiu = true;
-    tela.classList.add("saindo");
     tela.setAttribute("aria-busy", "false");
-    setTimeout(() => tela.remove(), 500);
+    esconder();
   }
+
+  // Tapume: a mesma tela cobre o painel de propósito, como se os dados estivessem escondidos.
+  function ocultar() {
+    if (!tela) return;
+    saiu = true;
+    tela.dataset.modo = "tapume";
+    tela.setAttribute("aria-busy", "false");
+    tela.setAttribute("aria-label", "Painel oculto");
+    tela.hidden = false;
+    void tela.offsetWidth; // para a transição de entrada rodar
+    tela.classList.remove("saindo");
+    tela.querySelector("#carga-ligar").focus();
+  }
+
+  function mostrar() {
+    if (!tela || tela.dataset.modo !== "tapume") return;
+    delete tela.dataset.modo;
+    esconder();
+    document.getElementById("ocultar")?.focus();
+  }
+
+  const oculto = () => Boolean(tela) && tela.dataset.modo === "tapume";
 
   // Chamada quando as ocorrências chegam: espera o mínimo para a animação não piscar.
   function pronto() {
@@ -38,7 +64,8 @@ const Carregando = (() => {
   if (tela) {
     tela.querySelector('[data-etapa="conectar"]').setAttribute("data-ativo", "");
     tela.querySelector("#carga-ver").onclick = sair;
+    tela.querySelector("#carga-ligar").onclick = mostrar;
     setTimeout(() => { if (!conectou && !saiu) tela.querySelector("#carga-aviso").hidden = false; }, AVISO_MS);
   }
-  return { etapa, pronto, sair };
+  return { etapa, pronto, sair, ocultar, mostrar, oculto };
 })();

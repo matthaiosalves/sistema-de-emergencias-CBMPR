@@ -12,6 +12,12 @@ Funcionalidade: Painel de ocorrências em tempo real
     Então vejo uma tela animada com as etapas "Conectando ao monitor" e "Carregando ocorrências"
     E ela some sozinha quando o painel conecta e recebe as ocorrências
 
+  Cenário: Esconder o painel atrás de um tapume
+    Quando clico no botão de desligar do cabeçalho
+    Então a tela animada cobre o painel e mostra "Painel oculto" com uma fita de obra
+    E os alertas que chegam não abrem janela por cima do tapume
+    E ao clicar em "Ligar o painel" o painel volta, com o foco no botão do cabeçalho
+
   Cenário: Avisar quando o painel não consegue conectar
     Dado que o monitor está fora do ar
     Quando abro o painel e ele não conecta em alguns segundos

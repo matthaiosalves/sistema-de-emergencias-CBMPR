@@ -539,3 +539,17 @@ main:has(.area:not([data-aba="geral"]):not([data-aba="lista"])) > #tempo { displ
   #carregando, #carregando * { animation: none !important; transition: none !important; }
   .carga-luz { background: #ff2b2b; box-shadow: 0 0 18px 8px rgba(255, 43, 43, .8); }
 }
+
+/* ---------- tapume: a tela de carregando cobrindo o painel de propósito ---------- */
+#carregando[hidden] { display: none; }
+.carga-tapume, .carga-fita { display: none; }
+#carregando[data-modo="tapume"] .carga-etapas, #carregando[data-modo="tapume"] #carga-aviso { display: none; }
+#carregando[data-modo="tapume"] .carga-tapume { display: grid; gap: 12px; justify-items: center; }
+#carregando[data-modo="tapume"] .carga-fita { display: block; }
+.carga-tapume p { margin: 0; font-size: 15px; letter-spacing: .25em; text-transform: uppercase; opacity: .9; }
+.carga-tapume button { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .45); color: #fff; padding: 8px 18px; }
+.carga-tapume button:hover { background: rgba(255, 255, 255, .22); }
+.carga-fita { position: absolute; left: 0; right: 0; height: 16px; background: repeating-linear-gradient(-45deg, var(--ouro) 0 18px, #1a1a1a 18px 36px); background-size: 51px 100%; animation: carga-fita 1.2s linear infinite; box-shadow: 0 0 18px rgba(0, 0, 0, .6); }
+.carga-fita.topo { top: 0; }
+.carga-fita.base { bottom: 0; }
+@keyframes carga-fita { to { background-position: 51px 0; } }

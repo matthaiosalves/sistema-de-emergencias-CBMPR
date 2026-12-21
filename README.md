@@ -216,6 +216,8 @@ Endereço, telefone, mapa e página oficial de cada batalhão e companhia, com q
 
 Ao abrir ou recarregar (F5), uma tela animada (brasão pulsando, viatura com a sirene piscando em vermelho e azul, em cima da pista) mostra as etapas *Conectando ao monitor* e *Carregando ocorrências*, e some sozinha quando o painel conecta e recebe os dados. Se não conectar em 6 segundos, ela avisa e oferece **Ver o painel assim mesmo**, enquanto continua tentando. Quem pede menos movimento no sistema vê a mesma tela sem animações. É só CSS, sem biblioteca nem arquivo de animação.
 
+**Tapume.** O botão ⏻ do cabeçalho (*Ocultar o painel*) põe essa mesma tela por cima de tudo, com uma fita amarela e preta de obra e o aviso *Painel oculto*, como se os dados estivessem escondidos. O monitor continua rodando por trás, mas nenhuma janela de alerta abre por cima do tapume. *Ligar o painel* devolve a tela e o foco ao botão do cabeçalho. É só visual: não desliga a coleta (para isso use `docker compose stop`).
+
 ### Menu recolhido
 
 O menu lateral encolhe para sobrar mais espaço, e o painel lembra a escolha.

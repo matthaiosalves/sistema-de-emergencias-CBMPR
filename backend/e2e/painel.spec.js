@@ -108,11 +108,10 @@ test("Cenário: Mostrar uma tela de carregando ao abrir ou recarregar a página"
     // Conectou e recebeu as ocorrências: a tela some e o painel aparece.
     await expect(page.locator("#linhas tr")).toHaveCount(2);
     await expect(carga).toBeHidden({ timeout: 5000 });
-    await expect(carga).toHaveCount(0);
     // F5 mostra de novo.
     await page.reload();
     await expect(page.locator("#carregando")).toBeVisible();
-    await expect(page.locator("#carregando")).toHaveCount(0, { timeout: 5000 });
+    await expect(page.locator("#carregando")).toBeHidden({ timeout: 5000 });
 });
 
 test("Cenário: Avisar quando o painel não consegue conectar", async ({ page }) => {
@@ -122,7 +121,27 @@ test("Cenário: Avisar quando o painel não consegue conectar", async ({ page })
     await expect(carga).toBeVisible();
     await expect(carga).toContainText("não consegui conectar", { timeout: 12000 });
     await carga.getByRole("button", { name: "Ver o painel assim mesmo" }).click();
-    await expect(carga).toHaveCount(0);
+    await expect(carga).toBeHidden();
+});
+
+test("Cenário: Esconder o painel atrás de um tapume", async ({ page }) => {
+    const carga = page.locator("#carregando");
+    await expect(carga).toBeHidden({ timeout: 5000 });
+    await page.getByRole("button", { name: "Ocultar o painel" }).click();
+    await expect(carga).toBeVisible();
+    await expect(carga).toContainText("Painel oculto");
+    await expect(carga.locator(".carga-fita").first()).toBeVisible();
+    // Os dados continuam lá, mas cobertos: o que está no centro da tela é o tapume.
+    expect(await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest("#carregando") !== null)).toBe(true);
+    // Um alerta novo não abre janela por cima do tapume.
+    publicar([...iniciais, nova("R9", "TOLEDO")]);
+    await page.waitForTimeout(800);
+    await expect(modal(page)).toBeHidden();
+    // Ligar de volta: o painel reaparece e o foco volta ao botão do cabeçalho.
+    await carga.getByRole("button", { name: "Ligar o painel" }).click();
+    await expect(carga).toBeHidden();
+    await expect(page.getByRole("button", { name: "Ocultar o painel" })).toBeFocused();
+    await expect(page.locator("#linhas tr")).toHaveCount(3);
 });
 
 test("Cenário: Respeitar quem pede menos movimento", async ({ page }) => {

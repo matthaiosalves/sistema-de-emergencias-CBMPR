@@ -11,6 +11,7 @@
 </head>
 <body>
 <div id="carregando" role="status" aria-live="polite" aria-busy="true" aria-label="Carregando o painel">
+  <span class="carga-fita topo" aria-hidden="true"></span><span class="carga-fita base" aria-hidden="true"></span>
   <div class="carga-caixa">
     <div class="carga-marca">
       <span class="carga-onda"></span><span class="carga-onda"></span>
@@ -26,6 +27,10 @@
       <li data-etapa="conectar"><span class="carga-icone" aria-hidden="true"></span>Conectando ao monitor</li>
       <li data-etapa="ocorrencias"><span class="carga-icone" aria-hidden="true"></span>Carregando ocorrências</li>
     </ol>
+    <div class="carga-tapume">
+      <p>Painel oculto</p>
+      <button id="carga-ligar" aria-label="Ligar o painel">⏻ Ligar o painel</button>
+    </div>
     <div id="carga-aviso" hidden>
       <p>Ainda não consegui conectar ao monitor. Continuo tentando.</p>
       <button id="carga-ver">Ver o painel assim mesmo</button>
@@ -44,6 +49,7 @@
   <p class="situacao"><span id="conexao" class="selo">Conectando…</span><span id="proxima"></span></p>
   <div class="acoes">
     <button id="atualizar" class="icone" title="Atualizar agora" aria-label="Atualizar agora">↻</button>
+    <button id="ocultar" class="icone" title="Ocultar o painel" aria-label="Ocultar o painel">⏻</button>
     <button id="alertas" class="icone" aria-pressed="false" title="Ativar alertas" aria-label="Ativar alertas">🔕</button>
     <button id="testar">Testar alerta</button>
     <button id="tema"></button>
