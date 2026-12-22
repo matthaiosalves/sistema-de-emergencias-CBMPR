@@ -36,6 +36,18 @@ function textoBuscavel(o) {
   return chave([o.municipio, o.endereco, o.natureza, tipoDe(o)[0], o.obm, o.veiculos, o.registro, o.dataHora].filter(Boolean).join(" "));
 }
 
+// Clicar num indicador mostra só aquelas ocorrências (lista, mapa e gráficos); clicar de novo, ou no total, volta a todas.
+// Os próprios indicadores seguem contando o conjunto sem esse recorte, para dar para comparar e trocar de um para outro.
+let recorte = "";
+const RECORTES = {
+  hora: (o) => Date.now() - instante(o) <= 3600000,
+  hoje: (o) => o.dataHora.startsWith(hojeNoParana()),
+  vitimas: (o) => o.vitimas.total > 0,
+  graves: (o) => /Grave/.test(o.vitimas.gravidade),
+  obitos: (o) => o.vitimas.gravidade === "Óbito",
+};
+const passaTudo = (o) => passa(o) && (!recorte || RECORTES[recorte](o));
+
 function passa(o) {
   const palavras = chave($("busca").value).split(/\s+/).filter(Boolean);
   return (!$("municipio").value || chave(o.municipio) === chave($("municipio").value))
@@ -204,10 +216,16 @@ function indicadores(lista) {
 }
 
 function desenhar() {
-  const lista = ocorrencias.filter(passa);
-  indicadores(lista);
-  $("kpi-vitimas").textContent = lista.filter((o) => o.vitimas.total > 0).length;
-  destacar(lista);
+  const base = ocorrencias.filter(passa);
+  indicadores(base);
+  $("kpi-vitimas").textContent = base.filter((o) => o.vitimas.total > 0).length;
+  destacar(base);
+  for (const bloco of document.querySelectorAll(".indicadores [data-recorte]")) {
+    const ativo = (bloco.dataset.recorte || "") === recorte && recorte !== "";
+    bloco.classList.toggle("ativo", ativo);
+    bloco.setAttribute("aria-pressed", String(ativo));
+  }
+  const lista = recorte ? base.filter(RECORTES[recorte]) : base;
   Mapa.desenhar(lista);
   Graficos.desenhar(lista, {
     tipos: TIPOS.map(([nome, , , classe]) => ({ nome, classe })),
@@ -481,7 +499,7 @@ $("csv").onclick = () => {
   }
   baixarCsv("ocorrencias", [
     ["Data e hora", "Município", "Endereço", "Natureza", "Vítimas", "Gravidade", "Veículos", "Unidade", "Registro"],
-    ...ocorrencias.filter(passa).map((o) => [o.dataHora, o.municipio, o.endereco, o.natureza, o.vitimas.total, o.vitimas.gravidade, o.veiculos, o.obm, o.registro]),
+    ...ocorrencias.filter(passaTudo).map((o) => [o.dataHora, o.municipio, o.endereco, o.natureza, o.vitimas.total, o.vitimas.gravidade, o.veiculos, o.obm, o.registro]),
   ]);
 };
 
@@ -526,7 +544,7 @@ $("pdf").onclick = () => {
     if ($(`${prefixo}-conteudo`).hidden) return toast("Nada para exportar", "Os modelos ainda não foram calculados.");
     return aba === "previsao" ? Relatorio.previsao() : Relatorio.ambulancias();
   }
-  Relatorio.ocorrencias(ocorrencias.filter(passa), municipio, $("tipo").value);
+  Relatorio.ocorrencias(ocorrencias.filter(passaTudo), municipio, $("tipo").value);
 };
 
 // ---------- atualização sozinha ----------
@@ -689,6 +707,11 @@ $("atualizar").onclick = async () => {
   if (!resposta?.ok) toast("Não foi possível atualizar", resposta?.status === 429 ? "Aguarde alguns segundos." : "O monitor não respondeu.");
 };
 for (const id of ["municipio", "tipo", "busca"]) $(id).addEventListener("input", desenhar);
+for (const bloco of document.querySelectorAll(".indicadores [data-recorte]")) {
+  const escolher = () => { const novo = bloco.dataset.recorte; recorte = novo === recorte ? "" : novo; desenhar(); };
+  bloco.addEventListener("click", escolher);
+  bloco.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); escolher(); } });
+}
 $("busca").addEventListener("input", () => {
   if (document.querySelector(".area").dataset.aba === "batalhoes") Batalhoes.desenhar(ocorrencias, $("busca").value);
 });
@@ -697,7 +720,7 @@ Clima.carregar($("municipio").value);
 setInterval(() => Clima.carregar($("municipio").value), 10 * 60 * 1000);
 // Alertas da previsão e tempo agora correm sozinhos quando não cabem na largura.
 Passando.ligar($("barra-alertas"));
-Passando.ligar($("tempo-conteudo"), { laco: true });
+Passando.ligar($("tempo-conteudo"), { laco: true, velocidade: 90 });
 // O "normal" vem do histórico; atualiza só os indicadores quando chega.
 const redesenharIndicadores = () => indicadores(ocorrencias.filter(passa));
 Normal.carregar(redesenharIndicadores);

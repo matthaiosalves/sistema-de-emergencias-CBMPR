@@ -241,6 +241,34 @@ const Modelos = (() => {
     }));
   }
 
+  // Graves e óbitos são raros: a conta é o total previsto do dia × a proporção recente, com faixa de Poisson. Só para o estado.
+  function desenharGravidade(d) {
+    const g = d.gravidade;
+    el("p-cartao-gravidade").hidden = Boolean(cidade) || !g?.graves?.length;
+    if (el("p-cartao-gravidade").hidden) return;
+    const duas = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+    const cabeca = criar("tr");
+    cabeca.append(...["", ...g.graves.map((x) => curto(x.dia))].map((t) => criar("th", t)));
+    el("p-gravidade-cab").replaceChildren(cabeca);
+    const linha = (nome, lista, comChance) => {
+      const tr = criar("tr");
+      tr.append(criar("th", nome));
+      for (const x of lista) {
+        const celula = criar("td", duas(x.esperado));
+        celula.append(criar("small", ` (${x.min}–${x.max})`));
+        if (comChance && x.chance !== undefined) celula.append(criar("small", ` · ${Math.round(x.chance * 100)}% de haver ao menos 1`));
+        tr.append(celula);
+      }
+      return tr;
+    };
+    el("p-gravidade").replaceChildren(linha("Graves", g.graves, false), linha("Óbitos", g.obitos, true));
+    const a = g.avaliacao;
+    const conferido = a?.graves
+      ? ` Conferido nos últimos ${a.graves.dias} dias: o erro nos graves é ${duas(a.graves.erroModelo)} por dia, contra ${duas(a.graves.erroSimples)} da média recente, e a faixa acerta ${Math.round(a.graves.dentroDaFaixa)}% dos dias.`
+      : "";
+    el("p-gravidade-nota").textContent = `Número esperado por dia (entre parênteses, a faixa de 80%). É o total previsto do dia multiplicado pela proporção recente de graves (${duas(g.taxas.graves)}% hoje) e de óbitos (${duas(g.taxas.obitos)}%) para aquele dia da semana. São eventos raros: o acaso pesa muito, então vale como expectativa, nunca como contagem exata.${conferido}`;
+  }
+
   function desenharPrevisao() {
     const d = guardados.previsao;
     if (!d || !el("painel-previsao").offsetWidth) return;
@@ -289,6 +317,8 @@ const Modelos = (() => {
       yAxis: { ...eixo, type: "value", splitLine: { lineStyle: { color: variavel("--linha") } } },
       series: [{ type: "bar", name: "esperado", data: dia.horas.map((v, h) => ({ value: v, itemStyle: { color: h === horaEscolhida ? variavel("--n-alto") : variavel("--serie"), borderRadius: [4, 4, 0, 0] } })), barMaxWidth: 22 }],
     }, true);
+
+    desenharGravidade(d);
 
     const grupos = Object.entries(d.grupos || {}).sort((a, b) => b[1].media - a[1].media);
     el("p-cartao-grupos").hidden = Boolean(cidade) || !grupos.length;

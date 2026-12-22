@@ -49,6 +49,19 @@ const Analise = (() => {
     series: [{ type: "bar", name: "média por dia", data: serie, barMaxWidth: 28, itemStyle: { color: cor, borderRadius: [4, 4, 0, 0] } }],
   });
 
+  const duas = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  // Graves e óbitos lado a lado: eventos raros, por isso a média por dia leva duas casas.
+  const duplas = (categorias, graves, obitos) => ({
+    ...base(),
+    legend: { top: 0, textStyle: { color: variavel("--fraco") } },
+    xAxis: { ...eixo(), type: "category", data: categorias },
+    yAxis: valores(),
+    series: [
+      { type: "bar", name: "graves", data: graves, barMaxWidth: 20, itemStyle: { color: "#d7261e", borderRadius: [4, 4, 0, 0] } },
+      { type: "bar", name: "óbitos", data: obitos, barMaxWidth: 20, itemStyle: { color: "#6b6470", borderRadius: [4, 4, 0, 0] } },
+    ],
+  });
+
   function achados(a) {
     const hora = (h) => (h === null ? "–" : `${h}h`);
     const pct = (p) => (p === null ? "–" : `${numero(p)}%`);
@@ -84,6 +97,12 @@ const Analise = (() => {
 
     const [extremo] = a.extremos;
     if (extremo) frases.push(`O dia mais cheio do período foi ${data(extremo.data)}, com ${numero(extremo.total)} ocorrências.`);
+
+    const { mediaDia: media, semana } = a.gravidade;
+    if (media.graves > 0 || media.obitos > 0) {
+      const topo = semana.graves.indexOf(Math.max(...semana.graves));
+      frases.push(`Em média há ${duas(media.graves)} ocorrências com vítima grave e ${duas(media.obitos)} com óbito por dia ${lugar}${Math.max(...semana.graves) > 0 ? `; os graves se concentram em ${DIAS[topo]}` : ""}.`);
+    }
 
     const { graveFimDeSemana: fim, graveDiaUtil: util } = a.achados;
     if (fim !== null && util !== null) {
@@ -166,6 +185,8 @@ const Analise = (() => {
     }
 
     GRUPOS.forEach(([grupo, , cor], i) => grafico(`a-grupo-${i}`, barras(MESES, a.meses.grupos[grupo], cor)));
+    grafico("a-gravidade-mes", duplas(MESES, a.gravidade.meses.graves, a.gravidade.meses.obitos));
+    grafico("a-gravidade-semana", duplas(SEMANA, a.gravidade.semana.graves, a.gravidade.semana.obitos));
     grafico("a-vegetacao", barras(MESES, a.meses.vegetacao, "#d7261e"));
 
     const { tipos, informados, comMoto } = a.veiculos;

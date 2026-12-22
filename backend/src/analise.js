@@ -148,6 +148,22 @@ function analisar(todas, { hoje, municipio = "", minimoGraves = 300, populacao =
         return total.map((n, m) => (diasPorMes.has(m) ? uma(n / diasPorMes.get(m)) : null));
     };
 
+    // Graves e óbitos contados à parte: média por dia, por dia da semana e por mês.
+    const gravidade = {
+        mediaDia: {}, semana: {}, meses: {},
+    };
+    for (const [nome, valor] of [["graves", "Grave"], ["obitos", "Óbito"]]) {
+        const so = linhas.filter((l) => l.gravidade === valor);
+        const porSemana = Array(7).fill(0);
+        for (const l of so) porSemana[diaDaSemana(l.dia)]++;
+        gravidade.mediaDia[nome] = dias.length ? Math.round((so.length / dias.length) * 100) / 100 : 0;
+        gravidade.semana[nome] = porSemana.map((n, d) => Math.round((n / (diasPorSemana.get(d) || 1)) * 100) / 100);
+        // Eventos raros: duas casas, senão um óbito por mês some no arredondamento.
+        const porMes = Array(12).fill(0);
+        for (const l of so) porMes[mesDe(l.dia)]++;
+        gravidade.meses[nome] = porMes.map((n, m) => (diasPorMes.has(m) ? Math.round((n / diasPorMes.get(m)) * 100) / 100 : null));
+    }
+
     const transito = linhas.filter((l) => grupoDe(l.natureza) === "Acidente de Transito");
     const comVitima = linhas.filter((l) => l.vitimas_total > 0);
     const eGrave = (l) => l.gravidade === "Grave" || l.gravidade === "Óbito";
@@ -187,6 +203,7 @@ function analisar(todas, { hoje, municipio = "", minimoGraves = 300, populacao =
             .map(([nome, lista]) => ({ municipio: nome, ocorrencias: lista.length, pct: pctGrave(lista) }))
             .sort((a, b) => b.pct - a.pct)
             .slice(0, 10),
+        gravidade,
         extremos,
         veiculos: veiculosDe(transito),
         vias: viasDe(transito),

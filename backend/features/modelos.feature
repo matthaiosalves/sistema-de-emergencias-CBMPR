@@ -4,6 +4,16 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
   Quero ver os modelos rodando sobre o histórico dentro do painel
   Para comparar métodos e estudar onde posicionar recursos
 
+  Cenário: Ver graves e óbitos esperados no estado
+    Dado o total previsto de cada dia e a proporção recente de graves e de óbitos por dia da semana
+    Quando abro a Previsão do Paraná
+    Então vejo quantos graves e quantos óbitos são esperados em cada dia, com a faixa de 80%
+    E para os óbitos, a chance de haver ao menos um no dia
+    E o aviso de que são eventos raros: vale como expectativa, nunca como contagem exata
+    E vejo o quanto o método acertou nos últimos 90 dias contra a média recente
+    E na Análise, graves e óbitos aparecem à parte, por mês e por dia da semana
+    E com um município escolhido o quadro da Previsão some, porque os números ali são pequenos demais
+
   Cenário: Cada dia previsto mostra a faixa de confiança
     Dado a previsão dos próximos dias do estado
     Quando olho os botões dos dias

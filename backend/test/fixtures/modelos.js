@@ -49,6 +49,12 @@ module.exports = {
             ],
         },
         saude: { nivel: "alerta", erroRecente: 41.2, erroTeste: 26.4, acertosRecentes: 21, dias: 14, base: "registradas" },
+        gravidade: {
+            graves: [{ dia: "2026-03-02", esperado: 6.4, min: 3, max: 10, chance: 0.998 }, { dia: "2026-03-03", esperado: 5.1, min: 2, max: 8, chance: 0.994 }],
+            obitos: [{ dia: "2026-03-02", esperado: 0.62, min: 0, max: 1, chance: 0.462 }, { dia: "2026-03-03", esperado: 0.55, min: 0, max: 1, chance: 0.423 }],
+            taxas: { graves: 2.1, obitos: 0.2 },
+            avaliacao: { graves: { dias: 90, erroModelo: 2.1, erroSimples: 2.4, dentroDaFaixa: 81.1, mediaReal: 6 }, obitos: { dias: 90, erroModelo: 0.7, erroSimples: 0.8, dentroDaFaixa: 90, mediaReal: 0.6 } },
+        },
         intervalos: { "2026-03-02": [270, 335], "2026-03-03": [268, 340] },
         alertas: [{ dia: "2026-03-03", pct: 18, nivel: "alto", fatores: [{ nome: "Chuva", efeito: 14 }] }],
         conferencia: [

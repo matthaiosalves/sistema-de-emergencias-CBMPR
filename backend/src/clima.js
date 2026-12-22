@@ -9,6 +9,11 @@ const PRINCIPAIS = [
     "SAO JOSE DOS PINHAIS", "TOLEDO", "APUCARANA", "PARANAVAI", "CAMPO MOURAO", "UMUARAMA", "PATO BRANCO", "FRANCISCO BELTRAO",
     "UNIAO DA VITORIA", "TELEMACO BORBA", "CORNELIO PROCOPIO", "GUARATUBA",
 ];
+// O estado traz todos os municípios (as principais primeiro). O serviço gratuito conta uma consulta por coordenada,
+// então o estado inteiro é renovado a cada 90 min (~6 mil consultas por dia, abaixo do limite de 10 mil).
+const TODOS = [...PRINCIPAIS, ...Object.keys(COORDENADAS).filter((n) => !PRINCIPAIS.includes(n)).sort()];
+const LOTE = 25; // coordenadas por pedido, para o endereço não ficar longo demais
+const VALIDADE_ESTADO_MS = 90 * 60 * 1000;
 const ATUAL = "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m";
 const DIARIO = "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max";
 const CHUVA_FORTE_MM = 30;
@@ -75,18 +80,24 @@ function mediaDosDias(cidades) {
     });
 }
 
-function criarClima({ buscar = fetch, agora = Date.now, validadeMs = 10 * 60 * 1000, ligado = true } = {}) {
+function criarClima({ buscar = fetch, agora = Date.now, validadeMs = 10 * 60 * 1000, ligado = true, pausa = (ms) => new Promise((r) => setTimeout(r, ms)), espera = 4000 } = {}) {
     const guardado = new Map();
+    let completando = null;
 
     async function consultar(nomes) {
         const locais = nomes.map((n) => COORDENADAS[n]);
         const url = `${BASE}?latitude=${locais.map((l) => l[0]).join(",")}&longitude=${locais.map((l) => l[1]).join(",")}`
             + `&current=${ATUAL}&daily=${DIARIO}&timezone=America%2FSao_Paulo&forecast_days=7`;
         let resposta;
-        try {
-            resposta = await buscar(url, { signal: AbortSignal.timeout(10000) });
-        } catch {
-            throw erro(502, "O serviço de clima não respondeu.");
+        for (let tentativa = 0; ; tentativa++) {
+            try {
+                resposta = await buscar(url, { signal: AbortSignal.timeout(10000) });
+            } catch {
+                throw erro(502, "O serviço de clima não respondeu.");
+            }
+            // 429: o serviço pediu calma. Esperamos e tentamos de novo, sem insistir.
+            if (resposta.status === 429 && tentativa < 2) { await pausa(espera * 5); continue; }
+            break;
         }
         if (!resposta.ok) throw erro(502, `O serviço de clima respondeu ${resposta.status}.`);
         const corpo = await resposta.json();
@@ -94,21 +105,49 @@ function criarClima({ buscar = fetch, agora = Date.now, validadeMs = 10 * 60 * 1
         return nomes.map((nome, i) => resumir(nome, lista[i]));
     }
 
-    return async (municipio = "") => {
+    async function consultarTodos(nomes) {
+        const lotes = [];
+        for (let i = 0; i < nomes.length; i += LOTE) lotes.push(nomes.slice(i, i + LOTE));
+        const feitos = [];
+        // Um lote por vez, com um respiro entre eles: o serviço limita as consultas por minuto.
+        for (const [i, lote] of lotes.entries()) {
+            if (i) await pausa(espera);
+            feitos.push(...await consultar(lote));
+        }
+        return feitos;
+    }
+
+    const clima = async (municipio = "") => {
         if (!ligado) throw erro(404, "Clima desligado (CLIMA=0).");
         const nome = municipio && chave(municipio);
         if (nome && !COORDENADAS[nome]) throw erro(404, "Município não encontrado.");
         const lido = guardado.get(nome);
-        if (lido && agora() - lido.em < validadeMs) return lido.dados;
+        if (lido && agora() - lido.em < (nome ? validadeMs : Math.max(validadeMs, VALIDADE_ESTADO_MS))) return lido.dados;
         let dados;
         if (nome) dados = (await consultar([nome]))[0];
         else {
-            const estado = await consultar(PRINCIPAIS);
-            dados = { estado, dias: mediaDosDias(estado) };
+            const montar = (estado) => ({ estado, dias: mediaDosDias(estado.slice(0, PRINCIPAIS.length)) });
+            if (!lido) {
+                // Primeira vez: mostra logo as principais e completa o estado inteiro por trás.
+                dados = montar(await consultar(PRINCIPAIS));
+                completando ||= consultarTodos(TODOS)
+                    .then((estado) => guardado.set(nome, { em: agora(), dados: montar(estado) }))
+                    .catch(() => guardado.delete(nome)) // tenta de novo no próximo pedido
+                    .finally(() => { completando = null; });
+            } else {
+                // Renovação por trás: quem pede recebe o que já tinha, sem esperar os lotes.
+                completando ||= consultarTodos(TODOS)
+                    .then((estado) => guardado.set(nome, { em: agora(), dados: montar(estado) }))
+                    .catch(() => guardado.set(nome, { em: agora() - VALIDADE_ESTADO_MS + 5 * 60 * 1000, dados: lido.dados })) // falhou: de novo em 5 min
+                    .finally(() => { completando = null; });
+                return lido.dados;
+            }
         }
         guardado.set(nome, { em: agora(), dados });
         return dados;
     };
+    clima.aguardar = () => completando; // para os testes esperarem o estado completo
+    return clima;
 }
 
-module.exports = { criarClima, PRINCIPAIS };
+module.exports = { criarClima, PRINCIPAIS, TODOS };

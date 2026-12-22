@@ -99,12 +99,12 @@
     </section>
 
     <section class="indicadores" aria-label="Indicadores">
-      <div><i class="anel" id="anel-total" aria-hidden="true">🚨</i><p><strong id="kpi-total">–</strong><span>nas últimas 24h</span><em id="ctx-total" class="ctx" hidden></em></p></div>
-      <div><i class="anel" id="anel-hora" aria-hidden="true">⏱</i><p><strong id="kpi-hora">–</strong><span>na última hora</span><em id="ctx-hora" class="ctx" hidden></em></p></div>
-      <div><i class="anel" id="anel-hoje" aria-hidden="true">📅</i><p><strong id="kpi-hoje">–</strong><span>hoje até agora</span><em id="ctx-hoje" class="ctx" hidden></em></p></div>
-      <div><i class="anel" id="anel-vitimas"></i><p><strong id="kpi-vitimas">–</strong><span>com vítimas</span></p></div>
-      <div><i class="anel" id="anel-graves"></i><p><strong id="kpi-graves">–</strong><span>graves</span></p></div>
-      <div><i class="anel" id="anel-obitos"></i><p><strong id="kpi-obitos">–</strong><span>com óbito</span></p></div>
+      <div role="button" tabindex="0" data-recorte="" aria-pressed="false" title="Clique para ver só estas ocorrências"><i class="anel" id="anel-total" aria-hidden="true">🚨</i><p><strong id="kpi-total">–</strong><span>nas últimas 24h</span><em id="ctx-total" class="ctx" hidden></em></p></div>
+      <div role="button" tabindex="0" data-recorte="hora" aria-pressed="false" title="Clique para ver só estas ocorrências"><i class="anel" id="anel-hora" aria-hidden="true">⏱</i><p><strong id="kpi-hora">–</strong><span>na última hora</span><em id="ctx-hora" class="ctx" hidden></em></p></div>
+      <div role="button" tabindex="0" data-recorte="hoje" aria-pressed="false" title="Clique para ver só estas ocorrências"><i class="anel" id="anel-hoje" aria-hidden="true">📅</i><p><strong id="kpi-hoje">–</strong><span>hoje até agora</span><em id="ctx-hoje" class="ctx" hidden></em></p></div>
+      <div role="button" tabindex="0" data-recorte="vitimas" aria-pressed="false" title="Clique para ver só estas ocorrências"><i class="anel" id="anel-vitimas"></i><p><strong id="kpi-vitimas">–</strong><span>com vítimas</span></p></div>
+      <div role="button" tabindex="0" data-recorte="graves" aria-pressed="false" title="Clique para ver só estas ocorrências"><i class="anel" id="anel-graves"></i><p><strong id="kpi-graves">–</strong><span>graves</span></p></div>
+      <div role="button" tabindex="0" data-recorte="obitos" aria-pressed="false" title="Clique para ver só estas ocorrências"><i class="anel" id="anel-obitos"></i><p><strong id="kpi-obitos">–</strong><span>com óbito</span></p></div>
     </section>
 
     <section id="tempo" class="tempo-faixa" aria-label="Tempo agora" hidden>
@@ -148,6 +148,8 @@
           <article data-parte="graficos" class="cartao"><h2>Atendimento médico por mês (média por dia)</h2><div id="a-grupo-1" class="a-grafico"></div></article>
           <article data-parte="graficos" class="cartao"><h2>Busca e salvamento por mês (média por dia)</h2><div id="a-grupo-2" class="a-grafico"></div></article>
           <article data-parte="graficos" class="cartao"><h2>Incêndios por mês (média por dia)</h2><div id="a-grupo-3" class="a-grafico"></div></article>
+          <article data-parte="graficos" class="cartao"><h2>Graves e óbitos por mês (média por dia)</h2><div id="a-gravidade-mes" class="a-grafico"></div></article>
+          <article data-parte="graficos" class="cartao"><h2>Graves e óbitos por dia da semana (média por dia)</h2><div id="a-gravidade-semana" class="a-grafico"></div><p class="a-nota">Graves e óbitos são contados à parte: um óbito não entra na conta dos graves.</p></article>
           <article data-parte="graficos" class="cartao a-largo"><h2>Fogo em vegetação por mês (média por dia)</h2><div id="a-vegetacao" class="a-grafico"></div></article>
           <article data-parte="transito" class="cartao a-largo"><h2>Veículos envolvidos em acidentes</h2><div id="a-veiculos" class="a-grafico"></div><p id="a-veiculos-nota" class="a-nota"></p></article>
           <article data-parte="cidades" class="cartao a-largo"><h2>Ocorrências por 100 mil habitantes (por ano)</h2><table><thead><tr><th>Município</th><th>Habitantes</th><th>Ocorrências</th><th>Por 100 mil</th></tr></thead><tbody id="a-taxas"></tbody></table><p class="a-nota">Municípios com 20 mil habitantes ou mais. População estimada pelo IBGE.</p></article>
@@ -196,6 +198,7 @@
           <p id="p-alerta" class="cartao p-alerta" data-parte="dias" hidden></p>
           <article id="p-cartao-hoje" class="cartao a-largo p-hoje" data-parte="dias" hidden><h2 id="p-hoje-titulo">Hoje até agora</h2><ul id="p-hoje" class="explica"></ul></article>
           <article id="p-cartao-porque" class="cartao a-largo" data-parte="dias"><h2 id="p-titulo-porque">Por que esse número?</h2><ul id="p-porque" class="p-porque"></ul><p id="p-porque-nota" class="a-nota"></p></article>
+          <article id="p-cartao-gravidade" class="cartao a-largo" data-parte="dias" hidden><h2>Graves e óbitos esperados no Paraná</h2><div class="rolagem"><table><thead id="p-gravidade-cab"></thead><tbody id="p-gravidade"></tbody></table></div><p id="p-gravidade-nota" class="a-nota"></p></article>
           <article id="p-cartao-grupos" class="cartao a-largo" data-parte="dias"><h2>Por tipo de ocorrência no Paraná</h2><div class="rolagem"><table><thead id="p-grupos-cab"></thead><tbody id="p-grupos"></tbody></table></div><p class="a-nota">Cada tipo é previsto separadamente, com o mesmo modelo do total do dia (média recente, dia da semana, feriados e clima). A coluna "Últimos 28 dias" é a média por dia, para comparar.</p></article>
           <article class="cartao a-largo" data-parte="dias"><h2>O que isso significa</h2><ul id="p-explica" class="explica"></ul></article>
           <article class="cartao a-largo" data-parte="dias"><h2 id="p-titulo-horas">Por hora</h2><div id="p-horas" class="a-grafico"></div></article>

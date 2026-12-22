@@ -240,7 +240,7 @@ const modal = (page) => page.locator("#detalhes");
 test("Cenário: Abrir a previsão do tempo ao clicar no tempo agora", async ({ page }, info) => {
     if (info.project.name === "celular") return; // a faixa tem rolagem própria; o layout do celular é outro
     const janela = page.locator("#tempo-detalhes");
-    await page.locator("#tempo .tempo-chip:not(.tempo-aviso):not([data-copia])", { hasText: "CURITIBA" }).click();
+    await page.locator("#tempo .tempo-chip:not(.tempo-aviso):not([data-copia])", { hasText: "CURITIBA" }).dispatchEvent("click"); // a faixa está correndo: sem esperar o chip "parar"
     await expect(janela).toBeVisible();
     await expect(janela.locator("#t-titulo")).toContainText("CURITIBA");
     await expect(janela.locator("#t-agora")).toContainText("21 °C");
@@ -585,6 +585,28 @@ test("Cenário: Painel com menu lateral e visões", async ({ page }, info) => {
     await expect(page.locator("#painel-graficos")).toBeVisible();
 });
 
+test("Cenário: Ver graves e óbitos esperados na previsão e a média na análise", async ({ page }) => {
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    const cartao = page.locator("#p-cartao-gravidade");
+    await expect(cartao).toBeVisible();
+    await expect(cartao.locator("#p-gravidade tr").first()).toContainText("6,4");
+    await expect(cartao.locator("#p-gravidade tr").first()).toContainText("(3–10)");
+    await expect(cartao.locator("#p-gravidade tr").nth(1)).toContainText("0,62");
+    await expect(cartao.locator("#p-gravidade tr").nth(1)).toContainText("46% de haver ao menos 1");
+    await expect(page.locator("#p-gravidade-nota")).toContainText("nunca como contagem exata");
+    await expect(page.locator("#p-gravidade-nota")).toContainText("a faixa acerta 81% dos dias");
+    // Só o estado inteiro: com município escolhido o cartão some.
+    await page.getByLabel("Município").selectOption("CASCAVEL");
+    await expect(cartao).toBeHidden();
+    await page.getByLabel("Município").selectOption("");
+    // Na Análise, graves e óbitos aparecem à parte.
+    await page.getByRole("tab", { name: "Análise" }).click();
+    await expect(page.locator("#a-explica")).toContainText("com óbito por dia");
+    await page.locator("#painel-analise").getByRole("button", { name: "Gráficos" }).click();
+    await expect(page.locator("#a-gravidade-mes")).toBeVisible();
+    await expect(page.locator("#a-gravidade-semana")).toBeVisible();
+});
+
 test("Cenário: Mostradores de graves e de óbitos são separados", async ({ page }) => {
     const grave = { ...nova("R3", "LONDRINA", "Acidente de Transito - Capotamento"), dataHora: "20/12/2026 01:10", vitimas: "X Y, Feminino, 40 anos Ferimentos Graves" };
     const obito = { ...nova("R4", "CURITIBA", "Acidente de Transito - Colisao"), dataHora: "20/12/2026 01:20", vitimas: "Z W, Masculino, 30 anos Óbito" };
@@ -594,6 +616,37 @@ test("Cenário: Mostradores de graves e de óbitos são separados", async ({ pag
     await expect(page.locator("#kpi-graves")).toHaveText("1");
     await expect(page.locator("#kpi-obitos")).toHaveText("1");
     await expect(page.locator("#anel-obitos").locator("xpath=../p")).toContainText("com óbito");
+});
+
+test("Cenário: Clicar num indicador mostra só aquelas ocorrências", async ({ page }) => {
+    const grave = { ...nova("R3", "LONDRINA", "Acidente de Transito - Capotamento"), dataHora: "20/12/2026 01:10", vitimas: "X Y, Feminino, 40 anos Ferimentos Graves" };
+    const obito = { ...nova("R4", "CURITIBA", "Acidente de Transito - Colisao"), dataHora: "20/12/2026 01:20", vitimas: "Z W, Masculino, 30 anos Óbito" };
+    await opcoesDeAlerta(page);
+    await page.getByLabel("Abrir detalhes no alerta").uncheck();
+    publicar([...iniciais, grave, obito]);
+    await expect(page.locator("#kpi-obitos")).toHaveText("1");
+    const linhas = page.locator("#linhas tr");
+    const todas = await linhas.count();
+    // Óbitos: só a ocorrência com óbito; os indicadores continuam contando tudo.
+    await page.locator("[data-recorte=obitos]").dispatchEvent("click");
+    await expect(linhas).toHaveCount(1);
+    await expect(linhas.first()).toContainText("R4");
+    await expect(page.locator("[data-recorte=obitos]")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#kpi-graves")).toHaveText("1");
+    // Trocar para os graves.
+    await page.locator("[data-recorte=graves]").dispatchEvent("click");
+    await expect(linhas).toHaveCount(1);
+    await expect(linhas.first()).toContainText("R3");
+    // Clicar de novo desfaz; o total também.
+    await page.locator("[data-recorte=graves]").dispatchEvent("click");
+    await expect(linhas).toHaveCount(todas);
+    await page.locator("[data-recorte=obitos]").dispatchEvent("click");
+    await page.locator("[data-recorte=\"\"]").dispatchEvent("click");
+    await expect(linhas).toHaveCount(todas);
+    // Teclado: Enter também escolhe.
+    await page.locator("[data-recorte=obitos]").focus();
+    await page.keyboard.press("Enter");
+    await expect(linhas).toHaveCount(1);
 });
 
 test("Cenário: Destaques mostram as ocorrências graves mais recentes", async ({ page }) => {

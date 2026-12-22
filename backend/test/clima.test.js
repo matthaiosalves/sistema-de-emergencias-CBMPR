@@ -1,7 +1,7 @@
 // Cenários de features/painel.feature: tempo agora no estado e em cada município
 const test = require("node:test");
 const assert = require("node:assert");
-const { criarClima, PRINCIPAIS } = require("../src/clima");
+const { criarClima, PRINCIPAIS, TODOS } = require("../src/clima");
 
 const atual = { temperature_2m: 27.4, apparent_temperature: 29.1, relative_humidity_2m: 55, precipitation: 0.2, weather_code: 61, wind_speed_10m: 12.3, wind_gusts_10m: 25.8, time: "2026-12-20T15:00" };
 const diario = {
@@ -48,9 +48,15 @@ test("Cenário: Ver o tempo agora no estado e em cada município (várias cidade
         const n = url.match(/latitude=([^&]+)/)[1].split(",").length;
         return { ok: true, status: 200, json: async () => Array.from({ length: n }, () => ({ current: atual, daily: diario })) };
     });
-    const estado = await criarClima({ buscar })("");
-    assert.strictEqual(pedidos.length, 1, "uma só consulta para todas as cidades");
-    assert.strictEqual(estado.estado.length, PRINCIPAIS.length);
+    const clima = criarClima({ buscar, pausa: async () => {} });
+    // Na primeira vez as principais aparecem logo; o estado inteiro se completa por trás.
+    assert.strictEqual((await clima("")).estado.length, PRINCIPAIS.length);
+    await clima.aguardar();
+    const estado = await clima("");
+    assert.strictEqual(estado.estado.length, TODOS.length, "todos os municípios do Paraná");
+    assert.strictEqual(TODOS.length, 399);
+    assert.strictEqual(pedidos.length, 1 + Math.ceil(TODOS.length / 25), "em lotes, para o endereço não ficar enorme");
+    assert.deepStrictEqual(estado.estado.slice(0, PRINCIPAIS.length).map((c) => c.municipio), PRINCIPAIS, "as principais vêm primeiro");
     assert.strictEqual(estado.estado[0].municipio, "CURITIBA");
     assert.strictEqual(estado.estado[0].temperatura, 27);
 });

@@ -8,6 +8,7 @@ import pandas as pd
 from cobertura import cenarios, cobrir, distancia_km, validar
 from avaliacao import avaliar, calibracao, metricas, por_segmento, referencias
 from conferencia import conferir, saude
+from gravidade import faixa_poisson, prever_gravidade, proporcoes
 from datas import comemorativas, emendas
 from diario import VERSAO_MODELO, ajustar, alertas, pesos_recentes, prever_diario, prever_grupos, vies_recente
 from previsao import feriados, grade, prever, recorte_continuo
@@ -362,3 +363,55 @@ class Avaliacao(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Gravidade(unittest.TestCase):
+    """Cenário: Estimar graves e óbitos esperados no estado."""
+
+    def diario(self, dias=500):
+        gerador = np.random.default_rng(7)
+        indice = pd.date_range("2025-01-01", periods=dias)
+        total = pd.Series(100.0, index=indice)
+        # Sábado e domingo têm o dobro de graves; óbitos são raros e parelhos.
+        graves = pd.Series(gerador.poisson(np.where(indice.dayofweek >= 5, 4.0, 2.0)), index=indice)
+        obitos = pd.Series(gerador.poisson(0.8, size=dias), index=indice)
+        return pd.DataFrame({"total": total, "graves": graves, "obitos": obitos})
+
+    def test_faixa_de_poisson_cobre_cerca_de_80(self):
+        baixo, alto = faixa_poisson(2.0)
+        self.assertEqual((baixo, alto), (0, 4))
+        self.assertEqual(faixa_poisson(0), (0, 0))
+        baixo, alto = faixa_poisson(30)
+        self.assertTrue(22 <= baixo <= 25 and 35 <= alto <= 38)
+
+    def test_proporcao_acompanha_o_dia_da_semana(self):
+        d = self.diario()
+        taxa = proporcoes(d, "graves", d.index.max() + pd.Timedelta(days=1))
+        self.assertGreater(taxa[5], 1.6 * taxa[1])  # sábado x terça
+        self.assertAlmostEqual(taxa[1], 0.02, delta=0.007)
+
+    def test_previsao_usa_o_total_previsto_e_a_chance_de_obito(self):
+        d = self.diario()
+        primeiro = d.index.max() + pd.Timedelta(days=1)  # um sábado ou outro dia; o total muda o esperado
+        dias = [str((primeiro + pd.Timedelta(days=i)).date()) for i in range(3)]
+        r = prever_gravidade(d, {dia: 100.0 for dia in dias})
+        dobro = prever_gravidade(d, {dia: 200.0 for dia in dias})
+        self.assertEqual(len(r["graves"]), 3)
+        self.assertAlmostEqual(dobro["graves"][0]["esperado"], 2 * r["graves"][0]["esperado"], delta=0.02)
+        self.assertTrue(all(0 < o["chance"] < 1 for o in r["obitos"]))
+        self.assertLessEqual(r["graves"][0]["min"], r["graves"][0]["esperado"])
+        self.assertGreaterEqual(r["graves"][0]["max"], r["graves"][0]["esperado"])
+
+    def test_avaliacao_compara_com_a_media_recente_e_confere_a_faixa(self):
+        d = self.diario()
+        a = prever_gravidade(d, {str((d.index.max() + pd.Timedelta(days=1)).date()): 100.0})["avaliacao"]["graves"]
+        self.assertEqual(a["dias"], 90)
+        self.assertLess(a["erroModelo"], a["erroSimples"])  # o dia da semana pesa nos graves
+        self.assertTrue(70 <= a["dentroDaFaixa"] <= 98)
+
+    def test_sem_dados_nao_quebra(self):
+        d = self.diario(40)
+        d[["graves", "obitos"]] = 0
+        r = prever_gravidade(d, {"2025-03-01": 100.0})
+        self.assertEqual(r["graves"][0]["esperado"], 0)
+        self.assertEqual((r["graves"][0]["min"], r["graves"][0]["max"]), (0, 0))

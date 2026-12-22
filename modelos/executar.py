@@ -15,6 +15,7 @@ import psycopg
 from avaliacao import avaliar
 from cobertura import cenarios, validar
 from conferencia import conferir, saude
+from gravidade import prever_gravidade
 from diario import JANELA_VIES, MEIA_VIDA_DIAS, VERSAO_MODELO, ajustar, alertas, prever_diario, prever_grupos
 import clima
 from previsao import prever, recorte_continuo
@@ -128,6 +129,26 @@ def com_clima(previsao, dados, hoje):
         previsao["alertas"] = alertas(diario["explicacao"])
 
 
+def com_gravidade(previsao, conexao, continuo, hoje):
+    """Graves e óbitos esperados no estado: o total previsto de cada dia × a proporção recente. É um extra."""
+    try:
+        linhas = conexao.execute(
+            """SELECT dia, count(*), count(*) FILTER (WHERE gravidade = 'Grave'), count(*) FILTER (WHERE gravidade = 'Óbito')
+               FROM analytics.stg_ocorrencias WHERE dia < %s AND dia >= %s GROUP BY dia""",
+            (hoje, continuo.dia.min()),
+        ).fetchall()
+        diario = pd.DataFrame(linhas, columns=["dia", "total", "graves", "obitos"])
+        diario.index = pd.to_datetime(diario.pop("dia"))
+        diario = diario.sort_index().asfreq("D", fill_value=0).astype(float)
+        totais = {d["dia"]: d["total"] for d in previsao["regioes"]["PARANA"]}
+        previsao["gravidade"] = prever_gravidade(diario, totais)
+        previsao["gravidade"]["porMes"] = {
+            c: [[str(m.date())[:7], int(v)] for m, v in diario[c].resample("MS").sum().items()] for c in ("graves", "obitos")
+        }
+    except Exception as erro:
+        print(f"Sem graves e óbitos: {erro}", file=sys.stderr)
+
+
 def ciclo(url):
     rodar_dbt(url)
     hoje = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
@@ -143,6 +164,7 @@ def ciclo(url):
         else:
             previsao = prever(continuo)
             com_clima(previsao, continuo, hoje)
+            com_gravidade(previsao, conexao, continuo, hoje)
             registrar(conexao, previsao, dados, hoje)
             gravar(conexao, "previsao", previsao)
             print(f"Previsão: {previsao['escolhido']}", previsao["modelos"])

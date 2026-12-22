@@ -37,6 +37,19 @@ test("Cenário: Ver em que hora cada cidade mais chama", () => {
     assert.deepStrictEqual(uma.cidadeHora, { cidades: [], matriz: [] });
 });
 
+test("Cenário: Ver quantos graves e óbitos há por dia, por dia da semana e por mês", () => {
+    const linhasComObito = [...historico, { dia: "2026-02-10", hora: 22, municipio: "CASCAVEL", natureza: "Acidente de Transito - Colisão", vitimas_total: 1, gravidade: "Óbito", endereco: "", veiculos: "" }];
+    const { gravidade } = analisar(linhasComObito, { hoje: "2026-03-02" });
+    // Graves ficam à parte dos óbitos: só os fins de semana têm um grave por dia na amostra.
+    assert.ok(gravidade.mediaDia.graves > 0.2 && gravidade.mediaDia.graves < 0.5);
+    assert.ok(gravidade.mediaDia.obitos > 0 && gravidade.mediaDia.obitos < 0.05);
+    assert.strictEqual(gravidade.semana.graves.length, 7);
+    assert.ok(gravidade.semana.graves[5] > 0.9 && gravidade.semana.graves[1] === 0); // sábado x terça
+    assert.ok(gravidade.semana.obitos[1] > 0.1 && gravidade.semana.obitos[1] < 0.15); // 10/02/2026 foi terça: 1 óbito em cerca de 8 terças
+    assert.strictEqual(gravidade.meses.graves.length, 12);
+    assert.ok(gravidade.meses.obitos[1] > 0 && gravidade.meses.obitos[0] === 0);
+});
+
 test("Cenário: Prever os próximos sete dias", () => {
     const { previsao } = analisar(historico, { hoje: "2026-03-02" });
 
