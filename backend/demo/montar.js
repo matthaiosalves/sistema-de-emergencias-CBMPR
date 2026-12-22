@@ -42,7 +42,12 @@ async function montar(TEMP) {
         },
         clima: async (municipio) => clima(municipio),
         analise: async (municipio) => analisar(historico, { hoje: hojeISO, municipio, minimoGraves: 5 }),
-        localizar: async (o) => ({ lat: -25.43 + (o.registro.charCodeAt(7) % 10) * 0.01, lon: -49.27 + (o.registro.charCodeAt(6) % 10) * 0.01, preciso: true }),
+        descobrirBairros: true,
+        // Bairros fictícios, só para a demonstração: o painel de verdade pergunta ao mapa (OpenStreetMap).
+        localizar: async (o) => ({
+            lat: -25.43 + (o.registro.charCodeAt(7) % 10) * 0.01, lon: -49.27 + (o.registro.charCodeAt(6) % 10) * 0.01, preciso: true,
+            bairro: ["Centro", "Jardim Primavera", "Vila Nova", "Santa Cruz", "Boa Vista"][(o.registro.charCodeAt(6) + o.registro.charCodeAt(7)) % 5],
+        }),
     });
     const publicar = (l) => {
         painel.iniciarCiclo();

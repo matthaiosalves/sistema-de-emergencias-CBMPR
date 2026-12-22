@@ -15,6 +15,7 @@ const nova = (registro, municipio, natureza = "Incêndio - Edificação") => ({
     registro, municipio, natureza, obm: "1º BBM", endereco: "RUA DAS <b>FLORES</b>, nº 10",
     dataHora: "20/12/2026 00:46", veiculos: "", vitimas: "A B, Masculino, 30 anos Ferimentos Leves",
 });
+const BAIRROS = { R1: "Centro", R3: "Alto Alegre" };
 const iniciais = [nova("R1", "CASCAVEL"), nova("R2", "MARINGA", "Acidente de Transito - Colisão")];
 
 let painel;
@@ -55,7 +56,9 @@ test.beforeEach(async ({ page }) => {
         hoje: async (municipio) => hojeFalso(municipio),
         clima: async (municipio) => climaFalso(municipio),
         analise: async (municipio) => analisar(historico, { hoje: "2026-03-02", municipio, minimoGraves: 1 }),
-        localizar: async (o) => ({ lat: -24.95, lon: -53.45, preciso: o.registro !== "R2" }),
+        descobrirBairros: true,
+        // O mapa só informa bairro de R1 e R3; R2 cai no centro da cidade.
+        localizar: async (o) => ({ lat: -24.95, lon: -53.45, preciso: o.registro !== "R2", ...(BAIRROS[o.registro] ? { bairro: BAIRROS[o.registro] } : {}) }),
     });
     // Os testes não acessam o servidor de mapas.
     await page.route("https://tile.openstreetmap.org/**", (rota) => rota.fulfill({ status: 204 }));
@@ -917,6 +920,44 @@ test("Cenário: Digitar parte do nome não esconde a lista", async ({ page }) =>
     await campo.fill("MARINGA");
     await campo.fill("");
     await expect(page.locator("#linhas tr")).toHaveCount(antes);
+});
+
+test("Cenário: Mostrar, buscar e filtrar pelo bairro", async ({ page }) => {
+    page.on("pageerror", (e) => console.log("ERRO", e.message));
+    // Uma ocorrência nova abriria os detalhes sozinha; aqui o assunto é a lista.
+    await opcoesDeAlerta(page).then(() => page.getByLabel("Abrir detalhes no alerta").uncheck());
+    publicar([...iniciais, { ...nova("R3", "CASCAVEL"), endereco: "AVENIDA BRASIL, nº 500" }]);
+    const linhas = page.locator("#linhas tr");
+    // O bairro aparece junto do endereço, só onde o mapa informou.
+    await expect(linhas.filter({ hasText: "R1" })).toContainText("nº 10 · Centro");
+    await expect(linhas.filter({ hasText: "R3" })).toContainText("· Alto Alegre");
+    await expect(linhas.filter({ hasText: "R2" })).not.toContainText("·");
+    // A busca encontra pelo nome do bairro, sem acento nem maiúsculas.
+    await page.locator("#busca").fill("alto alegre");
+    await expect(linhas).toHaveCount(1);
+    await expect(linhas.first()).toContainText("R3");
+    await page.locator("#busca").fill("");
+    await expect(linhas).toHaveCount(3);
+    // O filtro tem os bairros da lista, com a contagem; digitar só parte do nome não esconde nada.
+    const opcoes = page.locator("#lista-bairros option");
+    await expect(opcoes).toHaveCount(2);
+    expect(await opcoes.first().getAttribute("label")).toBe("Alto Alegre (1)");
+    const campo = page.getByLabel("Bairro", { exact: true });
+    await campo.fill("Cen");
+    await expect(linhas).toHaveCount(3);
+    await campo.fill("centro");
+    await expect(linhas).toHaveCount(1);
+    await expect(linhas.first()).toContainText("R1");
+    await campo.dispatchEvent("change");
+    await expect(campo).toHaveValue("Centro");
+    // Os detalhes trazem o bairro, avisando de onde ele vem.
+    await linhas.first().click();
+    await expect(page.locator("#detalhes")).toContainText("Centro (segundo o mapa, pode ser aproximado)");
+    await page.locator("#d-fechar").click();
+    // Outro município tem outros bairros: o filtro de bairro é limpo.
+    await page.getByLabel("Município", { exact: true }).fill("MARINGA");
+    await expect(campo).toHaveValue("");
+    await expect(linhas).toHaveCount(1);
 });
 
 test("Cenário: Recolher o menu lateral", async ({ page }, info) => {

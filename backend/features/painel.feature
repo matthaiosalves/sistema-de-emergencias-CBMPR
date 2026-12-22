@@ -176,6 +176,12 @@ Funcionalidade: Painel de ocorrências em tempo real
     Então a lista continua inteira
     E ao sair do campo o texto que não é cidade é limpo
 
+  Cenário: Mostrar, buscar e filtrar pelo bairro
+    Dado que o mapa informou o bairro de algumas ocorrências
+    Então o bairro aparece junto do endereço na lista e nos detalhes, avisando que vem do mapa
+    E a busca encontra pelo nome do bairro
+    E o filtro de bairro lista os bairros da lista, com a contagem, e trocar de município o limpa
+
   Cenário: Buscar por cidade, rua ou qualquer parte da ocorrência
     Quando digito na busca uma cidade, uma rua, a natureza, a unidade, um veículo ou o registro
     Então a lista mostra as ocorrências que têm todas as palavras digitadas, sem se importar com acento ou maiúsculas

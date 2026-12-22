@@ -33,7 +33,7 @@ function criar(tag, texto, classe) {
 // A busca olha cidade, endereço, natureza, tipo, unidade, veículos, registro e horário. Todas as palavras
 // digitadas precisam aparecer, em qualquer ordem, sem acento nem maiúsculas. Dados das vítimas ficam de fora.
 function textoBuscavel(o) {
-  return chave([o.municipio, o.endereco, o.natureza, tipoDe(o)[0], o.obm, o.veiculos, o.registro, o.dataHora].filter(Boolean).join(" "));
+  return chave([o.municipio, o.endereco, o.natureza, tipoDe(o)[0], o.obm, o.veiculos, o.registro, o.dataHora, o.bairro].filter(Boolean).join(" "));
 }
 
 // Clicar num indicador mostra só aquelas ocorrências (lista, mapa e gráficos); clicar de novo, ou no total, volta a todas.
@@ -51,6 +51,7 @@ const passaTudo = (o) => passa(o) && (!recorte || RECORTES[recorte](o));
 function passa(o) {
   const palavras = chave($("busca").value).split(/\s+/).filter(Boolean);
   return (!cidadeAtual() || chave(o.municipio) === chave(cidadeAtual()))
+    && (!bairroAtual() || chave(o.bairro || "") === chave(bairroAtual()))
     && (!$("tipo").value || tipoDe(o)[0] === $("tipo").value)
     && (!palavras.length || palavras.every((p) => textoBuscavel(o).includes(p)));
 }
@@ -87,6 +88,34 @@ function cidadeAtual() {
   return grafias.get(chave($("municipio").value)) || "";
 }
 
+// Bairros das ocorrências que estão na lista (do município escolhido, se houver), com a contagem; o mapa é quem informa o bairro.
+let grafiasBairro = new Map();
+let assinaturaBairros = "";
+function preencherBairros() {
+  const campo = $("bairro");
+  const contagem = new Map();
+  grafiasBairro = new Map();
+  for (const o of ocorrencias) {
+    if (!o.bairro || (cidadeAtual() && chave(o.municipio) !== chave(cidadeAtual()))) continue;
+    contagem.set(chave(o.bairro), (contagem.get(chave(o.bairro)) || 0) + 1);
+    grafiasBairro.set(chave(o.bairro), o.bairro);
+  }
+  const nomes = [...grafiasBairro.values()].sort((a, b) => contagem.get(chave(b)) - contagem.get(chave(a)) || a.localeCompare(b, "pt-BR"));
+  const assinatura = nomes.map((n) => `${n}:${contagem.get(chave(n))}`).join("|");
+  if (assinatura === assinaturaBairros) return;
+  assinaturaBairros = assinatura;
+  $("lista-bairros").replaceChildren(...nomes.map((nome) => {
+    const opcao = new Option(nome, nome);
+    opcao.label = `${nome} (${contagem.get(chave(nome))})`;
+    return opcao;
+  }));
+}
+
+// O bairro escolhido, ou "" enquanto o texto digitado ainda não é um bairro da lista.
+function bairroAtual() {
+  return grafiasBairro.get(chave($("bairro").value)) || "";
+}
+
 // ---------- desenho ----------
 function instante(o) {
   const partes = /(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})/.exec(o.dataHora);
@@ -119,7 +148,7 @@ function linhaOcorrencia(o) {
   linha.append(
     celula(criar("div", undefined, "hora-linha"), criar("small", data.slice(0, 5))),
     celula(criar("b", `${icone} ${o.natureza}`), criar("small", o.registro)),
-    celula(criar("b", o.municipio), criar("small", o.endereco)),
+    celula(criar("b", o.municipio), criar("small", o.bairro ? `${o.endereco} · ${o.bairro}` : o.endereco)),
     vitimas ? celula(criar("span", vitimas, "etiqueta")) : celula(),
   );
   // Quem preenche aos poucos são os bombeiros: ✔ já foi atualizada, ○ continua como foi registrada.
@@ -208,7 +237,7 @@ function contexto(id, real, esperado, filtrado) {
 }
 
 function indicadores(lista) {
-  const filtrado = Boolean($("busca").value.trim() || cidadeAtual() || $("tipo").value);
+  const filtrado = Boolean($("busca").value.trim() || cidadeAtual() || bairroAtual() || $("tipo").value);
   const agora = Date.now();
   const total = lista.length;
   const naHora = lista.filter((o) => agora - instante(o) <= 3600000).length;
@@ -223,6 +252,7 @@ function indicadores(lista) {
 }
 
 function desenhar() {
+  preencherBairros();
   const base = ocorrencias.filter(passa);
   indicadores(base);
   $("kpi-vitimas").textContent = base.filter((o) => o.vitimas.total > 0).length;
@@ -330,6 +360,7 @@ function mostrarDetalhes() {
     ["Quando", o.dataHora],
     ["Município", o.municipio],
     ["Endereço", o.endereco],
+    ...(o.bairro ? [["Bairro", `${o.bairro} (segundo o mapa, pode ser aproximado)`]] : []),
     ["Vítimas", textoVitimas(o.vitimas) || "Nenhuma informada"],
     ["Veículos", o.veiculos || "Nenhum informado"],
     ["Unidade", o.obm || "Não informada"],
@@ -518,8 +549,8 @@ $("csv").onclick = () => {
     return linhas ? baixarCsv("analise", linhas) : toast("Nada para exportar", "A análise ainda não carregou.");
   }
   baixarCsv("ocorrencias", [
-    ["Data e hora", "Município", "Endereço", "Natureza", "Vítimas", "Gravidade", "Veículos", "Unidade", "Registro"],
-    ...ocorrencias.filter(passaTudo).map((o) => [o.dataHora, o.municipio, o.endereco, o.natureza, o.vitimas.total, o.vitimas.gravidade, o.veiculos, o.obm, o.registro]),
+    ["Data e hora", "Município", "Bairro", "Endereço", "Natureza", "Vítimas", "Gravidade", "Veículos", "Unidade", "Registro"],
+    ...ocorrencias.filter(passaTudo).map((o) => [o.dataHora, o.municipio, o.bairro || "", o.endereco, o.natureza, o.vitimas.total, o.vitimas.gravidade, o.veiculos, o.obm, o.registro]),
   ]);
 };
 
@@ -717,6 +748,7 @@ telaLarga.addEventListener("change", () => escolherAba(document.querySelector(".
 escolherAba("geral");
 Mapa.aoClicar((cidade) => {
   $("municipio").value = cidadeAtual() === cidade ? "" : cidade;
+  $("bairro").value = "";
   desenhar();
 });
 
@@ -729,7 +761,9 @@ $("atualizar").onclick = async () => {
   const resposta = await fetch("/api/atualizar", { method: "POST", headers: { "x-painel": "1" } }).catch(() => null);
   if (!resposta?.ok) toast("Não foi possível atualizar", resposta?.status === 429 ? "Aguarde alguns segundos." : "O monitor não respondeu.");
 };
-for (const id of ["municipio", "tipo", "busca"]) $(id).addEventListener("input", desenhar);
+for (const id of ["municipio", "bairro", "tipo", "busca"]) $(id).addEventListener("input", desenhar);
+// Ao sair do campo, o bairro vira a grafia da lista e texto que não é bairro some.
+$("bairro").addEventListener("change", () => { $("bairro").value = bairroAtual(); });
 for (const bloco of document.querySelectorAll(".indicadores [data-recorte]")) {
   const escolher = () => { const novo = bloco.dataset.recorte; recorte = novo === recorte ? "" : novo; desenhar(); };
   bloco.addEventListener("click", escolher);
@@ -759,6 +793,8 @@ $("municipio").addEventListener("input", () => {
   // Digitar passa por textos que ainda não são cidade: só recarrega quando a cidade escolhida muda.
   if (cidadeAtual() === cidadeAnterior) return;
   cidadeAnterior = cidadeAtual();
+  // Outro município tem outros bairros: o recorte por bairro não vale mais.
+  if ($("bairro").value) { $("bairro").value = ""; desenhar(); }
   Clima.carregar(cidadeAnterior);
   if (document.querySelector(".area").dataset.aba === "analise") Analise.carregar(cidadeAnterior);
   if (document.querySelector(".area").dataset.aba === "previsao") Modelos.previsao(cidadeAnterior);

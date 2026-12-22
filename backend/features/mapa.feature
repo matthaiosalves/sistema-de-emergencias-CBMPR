@@ -23,3 +23,20 @@ Funcionalidade: Mapa das ocorrências
     Quando vários endereços são consultados
     Então há no máximo uma consulta por segundo
     E o mesmo endereço não é consultado duas vezes
+
+  Cenário: Descobrir o bairro pelo mapa
+    Quando o endereço de uma ocorrência é localizado no mapa
+    Então o bairro que o mapa informa para aquele ponto fica guardado junto da ocorrência
+    E só vale quando o endereço foi achado perto da cidade, nunca quando caiu no centro dela
+
+  Cenário: Descobrir o bairro de todas as ocorrências aos poucos
+    Quando chegam ocorrências novas
+    Então os bairros são buscados um de cada vez, respeitando a espera do serviço, e a lista é atualizada em lotes
+    E abrir os detalhes de uma ocorrência não espera a fila inteira
+
+  Cenário: Mostrar, buscar e filtrar pelo bairro
+    Dado que as ocorrências têm o bairro descoberto
+    Então o bairro aparece junto do endereço, na lista e nos detalhes
+    E a busca encontra pelo nome do bairro
+    E posso filtrar a lista, o mapa e os gráficos por um bairro
+

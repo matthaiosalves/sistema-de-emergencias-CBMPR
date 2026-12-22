@@ -69,7 +69,8 @@ main { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px
 /* ---------- filtros e indicadores ---------- */
 .filtros { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .filtros input[type="search"] { flex: 1 1 240px; }
-.filtros #municipio { flex: 0 1 230px; }
+.filtros #municipio, .filtros #bairro { flex: 0 1 160px; min-width: 120px; }
+.filtros input[type="search"]#busca { flex-basis: 150px; min-width: 150px; }
 .filtros label { display: flex; align-items: center; gap: 6px; color: var(--fraco); }
 input[type="checkbox"] { accent-color: var(--vermelho); }
 .indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
@@ -174,7 +175,7 @@ button.principal { background: var(--vermelho); border-color: var(--vermelho); c
   .indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .indicadores strong { font-size: 22px; }
   .anel { width: 38px; height: 38px; }
-  .filtros select, .filtros #municipio { flex: 1 1 45%; }
+  .filtros select, .filtros #municipio, .filtros #bairro { flex: 1 1 45%; }
   .abas button { padding: 6px 8px; font-size: 13px; }
   .abas button i { display: none; }
   .lista thead { display: none; }
@@ -342,7 +343,7 @@ main:has(.area[data-aba="analise"]) .indicadores { display: none; }
 #painel-batalhoes { display: none; }
 .area[data-aba="batalhoes"] > :not(#painel-batalhoes) { display: none !important; }
 .area[data-aba="batalhoes"] > #painel-batalhoes { display: flex; flex-direction: column; gap: 10px; }
-main:has(.area[data-aba="batalhoes"]) :is(.indicadores, #municipio, #tipo, .filtros label, .opcoes-alerta, .exportar) { display: none; }
+main:has(.area[data-aba="batalhoes"]) :is(.indicadores, #municipio, #bairro, #tipo, .filtros label, .opcoes-alerta, .exportar) { display: none; }
 .b-emergencia { margin: 0; font-size: 18px; font-weight: 700; border-left: 6px solid var(--vermelho); }
 .b-emergencia a { color: var(--critico); font-size: 24px; }
 #b-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
@@ -585,3 +586,6 @@ main:has(.area:not([data-aba="geral"]):not([data-aba="lista"])) > #tempo { displ
 #t-mapa { height: 280px; margin: 0 20px; border-radius: 10px; overflow: hidden; border: 1px solid var(--linha); }
 #t-legenda { margin: 6px 20px 10px; }
 #t-agora .tempo-chip { gap: 4px; }
+
+/* O bairro só vale para a lista de ocorrências e o que sai dela (mapa e gráficos). */
+main:has(.area:not([data-aba="geral"], [data-aba="lista"], [data-aba="graficos"], [data-aba="mapa"])) #bairro { display: none; }

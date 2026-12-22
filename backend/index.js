@@ -65,6 +65,7 @@ const painel = criarPainel({
     analise: banco && criarAnalise({ carregar: () => banco.linhasParaAnalise() }),
     modelos: banco && ((nome) => banco.resultado(nome)),
     clima: criarClima({ ligado: process.env.CLIMA !== "0" }),
+    descobrirBairros: process.env.BAIRROS !== "0", // BAIRROS=0 não consulta o mapa para achar o bairro de cada endereço
     hoje: banco && criarHoje({ carregar: (dia) => banco.ocorrenciasDoDia(dia) }),
     atualizarAgora: () => {
         if (rodando) return;

@@ -61,12 +61,45 @@ const publicar = ({ registro, obm, dataHora, municipio, endereco, natureza, viti
     vitimas: resumirVitimas(vitimas),
 });
 
-function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local"), localizar = criarLocalizador(), analise, modelos, hoje, configuracao, clima }) {
+function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}, esperaMinimaMs = 15000, pastaLocal = path.join(PASTA, "local"), localizar = criarLocalizador(), descobrirBairros = false, analise, modelos, hoje, configuracao, clima }) {
     const clientes = new Set();
     const parada = () => ({ status: "aguardando" });
     const etapasParadas = () => ({ extrair: parada(), transformar: parada(), carregar: parada() });
     const estado = { intervaloMs, simulacao, proximaEm: null, etapas: etapasParadas(), execucoes: [], enviadas: 0 };
     let ocorrencias = null;
+    // Bairro de cada endereço, descoberto pelo mapa e guardado aqui; "" é "já perguntei e não há".
+    const bairros = new Map();
+    const chaveLocal = (o) => `${o.endereco}|${o.municipio}`;
+    const comBairro = (o) => ({ ...o, bairro: bairros.get(chaveLocal(o)) || "" });
+    const guardarBairro = (o, local) => {
+        if (bairros.size > 5000) bairros.delete(bairros.keys().next().value);
+        bairros.set(chaveLocal(o), local?.preciso && local.bairro ? local.bairro : "");
+    };
+    let buscandoBairros = false;
+    // Um endereço de cada vez, para respeitar a espera do serviço e não atrasar quem abre os detalhes;
+    // a lista é reenviada a cada lote e no fim.
+    async function buscarBairros() {
+        if (!descobrirBairros || buscandoBairros) return;
+        buscandoBairros = true;
+        let sujo = 0;
+        try {
+            for (;;) {
+                const o = ocorrencias?.find((x) => !bairros.has(chaveLocal(x)));
+                if (!o) break;
+                guardarBairro(o, await Promise.resolve(localizar(o)).catch(() => null));
+                if (++sujo % 10 === 0) {
+                    ocorrencias = ocorrencias.map((x) => comBairro(x));
+                    transmitir("ocorrencias", ocorrencias);
+                }
+            }
+        } finally {
+            buscandoBairros = false;
+            if (sujo && ocorrencias) {
+                ocorrencias = ocorrencias.map((x) => comBairro(x));
+                transmitir("ocorrencias", ocorrencias);
+            }
+        }
+    }
     let atual = null;
     let ultimoPedido = 0;
 
@@ -86,8 +119,9 @@ function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}
             estado.etapas[nome] = dados;
             if (nome === "extrair" && lista) {
                 atual.extraidas = lista.length;
-                ocorrencias = lista.map(publicar);
+                ocorrencias = lista.map((o) => comBairro(publicar(o)));
                 transmitir("ocorrencias", ocorrencias);
+                buscarBairros();
             }
             if (nome === "transformar") atual.novas = dados.total ?? 0;
             if (nome === "carregar" && dados.status === "ok") {
@@ -245,7 +279,11 @@ function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}
             const ocorrencia = ocorrencias?.find((o) => o.registro === registro);
             if (!ocorrencia) return responder(404, "text/plain", "Não encontrado.");
             localizar(ocorrencia).then(
-                (local) => (local ? responder(200, "application/json", JSON.stringify(local)) : responder(404, "text/plain", "Não encontrado.")),
+                (local) => {
+                    if (!local) return responder(404, "text/plain", "Não encontrado.");
+                    if (descobrirBairros && !bairros.has(chaveLocal(ocorrencia))) guardarBairro(ocorrencia, local);
+                    return responder(200, "application/json", JSON.stringify(local));
+                },
                 () => responder(502, "text/plain", "Falha ao localizar."),
             );
             return;

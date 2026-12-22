@@ -176,7 +176,7 @@ const Relatorio = (() => {
     r.barras("Municípios com mais ocorrências", cidades.slice(0, 10));
     r.tabela("Lista de ocorrências", {
       head: [["Data e hora", "Município", "Natureza", "Endereço", "Gravidade", "Registro"]],
-      body: lista.map((o) => [o.dataHora, o.municipio, o.natureza, o.endereco, o.vitimas.gravidade || "-", o.registro]),
+      body: lista.map((o) => [o.dataHora, o.municipio, o.natureza, o.bairro ? `${o.endereco} · ${o.bairro}` : o.endereco, o.vitimas.gravidade || "-", o.registro]),
     });
     r.salvar("relatorio-ocorrencias");
   }

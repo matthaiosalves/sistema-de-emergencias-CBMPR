@@ -20,7 +20,7 @@ function criarLocalizador({ fetchFn = fetch, esperar = (ms) => new Promise((r) =
         if (falta > 0) await esperar(falta);
         ultima = agora();
         const busca = new URLSearchParams({
-            format: "jsonv2", limit: "1", street: limparEndereco(endereco), city: municipio, state: "Paraná", country: "Brasil",
+            format: "jsonv2", limit: "1", addressdetails: "1", street: limparEndereco(endereco), city: municipio, state: "Paraná", country: "Brasil",
         });
         const resposta = await fetchFn(`https://nominatim.openstreetmap.org/search?${busca}`, {
             headers: { "user-agent": "painel-ocorrencias-local/2.0", "accept-language": "pt-BR" },
@@ -32,7 +32,11 @@ function criarLocalizador({ fetchFn = fetch, esperar = (ms) => new Promise((r) =
         const lon = Number(achado?.lon);
         // Descarta resultado longe da cidade informada (rua homônima em outro lugar).
         const perto = Math.abs(lat - centro[0]) < 0.5 && Math.abs(lon - centro[1]) < 0.5;
-        return perto ? { lat, lon, preciso: true } : { lat: centro[0], lon: centro[1], preciso: false };
+        if (!perto) return { lat: centro[0], lon: centro[1], preciso: false };
+        // O bairro é o que o mapa (OpenStreetMap) diz para aquele ponto; a grade dos Bombeiros não traz esse dado.
+        const a = achado.address || {};
+        const bairro = a.suburb || a.neighbourhood || a.city_district || a.quarter;
+        return bairro ? { lat, lon, preciso: true, bairro } : { lat, lon, preciso: true };
     }
 
     return function localizar({ endereco, municipio }) {
