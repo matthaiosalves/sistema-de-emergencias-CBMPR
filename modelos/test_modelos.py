@@ -221,6 +221,9 @@ class Diario(unittest.TestCase):
         self.assertEqual(chuva["detalhe"], "30,0 mm")
         self.assertFalse(chuva["nivel"])
         self.assertTrue(all(f["detalhe"] for f in e["fatores"]))
+        # A média com o modelo de árvores aparece à parte, como nível e não como motivo do dia.
+        arvores = next((f for f in e["fatores"] if f["nome"] == "Segundo modelo (árvores)"), None)
+        self.assertTrue(arvores is None or arvores["nivel"])
         # A base mais os efeitos fecham com a previsão.
         self.assertAlmostEqual(e["base"] + sum(efeitos.values()), r["futuro"][dia], delta=0.5)
 
@@ -358,7 +361,7 @@ class Avaliacao(unittest.TestCase):
         self.assertTrue((np.diff(w) > 0).all())
 
     def test_a_versao_do_modelo_e_um_texto_fixo(self):
-        self.assertRegex(VERSAO_MODELO, r"^diario-ridge-v\d+$")
+        self.assertRegex(VERSAO_MODELO, r"^diario-[a-z-]+-v\d+$")
 
 
 if __name__ == "__main__":

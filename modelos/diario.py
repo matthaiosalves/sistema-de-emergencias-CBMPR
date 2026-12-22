@@ -1,6 +1,7 @@
 """Total de ocorrências do estado por dia, com o clima. Regressão Ridge."""
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import RidgeCV
 
 from datas import comemorativas, emendas
@@ -13,8 +14,10 @@ JANELA_VIES = 28
 # O padrão muda devagar (o dia da semana pesa diferente de um ano para outro): o passado vale menos a cada ano.
 # Testado em dois anos de dias que o modelo não viu: erro de 25,7 para 25,1 por dia, nos dois anos.
 MEIA_VIDA_DIAS = 365
-# v1 tratava todo o histórico igual; v2 dá mais peso ao recente.
-VERSAO_MODELO = "diario-ridge-v2"
+# v1 tratava todo o histórico igual; v2 dá mais peso ao recente; v3 faz a média do Ridge com um modelo de árvores.
+# Testado em 365 dias que o modelo não viu: erro de 25,98 para 23,97 por dia (−7,7%), nos dois semestres
+# (25,4→23,7 e 26,6→24,2) e também nos dias de alta forte (37,6→35,5). Poisson sozinho ganhou só 1,6%.
+VERSAO_MODELO = "diario-ridge-arvores-v3"
 
 
 def pesos_recentes(n):
@@ -100,7 +103,14 @@ def _prever(x, total, treino, alvo):
     ajustado = base + modelo.predict((a - media) / escala)
     vies = vies_recente(total[treino], ajustado)
     z = (b - media) / escala
-    previsto = b.media_semanas.to_numpy() + modelo.predict(z) + vies
+    linear = b.media_semanas.to_numpy() + modelo.predict(z) + vies
+    # Segundo modelo: árvores com perda de Poisson, que acham interações sozinhas (calor e fim de semana, por exemplo).
+    # Também leva a correção do erro recente. O total é a média dos dois.
+    arvores = HistGradientBoostingRegressor(loss="poisson", max_iter=250, learning_rate=0.05, max_depth=3,
+                                            min_samples_leaf=20, l2_regularization=1.0, random_state=0)
+    arvores.fit(a, total[treino], sample_weight=pesos_recentes(len(a)))
+    com_arvores = arvores.predict(b) + vies_recente(total[treino], pd.Series(arvores.predict(a), index=a.index))
+    previsto = (linear + com_arvores) / 2
 
     # Contribuição de cada fator em relação a um dia médio. Num modelo linear ela é exatamente o valor SHAP:
     # coeficiente x (valor - média). Base + soma dos fatores = previsão.
@@ -117,6 +127,9 @@ def _prever(x, total, treino, alvo):
             nome, texto, recente = _fator(coluna, float(b[coluna].iloc[i]), dia)
             antigo = fatores.get(nome)
             fatores[nome] = {"nome": nome, "efeito": (antigo["efeito"] if antigo else 0.0) + efeito, "detalhe": texto, "nivel": recente}
+        # O Ridge explica cada fator; o que a média com as árvores soma ou tira aparece à parte, para a conta fechar.
+        fatores["Segundo modelo (árvores)"] = {"nome": "Segundo modelo (árvores)", "efeito": float(previsto[i] - linear[i]),
+                                              "detalhe": "interações que o modelo linear não vê", "nivel": True}
         fatores["Correção do erro recente"] = {"nome": "Correção do erro recente", "efeito": vies,
                                                "detalhe": f"{_numero(vies, 1)} por dia nas últimas 4 semanas", "nivel": True}
         detalhe.append({
