@@ -214,6 +214,23 @@ Endereço, telefone, mapa e página oficial de cada batalhão e companhia, com q
 - O PDF é um arquivo montado pelo próprio painel (não é a impressão da tela), com resumo em texto, gráficos, tabelas e número de página. Funciona em *Análise*, *Previsão*, *Ambulâncias* e nas ocorrências.
 - **Baixar Excel:** arquivo CSV com as ocorrências filtradas ou, na visão *Análise*, o total por dia e a previsão.
 
+### Vídeo de demonstração
+
+<p align="center">
+  <img src="docs/imagens/demo-painel.gif" alt="Demonstração do painel: visão geral, detalhes de uma ocorrência e previsão do tempo" width="800">
+</p>
+
+O vídeo completo, com narração e legendas (cerca de 85 segundos, 1280x720), está em [docs/video/demo-painel.mp4](docs/video/demo-painel.mp4). Ele passa pela tela de carregando, a visão geral, os detalhes de uma ocorrência, a previsão do tempo, os gráficos e a análise, a previsão e a avaliação do modelo e o tapume. **Todos os dados são fictícios** e o emblema é o padrão: nada vem do site dos Bombeiros.
+
+Para gravar de novo (por exemplo, depois de mudar o painel), com Chrome, `ffmpeg` e o ambiente de `modelos/.venv` com `pip install edge-tts`:
+
+```sh
+cd backend
+npm run demo            # grava em docs/video/ (o GIF e o MP4)
+```
+
+O roteiro (o que se fala e o que se faz em cada cena) fica em [backend/demo/roteiro.js](backend/demo/roteiro.js). A narração usa a voz neural `pt-BR-FranciscaNeural` do `edge-tts`, que envia **só o texto do roteiro** à Microsoft para gerar o áudio; se falhar, usa a voz Maria do Windows, que fica toda no computador. As legendas ficam gravadas na imagem, para o vídeo fazer sentido mesmo sem som (como no LinkedIn).
+
 ### Tela de carregando
 
 Ao abrir ou recarregar (F5), uma tela animada (brasão pulsando, viatura com a sirene piscando em vermelho e azul, em cima da pista) mostra as etapas *Conectando ao monitor* e *Carregando ocorrências*, e some sozinha quando o painel conecta e recebe os dados. Se não conectar em 6 segundos, ela avisa e oferece **Ver o painel assim mesmo**, enquanto continua tentando. Quem pede menos movimento no sistema vê a mesma tela sem animações. É só CSS, sem biblioteca nem arquivo de animação.

@@ -9,7 +9,8 @@
     "start": "node index.js",
     "uma-vez": "node index.js --uma-vez",
     "test": "node --test",
-    "test:tela": "playwright test"
+    "test:tela": "playwright test",
+    "demo": "node demo/gravar.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"
