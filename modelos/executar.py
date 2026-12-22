@@ -101,7 +101,7 @@ DIAS_AVALIACAO = 365  # um ano de dias que o modelo não viu, para compará-lo c
 def com_clima(previsao, dados, hoje):
     """O modelo diário só assume o total do estado se errar menos que o modelo por hora."""
     if os.environ.get("CLIMA", "1") == "0":
-        return
+        return None
     try:
         total = pd.to_datetime(dados.dia).value_counts().sort_index().asfreq("D", fill_value=0).astype(float)
         observado, na_vespera = clima.buscar(total.index[0].date(), hoje, dias_teste=DIAS_AVALIACAO)
@@ -109,8 +109,9 @@ def com_clima(previsao, dados, hoje):
         grupos = prever_grupos(dados, observado, na_vespera)
     except Exception as erro:  # sem internet ou serviço fora: fica o modelo por hora
         print(f"Sem o clima: {erro}", file=sys.stderr)
-        return
+        return None
     previsao["grupos"] = grupos
+    longo = None
     try:
         longo = prever_diario(total, observado, na_vespera, dias_teste=DIAS_AVALIACAO)["teste"]
         previsao["avaliacao"] = avaliar(total, longo)
@@ -127,9 +128,10 @@ def com_clima(previsao, dados, hoje):
         previsao["explicacao"] = diario["explicacao"]
         previsao["intervalos"] = diario["intervalos"]
         previsao["alertas"] = alertas(diario["explicacao"])
+    return longo
 
 
-def com_gravidade(previsao, conexao, continuo, hoje):
+def com_gravidade(previsao, conexao, continuo, hoje, teste=None):
     """Graves e óbitos esperados no estado: o total previsto de cada dia × a proporção recente. É um extra."""
     try:
         linhas = conexao.execute(
@@ -141,7 +143,8 @@ def com_gravidade(previsao, conexao, continuo, hoje):
         diario.index = pd.to_datetime(diario.pop("dia"))
         diario = diario.sort_index().asfreq("D", fill_value=0).astype(float)
         totais = {d["dia"]: d["total"] for d in previsao["regioes"]["PARANA"]}
-        previsao["gravidade"] = prever_gravidade(diario, totais)
+        # Sem o clima não há previsão simulada dos dias passados: a conferência fica de fora em vez de usar o total real.
+        previsao["gravidade"] = prever_gravidade(diario, totais, teste if teste else {})
         previsao["gravidade"]["porMes"] = {
             c: [[str(m.date())[:7], int(v)] for m, v in diario[c].resample("MS").sum().items()] for c in ("graves", "obitos")
         }
@@ -163,8 +166,8 @@ def ciclo(url):
             print(f"Histórico contínuo curto ({continuo.dia.nunique()} dias): são precisos 120 para prever.")
         else:
             previsao = prever(continuo)
-            com_clima(previsao, continuo, hoje)
-            com_gravidade(previsao, conexao, continuo, hoje)
+            teste = com_clima(previsao, continuo, hoje)
+            com_gravidade(previsao, conexao, continuo, hoje, teste)
             registrar(conexao, previsao, dados, hoje)
             gravar(conexao, "previsao", previsao)
             print(f"Previsão: {previsao['escolhido']}", previsao["modelos"])

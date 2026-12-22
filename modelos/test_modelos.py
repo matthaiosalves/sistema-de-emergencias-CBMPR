@@ -432,6 +432,14 @@ class Gravidade(unittest.TestCase):
         self.assertLess(a["erroModelo"], a["erroSimples"])  # o dia da semana pesa nos graves
         self.assertTrue(70 <= a["dentroDaFaixa"] <= 98)
 
+    def test_a_conferencia_usa_o_total_previsto_e_nao_o_real(self):
+        d = self.diario()
+        previstos = {str(dia.date()): 100.0 for dia in d.index[-120:]}
+        # Com o total previsto dando o dobro do real, o erro tem de piorar: a conferência não olha o real.
+        certo = prever_gravidade(d, {"2026-06-01": 100.0}, previstos)["avaliacao"]["graves"]["erroModelo"]
+        errado = prever_gravidade(d, {"2026-06-01": 100.0}, {k: 200.0 for k in previstos})["avaliacao"]["graves"]["erroModelo"]
+        self.assertGreater(errado, certo + 1)
+
     def test_sem_dados_nao_quebra(self):
         d = self.diario(40)
         d[["graves", "obitos"]] = 0

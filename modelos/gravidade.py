@@ -92,9 +92,12 @@ def esperado(totais_previstos, diario, coluna, quando=None):
     return saida
 
 
-def avaliar(diario, coluna, dias=AVALIACAO_DIAS):
-    """O método conferido nos últimos `dias`: para cada um, só o que se sabia na véspera e o total que de fato houve.
+def avaliar(diario, coluna, dias=AVALIACAO_DIAS, totais_teste=None):
+    """O método conferido nos últimos `dias`, só com o que se sabia antes de cada um.
 
+    O total do dia que entra na conta é o PREVISTO pelo modelo do total (`totais_teste`, a previsão simulada de cada
+    dia passado), nunca o que de fato houve: usar o real daria ao método uma informação que ele não teria.
+    Sem `totais_teste` (só em testes) usa o real e a conferência fica otimista.
     Compara com a conta mais simples (média diária dos últimos 28 dias) e vê se a faixa de 80% acerta cerca de 80%."""
     dias = min(dias, max(len(diario) // 3, 1))
     fim = diario.index.max()
@@ -104,24 +107,31 @@ def avaliar(diario, coluna, dias=AVALIACAO_DIAS):
     for dia in pd.date_range(fim - pd.Timedelta(days=dias - 1), fim):
         real = float(diario.loc[dia, coluna])
         taxa = proporcoes(diario, coluna, dia)[dia.dayofweek]
-        media = float(diario.loc[dia, "total"]) * taxa
+        total_do_dia = float(diario.loc[dia, "total"])
+        if totais_teste is not None:
+            if str(dia.date()) not in totais_teste:
+                continue
+            total_do_dia = float(totais_teste[str(dia.date())])
+        media = total_do_dia * taxa
         baixo, alto = faixa_poisson(media, dispersao=fator)
         recente = diario[(diario.index < dia) & (diario.index >= dia - pd.Timedelta(days=28))][coluna]
         erro_modelo += abs(media - real)
         erro_simples += abs(float(recente.mean()) - real)
         dentro += baixo <= real <= alto
         n += 1
+    n = max(n, 1)
     return {"dias": n, "erroModelo": round(erro_modelo / n, 2), "erroSimples": round(erro_simples / n, 2),
             "dentroDaFaixa": round(100 * dentro / n, 1), "mediaReal": round(float(diario[coluna].iloc[-dias:].mean()), 2)}
 
 
-def prever_gravidade(diario, totais_previstos):
+def prever_gravidade(diario, totais_previstos, totais_teste=None):
     """`diario`: índice por dia, colunas total, graves e obitos (graves sem contar os óbitos)."""
     saida = {"taxas": {}, "avaliacao": {}}
     for coluna in ("graves", "obitos"):
         ate = pd.Timestamp(min(totais_previstos))
         saida[coluna] = esperado(totais_previstos, diario, coluna)
         saida["taxas"][coluna] = round(100 * float(proporcoes(diario, coluna, ate).get(ate.dayofweek, 0)), 2)
-        saida["avaliacao"][coluna] = avaliar(diario, coluna)
+        if totais_teste is None or totais_teste:  # {} = sem previsão simulada: sem conferência, em vez de usar o real
+            saida["avaliacao"][coluna] = avaliar(diario, coluna, totais_teste=totais_teste)
     saida["janelaDias"] = JANELA_DIAS
     return saida
