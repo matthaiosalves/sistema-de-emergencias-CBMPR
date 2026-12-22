@@ -184,6 +184,10 @@ Dado um raio de atendimento e um número de bases, onde colocá-las para cobrir 
   <img src="docs/imagens/ambulancias.png" alt="Mapa com as bases escolhidas e o percentual coberto" width="820">
 </p>
 
+<p align="center">
+  <img src="docs/imagens/ambulancias-falta.png" alt="Onde ainda falta cobertura com as bases de hoje, com os chamados esperados no próximo dia" width="820">
+</p>
+
 A distância é a **pelas estradas**, calculada uma vez com [OSRM](https://project-osrm.org/) rodando localmente sobre o mapa do OpenStreetMap e guardada em `backend/src/distancias-pr.json`. O painel compara o resultado com as cidades que **hoje têm unidade dos bombeiros** (lista de batalhões): em 20/12/2026, com raio de 30 km, as 20 cidades atuais alcançavam 78% dos atendimentos, e 20 cidades escolhidas só por esta conta chegariam a 86%.
 
 **Onde ainda falta cobertura:** com as bases de hoje (as cidades que têm unidade) e o raio escolhido, o painel lista as dez cidades fora do alcance que mais pesam, a distância pelas estradas até a base mais perto e quantos chamados se esperam ali no próximo dia previsto (a parte da cidade no histórico vezes o total que a Previsão dá para o estado: ordem de grandeza, não previsão por cidade). É o uso prático do estudo: mostra onde um reforço ou uma nova base faria mais diferença.
@@ -222,7 +226,7 @@ Endereço, telefone, mapa e página oficial de cada batalhão e companhia, com q
   <img src="docs/imagens/demo-painel.gif" alt="Demonstração do painel: visão geral, detalhes de uma ocorrência e previsão do tempo" width="800">
 </p>
 
-O vídeo completo, com narração e legendas (cerca de 85 segundos, 1280x720), está em [docs/video/demo-painel.mp4](docs/video/demo-painel.mp4). Ele passa pela tela de carregando, a visão geral, os detalhes de uma ocorrência, a previsão do tempo, os gráficos e a análise, a previsão e a avaliação do modelo e o tapume. **Todos os dados são fictícios** e o emblema é o padrão: nada vem do site dos Bombeiros.
+O vídeo completo, com narração e legendas (cerca de 105 segundos, 1280x720), está em [docs/video/demo-painel.mp4](docs/video/demo-painel.mp4). Ele passa pela tela de carregando, a visão geral, os detalhes de uma ocorrência, a busca de município e o mapa, a previsão do tempo, os gráficos e a análise, a previsão, a avaliação do modelo (com o quanto confiar em cada dia à frente), onde falta cobertura de ambulância e o tapume. As capturas de tela do README saem de `backend/demo/capturas.js` e o vídeo de `backend/demo/gravar.js`, com os mesmos dados fictícios (`npm run demo` grava o vídeo e `npm run capturas`, as imagens). **Todos os dados são fictícios** e o emblema é o padrão: nada vem do site dos Bombeiros.
 
 Para gravar de novo (por exemplo, depois de mudar o painel), com Chrome, `ffmpeg` e o ambiente de `modelos/.venv` com `pip install edge-tts`:
 
@@ -331,6 +335,10 @@ Dias previstos a **10% ou mais** do normal para o mesmo dia da semana ganham um 
 
 <p align="center">
   <img src="docs/imagens/previsao.png" alt="Previsão com o alerta de dia atípico e o quadro Por que esse número" width="820">
+</p>
+
+<p align="center">
+  <img src="docs/imagens/previsao-horizontes.png" alt="Quanto confiar em cada dia à frente: erro, conta simples, ganho e faixa de 80% de 1 a 7 dias" width="820">
 </p>
 
 <p align="center">

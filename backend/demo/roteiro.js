@@ -26,9 +26,26 @@ module.exports = [
         },
     },
     {
+        fala: "O campo de município é uma busca: basta digitar parte do nome, e o mapa mostra cada cidade com ocorrências, na mesma tela da lista.",
+        legenda: "Busca de município e mapa das ocorrências",
+        acao: async ({ page, clicar, pausa }) => {
+            await clicar(page.locator("#municipio"));
+            await page.locator("#municipio").pressSequentially("londrina", { delay: 120 });
+            await pausa(2200);
+            await page.locator("#municipio").fill("");
+            await clicar(aba(page, "Ocorrências"));
+            await clicar(page.getByRole("button", { name: "Mapa", exact: true }));
+            await pausa(3500);
+            await clicar(page.getByRole("button", { name: "Lista", exact: true }));
+            await clicar(aba(page, "Visão geral"));
+        },
+    },
+    {
         fala: "Clicando no tempo, abre a previsão dos próximos sete dias e um mapa com a chuva de hoje em cada cidade.",
         acao: async ({ page, clicar, pausa }) => {
-            await clicar(page.locator("#tempo .tempo-chip:not(.tempo-aviso)").nth(3));
+            // A esteira do tempo anda sem parar: o clique vai direto no chip, sem esperar que ele fique parado.
+            const chip = page.locator("#tempo .tempo-chip:not(.tempo-aviso):not([data-copia])").nth(3);
+            await chip.dispatchEvent("click");
             await page.locator("#tempo-detalhes").waitFor({ state: "visible" });
             await pausa(6000);
             await page.keyboard.press("Escape");
@@ -53,12 +70,23 @@ module.exports = [
         },
     },
     {
-        fala: "E eu avalio o modelo de verdade: comparo com contas simples, confiro se a faixa de oitenta por cento é honesta, e vejo onde ele erra mais.",
+        fala: "E eu avalio o modelo de verdade: mostro quanto confiar em cada dia, de um a sete dias à frente, comparo com contas simples e vejo onde ele erra mais.",
         acao: async ({ page, clicar, pausa }) => {
             await clicar(page.locator("#painel-previsao").getByRole("button", { name: "Modelos" }));
-            await pausa(2500);
+            await pausa(1500);
+            await page.locator("#p-cartao-horizontes").scrollIntoViewIfNeeded();
+            await pausa(3500);
             await page.mouse.wheel(0, 380);
+            await pausa(2000);
+        },
+    },
+    {
+        fala: "Já o estudo de ambulâncias mostra onde, com as bases de hoje, ainda falta cobertura, e quantos chamados se esperam ali no próximo dia.",
+        acao: async ({ page, clicar, pausa }) => {
+            await clicar(aba(page, "Ambulâncias"));
             await pausa(2500);
+            await page.locator("#c-cartao-falta").scrollIntoViewIfNeeded();
+            await pausa(3500);
         },
     },
     {
