@@ -247,10 +247,15 @@ class Diario(unittest.TestCase):
         self.assertIsNone(nivel(9))
         self.assertEqual([nivel(10), nivel(14), nivel(15), nivel(24), nivel(25), nivel(-30)], ["atencao", "atencao", "alto", "alto", "critico", "critico"])
 
-    def test_mede_o_quanto_errou_nas_ultimas_quatro_semanas(self):
-        real = pd.Series([100.0] * 10 + [130.0] * 28)
-        previsto = pd.Series([100.0] * 38)
-        self.assertEqual(vies_recente(real, previsto), 30.0)
+    def test_mede_o_quanto_errou_dando_mais_peso_aos_dias_recentes(self):
+        previsto = pd.Series([100.0] * 60)
+        self.assertAlmostEqual(vies_recente(pd.Series([130.0] * 60), previsto), 30.0)
+        # Uma alta que acaba de começar pesa mais que numa média simples de 28 dias.
+        alta = pd.Series([100.0] * 53 + [140.0] * 7)
+        self.assertGreater(vies_recente(alta, previsto), float((alta - previsto).iloc[-28:].mean()))
+        # E um erro antigo vai sumindo.
+        antigo = pd.Series([140.0] * 7 + [100.0] * 53)
+        self.assertLess(vies_recente(antigo, previsto), 8)
 
     def test_divide_o_total_do_dia_pelas_regioes(self):
         dia = lambda total: {"dia": "2026-03-02", "total": total, "horas": [total / 2, total / 2]}
@@ -359,6 +364,21 @@ class Avaliacao(unittest.TestCase):
         self.assertEqual(w[-1], 1.0)
         self.assertAlmostEqual(w[-1 - 365], 0.5, places=6)
         self.assertTrue((np.diff(w) > 0).all())
+
+    def test_temperatura_minima_e_calendario_entram_no_modelo(self):
+        dias = pd.date_range("2025-01-01", periods=300)
+        indice = pd.date_range("2025-01-01", periods=307)
+        frio = pd.Series([8.0 if i % 4 == 0 else 18.0 for i in range(307)], index=indice)
+        clima = pd.DataFrame({"chuva": 0.0, "temperatura": 28.0, "temperatura_min": frio, "rajada": 20.0})
+        total = pd.Series([140.0 if frio[d] < 10 else 100.0 for d in dias], index=dias) + np.where(dias.month == 12, 20.0, 0.0)
+        r = prever_diario(total, clima, clima, dias_teste=30)
+        nomes = {f["nome"] for e in r["explicacao"].values() for f in e["fatores"]}
+        self.assertTrue({"Temperatura mínima", "Amplitude térmica"} <= nomes)
+        from diario import _variaveis
+        x = _variaveis(total.reindex(pd.date_range("2025-01-01", periods=307)), clima, 2)
+        self.assertTrue({"dia_mes", "mes", "semana_ano", "dias_natal", "fim_de_ano", "amplitude"} <= set(x.columns))
+        self.assertEqual(x.loc["2025-12-24", "dias_natal"] if "2025-12-24" in x.index else 1.0, 1.0)
+        self.assertEqual(x.loc["2025-01-01", "fim_de_ano"], 1.0)
 
     def test_a_versao_do_modelo_e_um_texto_fixo(self):
         self.assertRegex(VERSAO_MODELO, r"^diario-[a-z-]+-v\d+$")

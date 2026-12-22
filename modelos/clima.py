@@ -7,8 +7,10 @@ import pandas as pd
 
 # Curitiba, Londrina, Maringá, Cascavel e Ponta Grossa: a média representa o estado.
 CIDADES = [(-25.43, -49.27), (-23.31, -51.16), (-23.42, -51.94), (-24.96, -53.46), (-25.09, -50.16)]
-VARIAVEIS = {"precipitation_sum": "chuva", "temperature_2m_max": "temperatura", "wind_gusts_10m_max": "rajada"}
+VARIAVEIS = {"precipitation_sum": "chuva", "temperature_2m_max": "temperatura", "temperature_2m_min": "temperatura_min", "wind_gusts_10m_max": "rajada"}
 HORARIAS = {"precipitation": ("chuva", "sum"), "temperature_2m": ("temperatura", "max"), "wind_gusts_10m": ("rajada", "max")}
+# A mínima da véspera sai da mesma série horária de temperatura (o menor valor do dia).
+MINIMA_HORARIA = ("temperature_2m", "temperatura_min")
 
 
 def _pedir(endereco, parametros):
@@ -47,8 +49,10 @@ def buscar(inicio, hoje, dias_teste=60):
                          f"start_date={hoje - timedelta(days=dias_teste + 1)}&end_date={hoje - timedelta(days=1)}&hourly={','.join(nomes)}"):
         h = pd.DataFrame(cidade["hourly"])
         h.index = pd.to_datetime(h.pop("time"))
-        partes.append(pd.DataFrame({
+        tabela = pd.DataFrame({
             nome: getattr(h[f"{variavel}_previous_day1"].astype(float).resample("D"), como)()
             for variavel, (nome, como) in HORARIAS.items()
-        }))
+        })
+        tabela[MINIMA_HORARIA[1]] = h[f"{MINIMA_HORARIA[0]}_previous_day1"].astype(float).resample("D").min()
+        partes.append(tabela)
     return observado, _media(partes)

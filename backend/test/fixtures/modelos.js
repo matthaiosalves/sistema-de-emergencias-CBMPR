@@ -30,7 +30,7 @@ module.exports = {
             APH: { futuro: { "2026-03-02": 120, "2026-03-03": 118 }, erro: 9.1, media: 115.5 },
             "Acidente de Transito": { futuro: { "2026-03-02": 60, "2026-03-03": 55 }, erro: 7.2, media: 58 },
         },
-        versao: { modelo: "diario-ridge-v2", meiaVidaDias: 365, janelaVies: 28, treinadoAte: "2026-03-01", dias: 2252 },
+        versao: { modelo: "diario-ridge-arvores-v4", meiaVidaDias: 365, alfaVies: 0.05, treinadoAte: "2026-03-01", dias: 2252 },
         avaliacao: {
             periodo: ["2025-03-02", "2026-03-01"],
             modelo: { erro: 26.7, vies: -3.3, erroPct: 8.4, acertos: 66, dias: 364 },

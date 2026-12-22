@@ -1248,7 +1248,7 @@ test("Cenário: Avaliar o modelo contra referências simples", async ({ page }) 
     await expect(previsao.locator("#p-segmentos")).toContainText("Feriado");
     await expect(previsao.locator("#p-segmentos tr").first()).toContainText("-14");
     // Versão do modelo que gerou a previsão.
-    await expect(previsao.locator("#p-versao")).toContainText("diario-ridge-v2");
+    await expect(previsao.locator("#p-versao")).toContainText("diario-ridge-arvores-v4");
     await expect(previsao.locator("#p-versao")).toContainText("01/03/2026");
 });
 

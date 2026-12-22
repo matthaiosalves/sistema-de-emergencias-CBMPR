@@ -16,7 +16,7 @@ from avaliacao import avaliar
 from cobertura import cenarios, validar
 from conferencia import conferir, saude
 from gravidade import prever_gravidade
-from diario import JANELA_VIES, MEIA_VIDA_DIAS, VERSAO_MODELO, ajustar, alertas, prever_diario, prever_grupos
+from diario import ALFA_VIES, MEIA_VIDA_DIAS, VERSAO_MODELO, ajustar, alertas, prever_diario, prever_grupos
 import clima
 from previsao import prever, recorte_continuo
 
@@ -121,7 +121,7 @@ def com_clima(previsao, dados, hoje):
     if diario["erro"] < atual["erroDiaEstado"]:
         ajustar(previsao, diario["futuro"])
         previsao["escolhidoDia"] = NOME_DIARIO
-        previsao["versao"] = {"modelo": VERSAO_MODELO, "meiaVidaDias": MEIA_VIDA_DIAS, "janelaVies": JANELA_VIES,
+        previsao["versao"] = {"modelo": VERSAO_MODELO, "meiaVidaDias": MEIA_VIDA_DIAS, "alfaVies": ALFA_VIES,
                               "treinadoAte": str(total.index[-1].date()), "dias": int(len(total))}
         previsao["simuladas"] = list(diario["teste"].items())
         previsao["explicacao"] = diario["explicacao"]

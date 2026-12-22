@@ -9,15 +9,18 @@ from previsao import feriados
 
 # A previsão registrada de um dia sai na véspera, sem o dia anterior completo.
 ANTECEDENCIA_TESTE = 2
-# O volume muda de patamar ao longo do ano: o erro das últimas semanas corrige a previsão.
-JANELA_VIES = 28
+# O volume muda de patamar ao longo do ano: o erro das últimas semanas corrige a previsão. Média móvel exponencial
+# (nível local, o que um filtro de Kalman de nível faz em regime): cada dia pesa 5% menos que o seguinte, meia-vida de uns 14 dias.
+# Testada em dois anos de dias que o modelo não viu: melhor que a média simples de 28 dias e que janelas de 14 ou 56.
+ALFA_VIES = 0.05
 # O padrão muda devagar (o dia da semana pesa diferente de um ano para outro): o passado vale menos a cada ano.
 # Testado em dois anos de dias que o modelo não viu: erro de 25,7 para 25,1 por dia, nos dois anos.
 MEIA_VIDA_DIAS = 365
-# v1 tratava todo o histórico igual; v2 dá mais peso ao recente; v3 faz a média do Ridge com um modelo de árvores.
-# Testado em 365 dias que o modelo não viu: erro de 25,98 para 23,97 por dia (−7,7%), nos dois semestres
-# (25,4→23,7 e 26,6→24,2) e também nos dias de alta forte (37,6→35,5). Poisson sozinho ganhou só 1,6%.
-VERSAO_MODELO = "diario-ridge-arvores-v3"
+# v1 tratava todo o histórico igual; v2 dá mais peso ao recente; v3 faz a média do Ridge com um modelo de árvores
+# (25,98 → 23,97 por dia em 365 dias que o modelo não viu). v4 soma a temperatura mínima e a amplitude térmica, o
+# calendário (dia do mês, mês, semana do ano, dias para o Natal), a correção do erro por média exponencial e árvores
+# mais rasas: em 730 dias não vistos, 23,43 → 22,71 por dia (−3,1%), nos dois anos (22,66→22,10 e 24,20→23,31).
+VERSAO_MODELO = "diario-ridge-arvores-v4"
 
 
 def pesos_recentes(n):
@@ -26,7 +29,7 @@ def pesos_recentes(n):
 
 
 def vies_recente(real, previsto):
-    return float((real - previsto).iloc[-JANELA_VIES:].mean())
+    return float((real - previsto).ewm(alpha=ALFA_VIES).mean().iloc[-1])
 
 
 DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
@@ -53,6 +56,13 @@ def _fator(coluna, valor, dia):
         "emenda": ("Emenda de feriado", "sim" if valor else "não"),
         "comemorativa": ("Data comemorativa", "sim" if valor else "não"),
         "pagamento": ("Início do mês (pagamentos)", "sim" if valor else "não"),
+        "temperatura_min": ("Temperatura mínima", f"{_numero(valor)} °C"),
+        "amplitude": ("Amplitude térmica", f"{_numero(valor)} °C"),
+        "dia_mes": ("Dia do mês", f"dia {_numero(valor)}"),
+        "mes": ("Época do ano", f"mês {_numero(valor)}"),
+        "semana_ano": ("Época do ano", f"semana {_numero(valor)}"),
+        "dias_natal": ("Fim de ano", f"{_numero(valor)} dias do Natal"),
+        "fim_de_ano": ("Fim de ano", "sim" if valor else "não"),
         "media_semanas": ("Mesmo dia da semana nas últimas semanas", f"{_numero(valor)} por dia"),
         "ultimo": ("Dia mais recente conhecido", f"{_numero(valor)} por dia"),
         "ultimos7": ("Média dos últimos 7 dias", f"{_numero(valor)} por dia"),
@@ -86,9 +96,18 @@ def _variaveis(total, clima, h, datas=True):
         x["comemorativa"] = [float(d.date() in comemorativo) for d in dias]
         x["emenda"] = [float(d.date() in emenda) for d in dias]
     x["pagamento"] = ((dias.day >= 5) & (dias.day <= 9)).astype(float)
+    # Calendário: o que muda ao longo do mês e do ano além dos feriados.
+    x["dia_mes"] = dias.day.astype(float)
+    x["mes"] = dias.month.astype(float)
+    x["semana_ano"] = dias.isocalendar().week.astype(float).to_numpy()
+    natais = pd.to_datetime([f"{a}-12-25" for a in range(dias[0].year, dias[-1].year + 2)])
+    x["dias_natal"] = np.minimum([min(abs((d - n).days) for n in natais) for d in dias], 30).astype(float)
+    x["fim_de_ano"] = ((dias.month == 12) & (dias.day >= 18) | (dias.month == 1) & (dias.day <= 6)).astype(float)
     tempo = clima.reindex(dias)
     for coluna in tempo:
         x[coluna] = tempo[coluna]
+    if "temperatura_min" in tempo:
+        x["amplitude"] = tempo["temperatura"] - tempo["temperatura_min"]
     x["chuva_ontem"] = clima.chuva.shift(1).reindex(dias)
     return x
 
@@ -106,7 +125,7 @@ def _prever(x, total, treino, alvo):
     linear = b.media_semanas.to_numpy() + modelo.predict(z) + vies
     # Segundo modelo: árvores com perda de Poisson, que acham interações sozinhas (calor e fim de semana, por exemplo).
     # Também leva a correção do erro recente. O total é a média dos dois.
-    arvores = HistGradientBoostingRegressor(loss="poisson", max_iter=250, learning_rate=0.05, max_depth=3,
+    arvores = HistGradientBoostingRegressor(loss="poisson", max_iter=300, learning_rate=0.05, max_depth=2,
                                             min_samples_leaf=20, l2_regularization=1.0, random_state=0)
     arvores.fit(a, total[treino], sample_weight=pesos_recentes(len(a)))
     com_arvores = arvores.predict(b) + vies_recente(total[treino], pd.Series(arvores.predict(a), index=a.index))
@@ -131,7 +150,7 @@ def _prever(x, total, treino, alvo):
         fatores["Segundo modelo (árvores)"] = {"nome": "Segundo modelo (árvores)", "efeito": float(previsto[i] - linear[i]),
                                               "detalhe": "interações que o modelo linear não vê", "nivel": True}
         fatores["Correção do erro recente"] = {"nome": "Correção do erro recente", "efeito": vies,
-                                               "detalhe": f"{_numero(vies, 1)} por dia nas últimas 4 semanas", "nivel": True}
+                                               "detalhe": f"{_numero(vies, 1)} por dia (média dos últimos dias, os mais recentes pesam mais)", "nivel": True}
         detalhe.append({
             "base": round(base_media, 1), "total": round(float(previsto[i]), 1), "tipico": round(float(b.media_semanas.iloc[i]), 1),
             "fatores": sorted(({**f, "efeito": round(f["efeito"], 1)} for f in fatores.values() if abs(f["efeito"]) >= 0.05),
