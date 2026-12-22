@@ -219,6 +219,12 @@ Funcionalidade: Painel de ocorrências em tempo real
     E sem nenhuma ocorrência carregada não há comparação, para não dizer "100% abaixo do normal"
     E o envio ao Discord deixa de ser indicador e continua no fluxo de dados
 
+  Cenário: O aviso sonoro é uma sirene leve de bombeiro
+    Dado que o som dos alertas está ligado
+    Quando chega uma ocorrência nova
+    Então toca uma onda suave que sobe e desce duas vezes, como uma sirene
+    E o volume é baixo, começa e termina em rampa e dura menos de 2 segundos
+
   Cenário: Mostradores de graves e de óbitos são separados
     Dado uma ocorrência com vítima grave e outra com óbito
     Quando olho os indicadores

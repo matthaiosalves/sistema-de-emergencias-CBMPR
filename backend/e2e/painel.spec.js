@@ -607,6 +607,36 @@ test("Cenário: Ver graves e óbitos esperados na previsão e a média na análi
     await expect(page.locator("#a-gravidade-semana")).toBeVisible();
 });
 
+test("Cenário: O aviso sonoro é uma sirene leve de bombeiro", async ({ page }) => {
+    const feito = await page.evaluate(() => {
+        const rampas = []; const ganhos = []; let duracao = 0; let tipo = "";
+        const parametro = (lista) => ({ value: 0, setValueAtTime(v) { lista.push(v); }, linearRampToValueAtTime(v) { lista.push(v); }, exponentialRampToValueAtTime(v) { lista.push(v); } });
+        const no = (extra = {}) => ({ connect: (outro) => outro, ...extra });
+        audio = {
+            currentTime: 0, destination: no(), resume() {},
+            createBiquadFilter: () => no({ frequency: { value: 0 } }),
+            createGain: () => no({ gain: parametro(ganhos) }),
+            createOscillator: () => {
+                const osc = no({ frequency: parametro(rampas), start() {}, stop(t) { duracao = t; } });
+                Object.defineProperty(osc, "type", { set(v) { tipo = v; }, get: () => tipo });
+                return osc;
+            },
+        };
+        tocar();
+        return { rampas, ganhos, duracao, tipo };
+    });
+    // Sobe e desce duas vezes entre o grave e o agudo, em onda suave.
+    expect(feito.tipo).toBe("sine");
+    expect(feito.rampas.filter((f) => f >= 850).length).toBe(2);
+    expect(Math.min(...feito.rampas)).toBeGreaterThan(500);
+    expect(Math.max(...feito.rampas)).toBeLessThan(1000);
+    // Leve: volume baixo, começa e termina em silêncio, dura menos de 2 segundos.
+    expect(Math.max(...feito.ganhos)).toBeLessThanOrEqual(0.1);
+    expect(feito.ganhos[0]).toBeLessThan(0.001);
+    expect(feito.ganhos.at(-1)).toBeLessThan(0.001);
+    expect(feito.duracao).toBeLessThan(2);
+});
+
 test("Cenário: Mostradores de graves e de óbitos são separados", async ({ page }) => {
     const grave = { ...nova("R3", "LONDRINA", "Acidente de Transito - Capotamento"), dataHora: "20/12/2026 01:10", vitimas: "X Y, Feminino, 40 anos Ferimentos Graves" };
     const obito = { ...nova("R4", "CURITIBA", "Acidente de Transito - Colisao"), dataHora: "20/12/2026 01:20", vitimas: "Z W, Masculino, 30 anos Óbito" };

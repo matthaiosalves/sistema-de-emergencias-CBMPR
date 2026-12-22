@@ -280,7 +280,7 @@ Clique em qualquer linha. A janela mostra horário, endereço, vítimas, veícul
 ### Alertas
 
 1. Clique no sino 🔕 (**Ativar alertas**) e permita as notificações quando o navegador pedir.
-2. Clique em **Testar alerta** para conferir o som e a notificação.
+2. Clique em **Testar alerta** para conferir o som e a notificação. O som é uma **sirene de bombeiro leve**: uma onda suave que sobe e desce duas vezes (de 620 a 880 Hz), em volume baixo, com começo e fim em rampa, em menos de 2 segundos.
 3. Deixe a aba aberta (pode ficar minimizada).
 
 | Opção | Efeito |

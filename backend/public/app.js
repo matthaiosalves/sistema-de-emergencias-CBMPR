@@ -279,20 +279,33 @@ function relogio() {
 }
 
 // ---------- alertas ----------
+// Sirene de bombeiro, mas leve: uma onda suave que sobe e desce duas vezes (nada de bipe agudo), com volume baixo,
+// começo e fim em rampa e um filtro que tira o brilho. Dura menos de 2 segundos.
+const SIRENE = { grave: 620, agudo: 880, ciclos: 2, porCiclo: 0.85, volume: 0.07 };
 function tocar() {
   audio ??= new AudioContext();
   audio.resume();
-  [880, 660, 880].forEach((frequencia, i) => {
-    const oscilador = audio.createOscillator();
-    const volume = audio.createGain();
-    const inicio = audio.currentTime + i * 0.22;
-    oscilador.frequency.value = frequencia;
-    volume.gain.setValueAtTime(0.25, inicio);
-    volume.gain.exponentialRampToValueAtTime(0.001, inicio + 0.2);
-    oscilador.connect(volume).connect(audio.destination);
-    oscilador.start(inicio);
-    oscilador.stop(inicio + 0.2);
-  });
+  const inicio = audio.currentTime + 0.02;
+  const fim = inicio + SIRENE.ciclos * SIRENE.porCiclo;
+  const oscilador = audio.createOscillator();
+  const filtro = audio.createBiquadFilter();
+  const volume = audio.createGain();
+  oscilador.type = "sine";
+  filtro.type = "lowpass";
+  filtro.frequency.value = 1400;
+  oscilador.frequency.setValueAtTime(SIRENE.grave, inicio);
+  for (let c = 0; c < SIRENE.ciclos; c++) {
+    const base = inicio + c * SIRENE.porCiclo;
+    oscilador.frequency.linearRampToValueAtTime(SIRENE.agudo, base + SIRENE.porCiclo / 2);
+    oscilador.frequency.linearRampToValueAtTime(SIRENE.grave, base + SIRENE.porCiclo);
+  }
+  volume.gain.setValueAtTime(0.0001, inicio);
+  volume.gain.linearRampToValueAtTime(SIRENE.volume, inicio + 0.15);
+  volume.gain.setValueAtTime(SIRENE.volume, fim - 0.25);
+  volume.gain.linearRampToValueAtTime(0.0001, fim);
+  oscilador.connect(filtro).connect(volume).connect(audio.destination);
+  oscilador.start(inicio);
+  oscilador.stop(fim + 0.05);
 }
 
 // ---------- detalhes ----------
