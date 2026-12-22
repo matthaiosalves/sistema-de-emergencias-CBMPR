@@ -10,8 +10,15 @@ const cobertura = require("./cobertura");
 // Datas das fixtures de modelos deslocadas para os dias de hoje.
 function modelosDeHoje(hoje) {
     const delta = Math.round((hoje - new Date("2026-03-02T00:00:00Z")) / 86400000);
-    return JSON.parse(JSON.stringify(modelosBase), (chave, valor) => typeof valor === "string" && /^20\d\d-\d\d-\d\d/.test(valor)
-        ? new Date(new Date(valor.slice(0, 10) + "T00:00:00Z").getTime() + delta * 86400000).toISOString().slice(0, 10) + valor.slice(10) : valor);
+    const deslocar = (texto) => new Date(new Date(texto.slice(0, 10) + "T00:00:00Z").getTime() + delta * 86400000).toISOString().slice(0, 10) + texto.slice(10);
+    return JSON.parse(JSON.stringify(modelosBase), (chave, valor) => {
+        if (typeof valor === "string" && /^20\d\d-\d\d-\d\d/.test(valor)) return deslocar(valor);
+        // Também as datas que são chaves (por exemplo, o total por tipo em cada dia).
+        if (valor && typeof valor === "object" && !Array.isArray(valor) && Object.keys(valor).some((k) => /^20\d\d-\d\d-\d\d$/.test(k))) {
+            return Object.fromEntries(Object.entries(valor).map(([k, v]) => [/^20\d\d-\d\d-\d\d$/.test(k) ? deslocar(k) : k, v]));
+        }
+        return valor;
+    });
 }
 
 async function montar(TEMP) {
