@@ -637,6 +637,21 @@ test("Cenário: O aviso sonoro é uma sirene leve de bombeiro", async ({ page })
     expect(feito.duracao).toBeLessThan(2);
 });
 
+test("Cenário: Ver quanto confiar em cada dia à frente", async ({ page }) => {
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    await page.locator("#painel-previsao").getByRole("button", { name: "Modelos" }).click();
+    const cartao = page.locator("#p-cartao-horizontes");
+    await expect(cartao).toBeVisible();
+    await expect(cartao.locator("tbody tr")).toHaveCount(7);
+    await expect(cartao.locator("tbody tr").first()).toContainText("1 dia");
+    await expect(cartao.locator("tbody tr").first()).toContainText("+28%");
+    await expect(cartao.locator("tbody tr").last()).toContainText("7 dias");
+    await expect(cartao.locator("tbody tr").last()).toContainText("+1%");
+    // As distâncias que ganham pouco da conta simples são avisadas, em palavras.
+    await expect(page.locator("#p-horizontes-nota")).toContainText("6 e 7 dias ganham pouco da conta simples");
+    await expect(page.locator("#p-horizontes-nota")).toContainText("nunca o que de fato fez");
+});
+
 test("Cenário: Mostradores de graves e de óbitos são separados", async ({ page }) => {
     const grave = { ...nova("R3", "LONDRINA", "Acidente de Transito - Capotamento"), dataHora: "20/12/2026 01:10", vitimas: "X Y, Feminino, 40 anos Ferimentos Graves" };
     const obito = { ...nova("R4", "CURITIBA", "Acidente de Transito - Colisao"), dataHora: "20/12/2026 01:20", vitimas: "Z W, Masculino, 30 anos Óbito" };

@@ -359,7 +359,25 @@ const Modelos = (() => {
     }));
     const melhorDia = [...d.modelos].sort((a, b) => a.erroDiaEstado - b.erroDiaEstado)[0].nome;
     desenharAvaliacao(d);
+    desenharHorizontes(d);
     el("p-nota").textContent = `Testado de ${d.teste[0].split("-").reverse().join("/")} a ${d.teste[1].split("-").reverse().join("/")}, dias que o modelo não viu. Quanto menor, melhor. O escolhido é o de menor desvio; no total diário do estado, quem erra menos é: ${melhorDia}.`;
+  }
+
+  // O teste do modelo olha 2 dias à frente, mas o painel mostra 7: cada distância é conferida à parte, com o tempo que se previa então.
+  function desenharHorizontes(d) {
+    const lista = d.horizontes || [];
+    el("p-cartao-horizontes").hidden = !lista.length;
+    if (!lista.length) return;
+    el("p-horizontes").replaceChildren(...lista.map((h) => {
+      const linha = criar("tr");
+      const faixa = `${Math.round(h.baixo * 100)}% a +${Math.round(h.alto * 100)}%`;
+      linha.append(...[`${h.h} ${h.h === 1 ? "dia" : "dias"}`, numero(h.erro), numero(h.erroSimples), `${h.ganhoPct > 0 ? "+" : ""}${h.ganhoPct}%`, faixa].map((t) => criar("td", t)));
+      if (h.ganhoPct < 10) linha.dataset.fraco = "1";
+      return linha;
+    }));
+    const fracos = lista.filter((h) => h.ganhoPct < 10).map((h) => h.h);
+    const corrigidos = lista.filter((h) => h.correcao).map((h) => h.h);
+    el("p-horizontes-nota").textContent = `Erro por dia: média da diferença entre o previsto e o real, em ocorrências, conferida em ${lista[0].dias} dias recentes com o total até a véspera da distância e o tempo que se previa então (nunca o que de fato fez). Conta simples: média do mesmo dia da semana nas últimas semanas. Ganho: quanto o modelo erra menos que ela. A faixa mostra onde o real caiu em 80% dos dias, e é essa que aparece nos botões dos dias.${fracos.length ? ` ${fracos.length === 1 ? "A distância de" : "As distâncias de"} ${fracos.join(" e ")} dias ${fracos.length === 1 ? "ganha" : "ganham"} pouco da conta simples: a previsão do tempo perde precisão e o dia vale quase como a média do dia da semana.` : ""}${corrigidos.length ? ` Para ${corrigidos.join(" e ")} dias o modelo costuma ficar abaixo do real e leva uma correção pelo erro recente.` : ""}`;
   }
 
   function desenharAvaliacao(d) {

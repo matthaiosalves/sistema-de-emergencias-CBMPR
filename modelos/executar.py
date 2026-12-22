@@ -16,6 +16,7 @@ from avaliacao import avaliar
 from cobertura import cenarios, validar
 from conferencia import conferir, saude
 from gravidade import prever_gravidade
+from horizontes import DIAS_TESTE as DIAS_HORIZONTES, para_o_painel, por_horizonte, refinar
 from diario import ALFA_VIES, MEIA_VIDA_DIAS, VERSAO_MODELO, ajustar, alertas, prever_diario, prever_grupos
 import clima
 from previsao import prever, recorte_continuo
@@ -120,6 +121,14 @@ def com_clima(previsao, dados, hoje):
     atual = next(m for m in previsao["modelos"] if m["nome"] == previsao["escolhido"])
     previsao["modelos"].append({"nome": NOME_DIARIO, "erroHora": None, "desvio": None, "erroDiaEstado": diario["erro"]})
     if diario["erro"] < atual["erroDiaEstado"]:
+        try:
+            # Erro e faixa de cada distância (1 a 7 dias), com o tempo que se previa em cada uma; corrige as distâncias longas.
+            por_h = {1: na_vespera, **clima.buscar_horizontes(hoje, DIAS_HORIZONTES)}
+            estatisticas = por_horizonte(total, observado, por_h)
+            diario["futuro"], diario["intervalos"], diario["explicacao"] = refinar(diario, estatisticas)
+            previsao["horizontes"] = para_o_painel(estatisticas)
+        except Exception as erro:  # sem isso o painel fica com a faixa antiga, que é larga demais mas não está errada
+            print(f"Sem o erro por distância: {erro}", file=sys.stderr)
         ajustar(previsao, diario["futuro"])
         previsao["escolhidoDia"] = NOME_DIARIO
         previsao["versao"] = {"modelo": VERSAO_MODELO, "meiaVidaDias": MEIA_VIDA_DIAS, "alfaVies": ALFA_VIES,

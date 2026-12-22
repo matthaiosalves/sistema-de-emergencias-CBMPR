@@ -10,6 +10,7 @@ from cobertura import cenarios, cobrir, distancia_km, validar
 from avaliacao import avaliar, calibracao, metricas, por_segmento, referencias
 from conferencia import conferir, saude
 from experimentos import estatistica, final_ja_aberto, ler_ajustes, registrar, tentativas, veredito
+from horizontes import _erros_da_distancia, faixa_relativa, para_o_painel, por_horizonte, refinar
 from gravidade import esperado, faixa_poisson, prever_gravidade, proporcoes
 from datas import comemorativas, emendas
 from diario import ANTECEDENCIA_TESTE, VERSAO_MODELO, ajustar, alertas, pesos_recentes, prever_diario, prever_grupos, vies_recente
@@ -539,3 +540,68 @@ class Experimentos(unittest.TestCase):
     def test_le_os_ajustes_de_texto(self):
         self.assertEqual(ler_ajustes("ALFA_VIES=0.1,MEIA_VIDA_DIAS=730"), {"ALFA_VIES": 0.1, "MEIA_VIDA_DIAS": 730})
         self.assertEqual(ler_ajustes(""), {})
+
+
+class Horizontes(unittest.TestCase):
+    """Cenário: Ver quanto confiar em cada dia à frente, de 1 a 7 dias."""
+
+    def dados(self):
+        gerador = np.random.default_rng(11)
+        n = 320
+        dias = pd.date_range("2025-01-01", periods=n)
+        indice = pd.date_range("2025-01-01", periods=n + 7)
+        clima = pd.DataFrame({"chuva": gerador.gamma(1, 4, n + 7), "temperatura": 20 + 8 * gerador.random(n + 7),
+                              "temperatura_min": 10 + 6 * gerador.random(n + 7), "rajada": 20 + 20 * gerador.random(n + 7)}, index=indice)
+        total = pd.Series(100 + 3 * clima.chuva[:n].to_numpy() + gerador.normal(0, 5, n), index=dias)
+        # O tempo previsto a h dias é o observado com um erro que cresce com a distância.
+        por_h = {h: clima + gerador.normal(0, 1 + h, clima.shape) * clima.std().to_numpy() * 0.2 for h in range(1, 8)}
+        return total, clima, por_h
+
+    def test_a_faixa_de_cada_distancia_cobre_cerca_de_80_e_nunca_tem_largura_zero(self):
+        gerador = np.random.default_rng(2)
+        previsto = pd.Series(100.0, index=range(400))
+        real = previsto * (1 + gerador.normal(0, 0.1, 400))
+        baixo, alto = faixa_relativa(previsto, real)
+        dentro = ((real >= previsto * (1 + baixo)) & (real <= previsto * (1 + alto))).mean()
+        self.assertTrue(0.77 <= dentro <= 0.83)
+        baixo, alto = faixa_relativa(previsto, previsto)  # sem erro nenhum
+        self.assertTrue(baixo < 0 < alto)
+
+    def test_cada_distancia_traz_erro_comparacao_e_faixa_e_so_as_longas_sao_corrigidas(self):
+        total, clima, por_h = self.dados()
+        e = por_horizonte(total, clima, por_h, dias_teste=28)
+        self.assertEqual(sorted(e), [1, 2, 3, 4, 5, 6, 7])
+        for h, x in e.items():
+            self.assertLess(x["baixo"], 0)
+            self.assertGreater(x["alto"], 0)
+            self.assertIn("ganhoPct", x)
+            self.assertEqual(x["correcao"] == 0.0, h < 6)
+        self.assertEqual(len(para_o_painel(e)), 7)
+
+    def test_a_previsao_de_cada_distancia_nao_ve_o_que_aconteceu_depois_da_origem(self):
+        total, clima, por_h = self.dados()
+        h = 4
+        base, _, _ = _erros_da_distancia(total, clima, por_h[h], h, 28)
+        corte = total.index[-14]
+        mexido = total.copy()
+        mexido[mexido.index >= corte] *= 10
+        novo, _, _ = _erros_da_distancia(mexido, clima, por_h[h], h, 28)
+        # O dia d é previsto com o que se sabia até d − h: mudar tudo a partir do corte só pode afetar d >= corte + h.
+        antes = [d for d in base.index if d < corte + pd.Timedelta(days=h)]
+        self.assertGreater(len(antes), 5)
+        for d in antes:
+            self.assertAlmostEqual(base[d], novo[d], places=6, msg=f"{d.date()} usou dados de depois da origem")
+
+    def test_refinar_troca_a_faixa_e_a_explicacao_continua_fechando(self):
+        dias = [f"2026-03-0{i}" for i in range(1, 8)]
+        resultado = {"futuro": {d: 300.0 for d in dias}, "intervalos": {d: [200.0, 400.0] for d in dias},
+                     "explicacao": {d: {"base": 290.0, "total": 300.0, "tipico": 295.0, "fatores": [{"nome": "Chuva", "efeito": 10.0}]} for d in dias}}
+        estat = {h: {"baixo": -0.1, "alto": 0.12, "correcao": 12.0 if h >= 6 else 0.0} for h in range(1, 8)}
+        futuro, intervalos, explicacao = refinar(resultado, estat)
+        self.assertEqual(futuro[dias[0]], 300.0)
+        self.assertEqual(futuro[dias[6]], 312.0)
+        self.assertEqual(intervalos[dias[0]], [270.0, 336.0])
+        e = explicacao[dias[6]]
+        self.assertAlmostEqual(e["base"] + sum(f["efeito"] for f in e["fatores"]), e["total"], places=1)
+        self.assertTrue(any(f["nome"] == "Correção da distância" and f["nivel"] for f in e["fatores"]))
+        self.assertEqual(len(explicacao[dias[0]]["fatores"]), 1)

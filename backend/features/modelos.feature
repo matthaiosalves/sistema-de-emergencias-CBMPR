@@ -14,6 +14,13 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     E na Análise, graves e óbitos aparecem à parte, por mês e por dia da semana
     E com um município escolhido o quadro da Previsão some, porque os números ali são pequenos demais
 
+  Cenário: Ver quanto confiar em cada dia à frente
+    Dado o modelo conferido para 1, 2, até 7 dias à frente, com o tempo que se previa em cada distância
+    Quando abro a aba Modelos da Previsão
+    Então vejo, para cada distância, o erro por dia, a conta simples, o ganho e a faixa de 80%
+    E as distâncias que ganham pouco da conta simples vêm avisadas em palavras
+    E a faixa dos botões dos dias é a de cada distância, e não a de 2 dias aberta pela raiz do horizonte
+
   Cenário: Cada dia previsto mostra a faixa de confiança
     Dado a previsão dos próximos dias do estado
     Quando olho os botões dos dias

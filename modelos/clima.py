@@ -1,5 +1,6 @@
 """Chuva, temperatura e vento do Open-Meteo. Só coordenadas e datas saem daqui."""
 import json
+import time
 import urllib.request
 from datetime import timedelta
 
@@ -56,3 +57,43 @@ def buscar(inicio, hoje, dias_teste=60):
         tabela[MINIMA_HORARIA[1]] = h[f"{MINIMA_HORARIA[0]}_previous_day1"].astype(float).resample("D").min()
         partes.append(tabela)
     return observado, _media(partes)
+
+
+def _com_tentativas(url, tentativas=4):
+    for i in range(tentativas):
+        try:
+            with urllib.request.urlopen(url, timeout=120) as resposta:
+                return json.load(resposta)
+        except Exception:
+            if i == tentativas - 1:
+                raise
+            time.sleep(5)
+
+
+def buscar_horizontes(hoje, dias, horizontes=range(2, 8)):
+    """{h: previsão do tempo que existia h dias antes de cada dia}, para os últimos `dias` dias (1 já vem de `buscar`).
+
+    É o que permite conferir o modelo para 2 a 7 dias à frente com o tempo que se previa e não com o que de fato fez.
+    Uma cidade por pedido, para a resposta não vir grande demais."""
+    inicio, fim = hoje - timedelta(days=dias + 8), hoje - timedelta(days=1)
+    horizontes = list(horizontes)
+    nomes = [f"{v}_previous_day{h}" for h in horizontes for v in HORARIAS]
+    por_cidade = []
+    for lat, lon in CIDADES:
+        url = (f"https://previous-runs-api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&timezone=America%2FSao_Paulo"
+               f"&start_date={inicio}&end_date={fim}&hourly={','.join(nomes)}")
+        h = pd.DataFrame(_com_tentativas(url)["hourly"])
+        h.index = pd.to_datetime(h.pop("time"))
+        por_cidade.append(h)
+    saida = {}
+    for dist in horizontes:
+        partes = []
+        for h in por_cidade:
+            tabela = pd.DataFrame({
+                nome: getattr(h[f"{v}_previous_day{dist}"].astype(float).resample("D"), como)()
+                for v, (nome, como) in HORARIAS.items()
+            })
+            tabela[MINIMA_HORARIA[1]] = h[f"{MINIMA_HORARIA[0]}_previous_day{dist}"].astype(float).resample("D").min()
+            partes.append(tabela)
+        saida[dist] = _media(partes)
+    return saida

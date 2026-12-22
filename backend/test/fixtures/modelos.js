@@ -49,6 +49,10 @@ module.exports = {
             ],
         },
         saude: { nivel: "alerta", erroRecente: 41.2, erroTeste: 26.4, acertosRecentes: 21, dias: 14, base: "registradas" },
+        horizontes: [1, 2, 3, 4, 5, 6, 7].map((h) => ({
+            h, dias: 180, erro: [22.6, 23.4, 24.5, 25.1, 24.9, 28.1, 29.7][h - 1], vies: 2, erroSimples: 31.5, baixo: -0.11, alto: 0.12 + h * 0.003,
+            ganhoPct: [28, 26, 22, 20, 21, 5, 1][h - 1], largura: 70 + h, correcao: h >= 6 ? 9.5 : 0, erroSemCorrecao: h >= 6 ? 30 : null,
+        })),
         gravidade: {
             graves: [{ dia: "2026-03-02", esperado: 6.4, min: 3, max: 10, chance: 0.998 }, { dia: "2026-03-03", esperado: 5.1, min: 2, max: 8, chance: 0.994 }],
             obitos: [{ dia: "2026-03-02", esperado: 0.62, min: 0, max: 1, chance: 0.462 }, { dia: "2026-03-03", esperado: 0.55, min: 0, max: 1, chance: 0.423 }],
