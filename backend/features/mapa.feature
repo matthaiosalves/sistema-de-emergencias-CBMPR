@@ -5,8 +5,9 @@ Funcionalidade: Mapa das ocorrências
   Para entender a região e traçar uma rota
 
   Cenário: Ver o mapa por cidade
-    Quando abro a visão "Mapa"
-    Então vejo um círculo por cidade com ocorrências
+    Quando abro as Ocorrências e troco "Lista" por "Mapa"
+    Então o menu continua em "Ocorrências", sem uma aba de Mapa à parte
+    E vejo um círculo por cidade com ocorrências
     E ao clicar em um círculo a lista é filtrada por aquela cidade
 
   Cenário: Ver o local no modal com rota

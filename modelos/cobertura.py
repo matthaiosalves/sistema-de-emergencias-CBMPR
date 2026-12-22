@@ -27,6 +27,9 @@ def medida(locais, estradas=None):
     return km
 
 
+MAIORES_DESCOBERTAS = 10
+
+
 def cobertos_por(demanda, bases, raio_km, km):
     return sum(n for i, n in demanda.items() if any(km(b, i) <= raio_km for b in bases))
 
@@ -65,8 +68,14 @@ def cenarios(demanda, locais, raios=RAIOS_KM, maximo=MAXIMO_BASES, estradas=None
     # Como está hoje, e o máximo que o mesmo número de cidades cobriria.
     hoje = sorted(a for a in atuais if a in locais)
     percentual = lambda coberto: round(100 * coberto / total, 1) if total else 0
+    def descobertas(raio):
+        fora = [(n, m) for m, n in conhecida.items() if all(km(b, m) > raio for b in hoje)]
+        fora.sort(key=lambda par: (-par[0], par[1]))
+        return [{"nome": m, "atendimentos": n, "km": round(min(km(b, m) for b in hoje))} for n, m in fora[:MAIORES_DESCOBERTAS]]
+
     atual = hoje and {
         "bases": hoje,
+        "descobertas": {str(r): descobertas(r) for r in raios},
         "pct": {str(r): percentual(cobertos_por(conhecida, hoje, r, km)) for r in raios},
         "otimo": {str(r): percentual(cobrir(conhecida, locais, r, len(hoje), km)["coberto"]) for r in raios},
     }

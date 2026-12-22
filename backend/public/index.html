@@ -69,7 +69,6 @@
       <button role="tab" data-aba="geral"><i aria-hidden="true">▦</i> <span class="rotulo">Visão geral</span></button>
       <button role="tab" data-aba="lista"><i aria-hidden="true">☰</i> <span class="rotulo">Ocorrências</span></button>
       <button role="tab" data-aba="graficos"><i aria-hidden="true">◔</i> <span class="rotulo">Gráficos</span></button>
-      <button role="tab" data-aba="mapa"><i aria-hidden="true">🗺</i> <span class="rotulo">Mapa</span></button>
       <button role="tab" data-aba="historico"><i aria-hidden="true">↺</i> <span class="rotulo">Histórico</span></button>
       <button role="tab" data-aba="analise"><i aria-hidden="true">∿</i> <span class="rotulo">Análise</span></button>
       <button role="tab" data-aba="previsao"><i aria-hidden="true">◎</i> <span class="rotulo">Previsão</span></button>
@@ -86,7 +85,7 @@
 
     <section class="filtros" aria-label="Filtros">
       <input id="busca" type="search" placeholder="🔎 Buscar cidade, rua, natureza, unidade, registro…" aria-label="Buscar">
-      <select id="municipio" aria-label="Município"><option value="">Todos os municípios</option></select>
+      <input id="municipio" type="search" list="lista-municipios" placeholder="Município: digite para buscar" aria-label="Município" autocomplete="off"><datalist id="lista-municipios"></datalist>
       <select id="tipo" aria-label="Tipo"><option value="">Todos os tipos</option></select>
       <details class="opcoes-alerta">
         <summary>🔔 Opções de alerta</summary>
@@ -120,7 +119,7 @@
       </section>
 
       <section id="painel-lista" class="cartao">
-        <h2>Ocorrências <small id="contagem"></small></h2>
+        <div class="cabeca"><h2>Ocorrências <small id="contagem"></small></h2><div class="vistas" role="group" aria-label="Forma de ver as ocorrências"><button data-vista="lista" aria-pressed="true">Lista</button><button data-vista="mapa" aria-pressed="false">Mapa</button></div></div>
         <div class="rolagem">
           <table class="lista">
             <thead><tr><th>Hora</th><th>Ocorrência</th><th>Local</th><th>Vítimas</th></tr></thead>
@@ -218,6 +217,7 @@
             <label>Raio de atendimento <select id="c-raio"></select></label>
             <label>Bases <input id="c-bases" type="range" min="1" value="10"> <output id="c-quantas"></output></label>
           </article>
+          <article id="c-cartao-falta" class="cartao a-largo" hidden><h2>Onde ainda falta cobertura</h2><p id="c-falta-resumo"></p><div class="rolagem curta"><table><thead><tr><th>Cidade</th><th id="c-falta-dia">Esperado no dia</th><th>Até a base mais perto</th></tr></thead><tbody id="c-falta"></tbody></table></div><p class="a-nota">As bases são as de hoje (as cidades com unidade), não as do estudo ao lado. O esperado é a parte dos atendimentos da cidade no histórico vezes o total previsto para o estado naquele dia: uma ordem de grandeza, não uma previsão por cidade.</p></article>
           <article class="cartao a-largo"><h2>O que isso significa</h2><ul id="c-explica" class="explica"></ul></article>
           <article class="cartao a-largo"><div id="c-mapa"></div><p class="a-nota">Estudo, não recomendação: a distância é entre os centros dos municípios, sem trânsito nem quantidade de viaturas, e o círculo no mapa é só uma referência do raio. As unidades atuais vêm da lista de batalhões, e nem todas têm ambulância. A demanda são os atendimentos médicos e acidentes do histórico.</p></article>
           <article class="cartao a-largo"><h2>Onde ficariam as bases</h2><ol id="c-lista"></ol></article>
@@ -225,7 +225,7 @@
       </section>
 
       <section id="painel-mapa" class="cartao">
-        <h2>Ocorrências por cidade</h2>
+        <div class="cabeca"><h2>Ocorrências por cidade</h2><div class="vistas" role="group" aria-label="Forma de ver as ocorrências"><button data-vista="lista" aria-pressed="false">Lista</button><button data-vista="mapa" aria-pressed="true">Mapa</button></div></div>
         <div id="mapa"></div>
       </section>
 

@@ -78,7 +78,7 @@ flowchart LR
 | **Histórico** | um banco local para estudar os dados |
 | **Análise** | padrões do ano, direto no painel |
 | **Previsão** | quantas ocorrências esperar, por cidade e hora, com a lista do que acertou e errou |
-| **Ambulâncias** | estudo de onde colocar as bases |
+| **Ambulâncias** | estudo de onde colocar as bases e, com as bases de hoje, onde ainda falta cobertura |
 | **Contatos** | endereço e telefone de cada batalhão |
 
 ## Como ligar
@@ -123,13 +123,13 @@ Para parar: `docker compose down`. O monitor volta sozinho quando o Docker é re
 | Parte | O que mostra |
 |---|---|
 | **Cabeçalho** | se está ao vivo, quanto falta para a próxima consulta e o botão ☀️/🌙 de tema claro ou escuro |
-| **Menu lateral** (recolhe no botão **Recolher menu**) | as visões *Visão geral*, *Ocorrências*, *Gráficos*, *Mapa*, *Histórico*, *Análise*, *Previsão*, *Ambulâncias*, *Batalhões* e *Configurações* |
+| **Menu lateral** (recolhe no botão **Recolher menu**) | as visões *Visão geral*, *Ocorrências*, *Gráficos*, *Histórico*, *Análise*, *Previsão*, *Ambulâncias*, *Batalhões* e *Configurações* |
 | **Fluxo de dados** | o andamento de cada consulta (Extrair → Transformar → Carregar); fica vermelho onde falhar |
 | **Indicadores** (últimas 24h) | total, última hora, com vítimas, graves, com óbito (mostrador à parte dos graves) e enviadas ao Discord; os anéis mostram o percentual; **clicar num indicador** mostra só aquelas ocorrências na lista, no mapa e nos gráficos (de novo, ou no total, desfaz) |
 | **Gráficos** | por hora, por tipo e por cidade |
 | **Lista e destaques** | as ocorrências mais recentes e, ao lado, a cidade líder, o horário de pico, o tipo mais comum e a última ocorrência |
 
-O painel mostra sempre as **últimas 24 horas**, e o filtro lista todos os 399 municípios do Paraná com a quantidade de cada um.
+O painel mostra sempre as **últimas 24 horas**, e o campo de município é uma busca: digite parte do nome (sem acento e em minúsculas também vale) e as sugestões trazem os 399 municípios do Paraná, com a quantidade de ocorrências de cada um e os que têm ocorrência primeiro. Enquanto o texto ainda não é uma cidade, a lista continua inteira.
 
 Use a busca e os filtros de **município** e **tipo** para ver só o que interessa. A busca olha cidade, rua, natureza, tipo, unidade, veículos, registro e horário; todas as palavras digitadas precisam aparecer (em qualquer ordem, sem se importar com acento ou maiúsculas), por exemplo `cascavel colisão`. Os dados das vítimas não entram na busca.
 
@@ -185,6 +185,8 @@ Dado um raio de atendimento e um número de bases, onde colocá-las para cobrir 
 </p>
 
 A distância é a **pelas estradas**, calculada uma vez com [OSRM](https://project-osrm.org/) rodando localmente sobre o mapa do OpenStreetMap e guardada em `backend/src/distancias-pr.json`. O painel compara o resultado com as cidades que **hoje têm unidade dos bombeiros** (lista de batalhões): em 20/12/2026, com raio de 30 km, as 20 cidades atuais alcançavam 78% dos atendimentos, e 20 cidades escolhidas só por esta conta chegariam a 86%.
+
+**Onde ainda falta cobertura:** com as bases de hoje (as cidades que têm unidade) e o raio escolhido, o painel lista as dez cidades fora do alcance que mais pesam, a distância pelas estradas até a base mais perto e quantos chamados se esperam ali no próximo dia previsto (a parte da cidade no histórico vezes o total que a Previsão dá para o estado: ordem de grandeza, não previsão por cidade). É o uso prático do estudo: mostra onde um reforço ou uma nova base faria mais diferença.
 
 **Teste com o tempo:** as bases são escolhidas só com os atendimentos de antes dos últimos 60 dias e medidas contra o que aconteceu depois, comparando com as melhores bases para esse período. Mostra se a escolha do passado continua valendo ou se a demanda mudou de lugar.
 
@@ -255,7 +257,7 @@ O painel começa com o tema do computador; o botão ☀️/🌙 no cabeçalho tr
 
 ### Mapa
 
-A visão **Mapa** mostra um círculo por cidade, maior onde há mais ocorrências; clique para filtrar. Nos detalhes de uma ocorrência aparece um mini mapa do endereço, com botões para o **Google Maps**, a **rota no Waze** e **Compartilhar no WhatsApp** (natureza, endereço, horário e o link do mapa; nada das vítimas).
+O **Mapa** não tem aba própria: é outra forma de ver as *Ocorrências* (botões **Lista | Mapa** no alto do quadro). Mostra um círculo por cidade, maior onde há mais ocorrências; clique para filtrar. Nos detalhes de uma ocorrência aparece um mini mapa do endereço, com botões para o **Google Maps**, a **rota no Waze** e **Compartilhar no WhatsApp** (natureza, endereço, horário e o link do mapa; nada das vítimas).
 
 <p align="center">
   <img src="docs/imagens/mapa.png" alt="Mapa do Paraná com um círculo por cidade" width="760">

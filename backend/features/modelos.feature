@@ -14,6 +14,12 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     E na Análise, graves e óbitos aparecem à parte, por mês e por dia da semana
     E com um município escolhido o quadro da Previsão some, porque os números ali são pequenos demais
 
+  Cenário: Ver onde ainda falta cobertura
+    Dado as bases de ambulância de hoje e o raio escolhido
+    Quando abro a aba Ambulâncias
+    Então vejo as cidades que ficam fora do alcance, das que mais pesam para as que menos pesam
+    E, para cada uma, os chamados esperados no próximo dia previsto e a distância até a base mais perto
+
   Cenário: Ver quanto confiar em cada dia à frente
     Dado o modelo conferido para 1, 2, até 7 dias à frente, com o tempo que se previa em cada distância
     Quando abro a aba Modelos da Previsão

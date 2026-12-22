@@ -137,7 +137,21 @@ class Cobertura(unittest.TestCase):
         r = cenarios(demanda, self.LOCAIS, raios=[30], maximo=2, estradas={"nomes": nomes, "km": km}, atuais=["D"])
         self.assertTrue(r["estradas"])
         self.assertEqual(r["cenarios"]["30"]["1"]["bases"], ["C"])
-        self.assertEqual(r["atual"], {"bases": ["D"], "pct": {"30": 2.8}, "otimo": {"30": 41.7}})
+        self.assertEqual(r["atual"]["pct"], {"30": 2.8})
+        self.assertEqual(r["atual"]["otimo"], {"30": 41.7})
+        # Quem fica fora do alcance das bases de hoje, da maior demanda para a menor, com a distância até a base mais perto.
+        self.assertEqual(r["atual"]["descobertas"]["30"], [
+            {"nome": "C", "atendimentos": 15, "km": 300}, {"nome": "A", "atendimentos": 10, "km": 300}, {"nome": "B", "atendimentos": 10, "km": 300}])
+
+    def test_sem_nada_descoberto_a_lista_vem_vazia_e_so_traz_as_maiores(self):
+        locais = {f"M{i}": (-25.0 + i * 0.005, -53.0) for i in range(30)}
+        demanda = {nome: 1 + i for i, nome in enumerate(locais)}
+        r = cenarios(demanda, locais, raios=[30], maximo=1, atuais=["M0"])
+        self.assertEqual(r["atual"]["descobertas"]["30"], [])  # tudo a menos de 30 km em linha reta
+        longe = dict(locais, LONGE=(-22.0, -50.0))
+        r = cenarios(dict(demanda, LONGE=500), longe, raios=[30], maximo=1, atuais=["M0"])
+        self.assertEqual(r["atual"]["descobertas"]["30"][0]["nome"], "LONGE")
+        self.assertLessEqual(len(r["atual"]["descobertas"]["30"]), 10)
 
     def test_bases_do_passado_contra_o_periodo_mais_recente(self):
         # No passado A/B pesava mais; no período recente a demanda foi para C.

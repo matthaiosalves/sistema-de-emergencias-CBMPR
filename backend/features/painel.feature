@@ -167,8 +167,14 @@ Funcionalidade: Painel de ocorrências em tempo real
     Então o painel continua mostrando as ocorrências das últimas 24 horas
 
   Cenário: Filtrar por qualquer município do Paraná
-    Quando abro o filtro de municípios
-    Então todos os 399 municípios estão na lista, com a quantidade de ocorrências de cada um
+    Quando digito o nome de um município no campo de município
+    Então as sugestões trazem os 399 municípios, com a quantidade de ocorrências de cada um e os que têm ocorrência primeiro
+    E o nome vale sem acento e em minúsculas
+
+  Cenário: Digitar parte do nome não esconde a lista
+    Quando digito só o começo do nome de um município
+    Então a lista continua inteira
+    E ao sair do campo o texto que não é cidade é limpo
 
   Cenário: Buscar por cidade, rua ou qualquer parte da ocorrência
     Quando digito na busca uma cidade, uma rua, a natureza, a unidade, um veículo ou o registro

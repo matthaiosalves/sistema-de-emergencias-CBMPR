@@ -69,6 +69,7 @@ main { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px
 /* ---------- filtros e indicadores ---------- */
 .filtros { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .filtros input[type="search"] { flex: 1 1 240px; }
+.filtros #municipio { flex: 0 1 230px; }
 .filtros label { display: flex; align-items: center; gap: 6px; color: var(--fraco); }
 input[type="checkbox"] { accent-color: var(--vermelho); }
 .indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
@@ -173,7 +174,7 @@ button.principal { background: var(--vermelho); border-color: var(--vermelho); c
   .indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .indicadores strong { font-size: 22px; }
   .anel { width: 38px; height: 38px; }
-  .filtros select { flex: 1 1 45%; }
+  .filtros select, .filtros #municipio { flex: 1 1 45%; }
   .abas button { padding: 6px 8px; font-size: 13px; }
   .abas button i { display: none; }
   .lista thead { display: none; }
@@ -225,6 +226,12 @@ button.principal { background: var(--vermelho); border-color: var(--vermelho); c
 @media (prefers-reduced-motion: reduce) { .etapa.rodando { animation: none; } }
 
 /* ---------- mapa ---------- */
+.cabeca { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cabeca h2 { margin: 0; }
+.vistas { display: inline-flex; border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; flex: none; }
+.vistas button { border: 0; border-radius: 0; padding: 4px 12px; background: transparent; cursor: pointer; }
+.vistas button[aria-pressed="true"] { background: var(--vermelho); color: #fff; }
+.area[data-aba="geral"] .vistas { display: none; }
 .area > #painel-mapa { display: none; }
 .area[data-aba="mapa"] > :not(#painel-mapa) { display: none; }
 .area[data-aba="mapa"] > #painel-mapa { display: flex; flex-direction: column; min-height: 0; }

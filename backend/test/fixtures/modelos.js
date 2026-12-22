@@ -68,7 +68,13 @@ module.exports = {
         regioes: { PARANA: dias(300), CASCAVEL: dias(20), DEMAIS: dias(90) },
     },
     cobertura: {
-        geradoEm: "2026-03-02T08:00", periodo: ["2025-03-02", "2026-03-01"], raios: [20, 30], maximo: 3, total: 1000, estradas: true, atual: { bases: ["TOLEDO"], pct: { 20: 10, 30: 10 }, otimo: { 20: 60, 30: 60 } }, semCoordenada: 0,
+        geradoEm: "2026-03-02T08:00", periodo: ["2025-03-02", "2026-03-01"], raios: [20, 30], maximo: 3, total: 1000, estradas: true, atual: {
+            bases: ["TOLEDO"], pct: { 20: 10, 30: 10 }, otimo: { 20: 60, 30: 60 },
+            descobertas: {
+                20: [{ nome: "CURITIBA", atendimentos: 600, km: 480 }, { nome: "CASCAVEL", atendimentos: 300, km: 47 }],
+                30: [{ nome: "CURITIBA", atendimentos: 600, km: 480 }, { nome: "CASCAVEL", atendimentos: 300, km: 47 }],
+            },
+        }, semCoordenada: 0,
         validacao: { dias: 60, bases: 1, raios: { 20: { bases: ["CURITIBA"], passado: 60, recente: 55, otimoRecente: 58, perda: 3 }, 30: { bases: ["CURITIBA"], passado: 60, recente: 58.2, otimoRecente: 58.4, perda: 0.2 } } },
         locais: { CURITIBA: [-25.43, -49.27, 600], CASCAVEL: [-24.95, -53.46, 300], TOLEDO: [-24.72, -53.74, 100] },
         cenarios: {

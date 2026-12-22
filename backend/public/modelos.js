@@ -446,6 +446,25 @@ const Modelos = (() => {
     return frases;
   }
 
+  // Quem fica fora do alcance das bases de hoje e quanto se espera de chamados ali no próximo dia previsto.
+  function desenharFalta(d, raio) {
+    const falta = d.atual?.descobertas?.[raio];
+    el("c-cartao-falta").hidden = !falta;
+    if (!falta) return;
+    const dia = guardados.previsao?.regioes?.PARANA?.[1];
+    const fora = 100 - d.atual.pct[raio];
+    el("c-falta-resumo").textContent = falta.length
+      ? `Com as bases de hoje e raio de ${raio} km, ${numero(fora)}% dos atendimentos acontecem fora do alcance${dia ? `; ${porExtenso(dia.dia)} deve ter cerca de ${Math.round(dia.total * fora / 100).toLocaleString("pt-BR")} chamados nessas cidades` : ""}. As que mais pesam:`
+      : `Com as bases de hoje e raio de ${raio} km, todas as cidades ficam ao alcance.`;
+    el("c-falta-dia").textContent = dia ? `Esperado em ${porExtenso(dia.dia)}` : "Atendimentos no histórico";
+    el("c-falta").replaceChildren(...falta.map((c) => {
+      const linha = criar("tr");
+      const esperado = dia ? Math.round(dia.total * c.atendimentos / d.total).toLocaleString("pt-BR") : `${numero(c.atendimentos)} no histórico`;
+      linha.append(...[c.nome, esperado, `${c.km} km`].map((t) => criar("td", t)));
+      return linha;
+    }));
+  }
+
   function desenharCobertura() {
     const d = guardados.cobertura;
     if (!d || !el("painel-cobertura").offsetWidth) return;
@@ -456,6 +475,7 @@ const Modelos = (() => {
     el("c-resumo").textContent = `Com ${bases} base${bases > 1 ? "s" : ""} e raio de ${raio} km, ${numero(cenario.pct)}% dos ${numero(d.total)} atendimentos ficam cobertos (distância ${d.estradas ? "pelas estradas" : "em linha reta"}).`;
     // Da base com mais demanda no próprio município para a com menos.
     const ordenadas = [...cenario.bases].sort((a, b) => d.locais[b][2] - d.locais[a][2]);
+    desenharFalta(d, raio);
     el("c-lista").replaceChildren(...ordenadas.map((nome) => criar("li", nome)));
     el("c-explica").replaceChildren(...explicarCobertura(d, raio, bases, cenario, ordenadas[0]).map((frase) => criar("li", frase)));
 
@@ -480,6 +500,11 @@ const Modelos = (() => {
   async function cobertura() {
     const d = await buscar("cobertura", "c-resumo", "c-conteudo");
     if (!d) return;
+    // O total previsto de amanhã vem da previsão; sem ele, o quadro mostra só o histórico.
+    if (!guardados.previsao) {
+      const resposta = await fetch("/api/modelos?nome=previsao", { headers: { "x-painel": "1" } }).catch(() => null);
+      if (resposta?.ok) guardados.previsao = await resposta.json();
+    }
     const raio = el("c-raio");
     if (!raio.options.length) {
       raio.replaceChildren(...d.raios.map((r) => new Option(`${r} km`, r)));

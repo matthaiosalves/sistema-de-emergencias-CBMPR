@@ -50,7 +50,7 @@ const passaTudo = (o) => passa(o) && (!recorte || RECORTES[recorte](o));
 
 function passa(o) {
   const palavras = chave($("busca").value).split(/\s+/).filter(Boolean);
-  return (!$("municipio").value || chave(o.municipio) === chave($("municipio").value))
+  return (!cidadeAtual() || chave(o.municipio) === chave(cidadeAtual()))
     && (!$("tipo").value || tipoDe(o)[0] === $("tipo").value)
     && (!palavras.length || palavras.every((p) => textoBuscavel(o).includes(p)));
 }
@@ -62,22 +62,29 @@ function preencherOpcoes(select, valores) {
   select.value = atual;
 }
 
-// Todos os municípios do estado, com a quantidade de ocorrências de cada um.
+// Todos os municípios do estado, com a quantidade de ocorrências de cada um. Quem tem ocorrência vem primeiro.
+let grafias = new Map();
 function preencherMunicipios() {
-  const select = $("municipio");
-  const atual = select.value;
+  const campo = $("municipio");
   const totais = new Map();
-  const grafia = new Map(municipios.map((nome) => [chave(nome), nome]));
+  grafias = new Map(municipios.map((nome) => [chave(nome), nome]));
   for (const o of ocorrencias) {
     totais.set(chave(o.municipio), (totais.get(chave(o.municipio)) || 0) + 1);
-    grafia.set(chave(o.municipio), o.municipio);
+    grafias.set(chave(o.municipio), o.municipio);
   }
-  const nomes = [...grafia.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  select.replaceChildren(
-    new Option("Todos os municípios", ""),
-    ...nomes.map((nome) => new Option(`${nome} (${totais.get(chave(nome)) || 0})`, nome)),
-  );
-  select.value = atual && grafia.get(chave(atual)) ? grafia.get(chave(atual)) : "";
+  const total = (nome) => totais.get(chave(nome)) || 0;
+  const nomes = [...grafias.values()].sort((a, b) => total(b) - total(a) || a.localeCompare(b, "pt-BR"));
+  $("lista-municipios").replaceChildren(...nomes.map((nome) => {
+    const opcao = new Option(nome, nome);
+    opcao.label = `${nome} (${total(nome)})`;
+    return opcao;
+  }));
+  if (cidadeAtual()) campo.value = cidadeAtual();
+}
+
+// O município escolhido, ou "" enquanto o texto digitado ainda não é o nome de uma cidade (digitar não filtra pela metade).
+function cidadeAtual() {
+  return grafias.get(chave($("municipio").value)) || "";
 }
 
 // ---------- desenho ----------
@@ -201,7 +208,7 @@ function contexto(id, real, esperado, filtrado) {
 }
 
 function indicadores(lista) {
-  const filtrado = Boolean($("busca").value.trim() || $("municipio").value || $("tipo").value);
+  const filtrado = Boolean($("busca").value.trim() || cidadeAtual() || $("tipo").value);
   const agora = Date.now();
   const total = lista.length;
   const naHora = lista.filter((o) => agora - instante(o) <= 3600000).length;
@@ -518,7 +525,7 @@ $("csv").onclick = () => {
 
 function tituloDoRelatorio() {
   const partes = [naAnalise() ? "Relatório de análise do histórico" : "Relatório de ocorrências das últimas 24h",
-    $("municipio").value || "Paraná", !naAnalise() && $("tipo").value, `gerado em ${new Date().toLocaleString("pt-BR")}`];
+    cidadeAtual() || "Paraná", !naAnalise() && $("tipo").value, `gerado em ${new Date().toLocaleString("pt-BR")}`];
   $("relatorio-titulo").textContent = partes.filter(Boolean).join(" · ");
 }
 // Os gráficos são desenhados na largura da tela; no papel entra uma imagem que se ajusta à folha.
@@ -547,7 +554,7 @@ window.addEventListener("afterprint", () => document.querySelectorAll("img.impre
 // O PDF é montado pelo painel, conforme a visão aberta.
 $("pdf").onclick = () => {
   const aba = document.querySelector(".area").dataset.aba;
-  const municipio = $("municipio").value;
+  const municipio = cidadeAtual();
   if (aba === "analise") {
     const dados = Analise.dados();
     return dados ? Relatorio.analise(dados, municipio) : toast("Nada para exportar", "A análise ainda não carregou.");
@@ -574,7 +581,7 @@ function desenharBarraAlertas(alertas) {
   $("barra-alertas").hidden = !ativos.length;
   const verDia = (dia) => {
     document.querySelector('[data-aba="previsao"]').click();
-    Modelos.previsao($("municipio").value).then(() => Modelos.escolherDia(dia));
+    Modelos.previsao(cidadeAtual()).then(() => Modelos.escolherDia(dia));
   };
   const chipDe = (nivel, negrito, texto, pequeno, titulo, aoClicar, classe = "") => {
     const chip = criar("div", undefined, `alerta-chip ${classe}`.trim());
@@ -630,8 +637,8 @@ setInterval(conferirAlertasPrevisao, 5 * 60 * 1000);
 // A visão aberta se atualiza sozinha; os modelos recalculam a cada 6 horas e a análise, a cada 10 minutos.
 setInterval(() => {
   const aba = ABERTA();
-  if (aba === "analise") Analise.carregar($("municipio").value);
-  if (aba === "previsao") Modelos.previsao($("municipio").value);
+  if (aba === "analise") Analise.carregar(cidadeAtual());
+  if (aba === "previsao") Modelos.previsao(cidadeAtual());
   if (aba === "cobertura") Modelos.cobertura();
 }, 5 * 60 * 1000);
 
@@ -692,21 +699,24 @@ function escolherAba(aba) {
   const area = document.querySelector(".area");
   area.dataset.aba = aba;
   // Em telas menores não há "visão geral": ela equivale à lista.
-  const ativa = !telaLarga.matches && aba === "geral" ? "lista" : aba;
+  // O mapa é outra forma de ver as ocorrências: o menu continua em "Ocorrências".
+  const ativa = (!telaLarga.matches && aba === "geral") || aba === "mapa" ? "lista" : aba;
+  for (const botao of document.querySelectorAll(".vistas button")) botao.setAttribute("aria-pressed", String(botao.dataset.vista === (aba === "mapa" ? "mapa" : "lista")));
   for (const botao of document.querySelectorAll(".abas button")) {
     botao.setAttribute("aria-selected", String(botao.dataset.aba === ativa));
   }
-  if (aba === "analise") Analise.carregar($("municipio").value);
-  if (aba === "previsao") Modelos.previsao($("municipio").value);
+  if (aba === "analise") Analise.carregar(cidadeAtual());
+  if (aba === "previsao") Modelos.previsao(cidadeAtual());
   if (aba === "cobertura") Modelos.cobertura();
   if (aba === "batalhoes") Batalhoes.desenhar(ocorrencias, $("busca").value);
   if (aba === "config") Configuracao.carregar();
 }
 for (const botao of document.querySelectorAll(".abas button")) botao.onclick = () => escolherAba(botao.dataset.aba);
+for (const botao of document.querySelectorAll(".vistas button")) botao.onclick = () => escolherAba(botao.dataset.vista === "mapa" ? "mapa" : "lista");
 telaLarga.addEventListener("change", () => escolherAba(document.querySelector(".area").dataset.aba));
 escolherAba("geral");
 Mapa.aoClicar((cidade) => {
-  $("municipio").value = $("municipio").value === cidade ? "" : cidade;
+  $("municipio").value = cidadeAtual() === cidade ? "" : cidade;
   desenhar();
 });
 
@@ -729,8 +739,8 @@ $("busca").addEventListener("input", () => {
   if (document.querySelector(".area").dataset.aba === "batalhoes") Batalhoes.desenhar(ocorrencias, $("busca").value);
 });
 // O tempo acompanha o município escolhido e se renova a cada 10 minutos.
-Clima.carregar($("municipio").value);
-setInterval(() => Clima.carregar($("municipio").value), 10 * 60 * 1000);
+Clima.carregar(cidadeAtual());
+setInterval(() => Clima.carregar(cidadeAtual()), 10 * 60 * 1000);
 // Alertas da previsão e tempo agora correm sozinhos quando não cabem na largura.
 Passando.ligar($("barra-alertas"));
 Passando.ligar($("tempo-conteudo"), { laco: true, velocidade: 90 });
@@ -744,11 +754,17 @@ document.addEventListener("click", (e) => {
   if (opcoes.open && !opcoes.contains(e.target)) opcoes.open = false;
 });
 // A análise do histórico acompanha o filtro de município.
+let cidadeAnterior = "";
 $("municipio").addEventListener("input", () => {
-  Clima.carregar($("municipio").value);
-  if (document.querySelector(".area").dataset.aba === "analise") Analise.carregar($("municipio").value);
-  if (document.querySelector(".area").dataset.aba === "previsao") Modelos.previsao($("municipio").value);
+  // Digitar passa por textos que ainda não são cidade: só recarrega quando a cidade escolhida muda.
+  if (cidadeAtual() === cidadeAnterior) return;
+  cidadeAnterior = cidadeAtual();
+  Clima.carregar(cidadeAnterior);
+  if (document.querySelector(".area").dataset.aba === "analise") Analise.carregar(cidadeAnterior);
+  if (document.querySelector(".area").dataset.aba === "previsao") Modelos.previsao(cidadeAnterior);
 });
+// Ao sair do campo, o nome vira a grafia oficial (sem acento e em minúsculas também vale) e texto que não é cidade some.
+$("municipio").addEventListener("change", () => { $("municipio").value = cidadeAtual(); });
 preencherOpcoes($("tipo"), TIPOS.map(([nome]) => nome));
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) { naoVistas = 0; marcarAba(); }

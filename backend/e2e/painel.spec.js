@@ -217,10 +217,10 @@ test("Cenário: Não alertar na primeira carga", async ({ page }) => {
 
 test("Cenário: Alertar apenas o que passa no filtro", async ({ page }) => {
     await ativarAlertas(page);
-    await page.getByLabel("Município", { exact: true }).selectOption("CASCAVEL");
+    await page.getByLabel("Município", { exact: true }).fill("CASCAVEL");
     publicar([...iniciais, nova("R3", "LONDRINA")]);
 
-    await expect(page.locator("#municipio")).toContainText("LONDRINA");
+    await expect(page.locator("#lista-municipios option[value=LONDRINA]")).toHaveCount(1);
     await expect(page.locator(".toast")).toHaveCount(0);
     expect(await page.evaluate(() => window.notificacoes)).toEqual([]);
 });
@@ -263,7 +263,7 @@ test("Cenário: Abrir a previsão do tempo ao clicar no tempo agora", async ({ p
     await page.keyboard.press("Escape");
     await expect(janela).toBeHidden();
     // Com um município escolhido, o chip principal abre o tempo dele.
-    await page.getByLabel("Município").selectOption("CASCAVEL");
+    await page.getByLabel("Município").fill("CASCAVEL");
     await expect(page.locator("#tempo-titulo")).toHaveText("Tempo agora · CASCAVEL");
     await page.locator("#tempo .tempo-principal").click();
     await expect(janela.locator("#t-titulo")).toContainText("CASCAVEL");
@@ -278,7 +278,7 @@ test("Cenário: Ver o tempo agora no estado e em cada município", async ({ page
     await expect(tempo.locator(".tempo-chip:not(.tempo-aviso):not([data-copia])", { hasText: "LONDRINA" })).toContainText("29 °C");
     // Aviso para quem tem rajadas fortes previstas.
     await expect(tempo.locator(".tempo-aviso:not([data-copia])")).toContainText("Rajadas fortes hoje em LONDRINA");
-    await page.getByLabel("Município").selectOption("CASCAVEL");
+    await page.getByLabel("Município").fill("CASCAVEL");
     await expect(page.locator("#tempo-titulo")).toHaveText("Tempo agora · CASCAVEL");
     for (const texto of ["27 °C", "sensação 29 °C", "mín 18 °C · máx 31 °C", "chuva hoje 4,6 mm (70%)", "vento 12 km/h · rajadas 26 km/h", "umidade 55%"]) {
         await expect(tempo).toContainText(texto);
@@ -289,7 +289,7 @@ test("Cenário: Ver o tempo agora no estado e em cada município", async ({ page
     const caixa = await tempo.boundingBox();
     expect(caixa.height).toBeLessThan(70);
     expect(caixa.width).toBeGreaterThan(600);
-    await page.getByLabel("Município").selectOption("");
+    await page.getByLabel("Município").fill("");
     await expect(page.locator("#tempo-titulo")).toHaveText("Tempo agora");
     // Só aparece na visão geral e nas ocorrências.
     await page.getByRole("tab", { name: "Análise" }).click();
@@ -307,7 +307,7 @@ test("Cenário: Cada dia previsto mostra a faixa de confiança", async ({ page }
     // O tempo continua aparecendo uma vez só ao lado da faixa.
     await expect(dias.first().locator("small")).toHaveCount(1);
     // Cidade pequena: sem faixa (não há intervalo para ela) e com casas decimais.
-    await page.getByLabel("Município", { exact: true }).selectOption("CASCAVEL");
+    await page.getByLabel("Município", { exact: true }).fill("CASCAVEL");
     await expect(dias.first().locator("em.faixa")).toHaveCount(0);
 });
 
@@ -596,9 +596,9 @@ test("Cenário: Ver graves e óbitos esperados na previsão e a média na análi
     await expect(page.locator("#p-gravidade-nota")).toContainText("nunca como contagem exata");
     await expect(page.locator("#p-gravidade-nota")).toContainText("a faixa acerta 81% dos dias");
     // Só o estado inteiro: com município escolhido o cartão some.
-    await page.getByLabel("Município").selectOption("CASCAVEL");
+    await page.getByLabel("Município").fill("CASCAVEL");
     await expect(cartao).toBeHidden();
-    await page.getByLabel("Município").selectOption("");
+    await page.getByLabel("Município").fill("");
     // Na Análise, graves e óbitos aparecem à parte.
     await page.getByRole("tab", { name: "Análise" }).click();
     await expect(page.locator("#a-explica")).toContainText("com óbito por dia");
@@ -729,8 +729,8 @@ test("Cenário: Indicadores mostram se o movimento está normal", async ({ page 
     // O histórico de teste só tem movimento às 7h e às 18h: com o relógio fixo às 18:30 o esperado nunca é zero.
     await page.waitForFunction(() => Normal.calor());
     await page.clock.setFixedTime(new Date("2026-12-21T18:30:00-03:00"));
-    await page.getByLabel("Município", { exact: true }).selectOption("CASCAVEL");
-    await page.getByLabel("Município", { exact: true }).selectOption("");
+    await page.getByLabel("Município", { exact: true }).fill("CASCAVEL");
+    await page.getByLabel("Município", { exact: true }).fill("");
     // O normal vem do histórico; sem filtro, cada indicador diz se está acima ou abaixo do esperado.
     const total = page.locator("#ctx-total");
     await expect(total).toBeVisible();
@@ -741,10 +741,10 @@ test("Cenário: Indicadores mostram se o movimento está normal", async ({ page 
     await expect(page.locator("#kpi-hoje")).toHaveText(/^\d+$/);
     await expect(page.getByText("hoje até agora", { exact: false }).first()).toBeVisible();
     // O normal é do estado todo: com filtro, a comparação some em vez de enganar.
-    await page.getByLabel("Município", { exact: true }).selectOption("CASCAVEL");
+    await page.getByLabel("Município", { exact: true }).fill("CASCAVEL");
     await expect(total).toBeHidden();
     await expect(page.locator("#ctx-hoje")).toBeHidden();
-    await page.getByLabel("Município", { exact: true }).selectOption("");
+    await page.getByLabel("Município", { exact: true }).fill("");
     await expect(total).toBeVisible();
     // Sem nenhuma ocorrência carregada, nada de "100% abaixo do normal".
     publicar([]);
@@ -858,7 +858,11 @@ test("Cenário: Filtros e exportação cabem numa linha só", async ({ page }) =
 });
 
 test("Cenário: Ver o mapa por cidade", async ({ page }) => {
-    await page.getByRole("tab", { name: "Mapa" }).click();
+    // O mapa não tem aba própria: é outra forma de ver as Ocorrências.
+    await expect(page.getByRole("tab", { name: "Mapa" })).toHaveCount(0);
+    await page.getByRole("tab", { name: "Ocorrências" }).click();
+    await page.getByRole("button", { name: "Mapa", exact: true }).click();
+    await expect(page.getByRole("tab", { name: "Ocorrências" })).toHaveAttribute("aria-selected", "true");
     const circulos = page.locator("#mapa path.leaflet-interactive");
     await expect(circulos).toHaveCount(2);
     await expect(page.locator("#mapa")).toContainText("OpenStreetMap");
@@ -885,15 +889,34 @@ test("Cenário: Endereço não encontrado", async ({ page }) => {
 });
 
 test("Cenário: Filtrar por qualquer município do Paraná", async ({ page }) => {
-    const opcoes = page.locator("#municipio option");
-    await expect(opcoes).toHaveCount(400); // "Todos" + 399 municípios
-    await expect(page.locator("#municipio")).toContainText("CASCAVEL (1)");
-    await expect(page.locator("#municipio")).toContainText("UMUARAMA (0)");
+    const campo = page.getByLabel("Município", { exact: true });
+    const opcoes = page.locator("#lista-municipios option");
+    await expect(opcoes).toHaveCount(399);
+    // Quem tem ocorrência vem primeiro, e a contagem acompanha o nome.
+    expect(await opcoes.first().getAttribute("label")).toMatch(/\(\d+\)$/);
+    expect(await page.locator("#lista-municipios option[value=CASCAVEL]").getAttribute("label")).toBe("CASCAVEL (1)");
+    expect(await page.locator("#lista-municipios option[value=UMUARAMA]").getAttribute("label")).toBe("UMUARAMA (0)");
 
-    await page.getByLabel("Município", { exact: true }).selectOption("UMUARAMA");
+    await campo.fill("UMUARAMA");
     await expect(page.locator("#linhas tr")).toHaveCount(0);
-    await page.getByLabel("Município", { exact: true }).selectOption("MARINGA");
+    // Sem acento e em minúsculas também acha a cidade.
+    await campo.fill("maringa");
     await expect(page.locator("#linhas tr")).toHaveCount(1);
+    await campo.dispatchEvent("change");
+    await expect(campo).toHaveValue("MARINGA");
+});
+
+test("Cenário: Digitar parte do nome não esconde a lista", async ({ page }) => {
+    const campo = page.getByLabel("Município", { exact: true });
+    const antes = await page.locator("#linhas tr").count();
+    await campo.fill("MARI");
+    await expect(page.locator("#linhas tr")).toHaveCount(antes);
+    // Ao sair do campo com um texto que não é cidade, ele é limpo.
+    await campo.dispatchEvent("change");
+    await expect(campo).toHaveValue("");
+    await campo.fill("MARINGA");
+    await campo.fill("");
+    await expect(page.locator("#linhas tr")).toHaveCount(antes);
 });
 
 test("Cenário: Recolher o menu lateral", async ({ page }, info) => {
@@ -909,7 +932,8 @@ test("Cenário: Recolher o menu lateral", async ({ page }, info) => {
     await expect.poll(() => largura(".lateral")).toBeLessThan(80);
     expect(await largura("main")).toBeGreaterThan(antes + 100);
     // Só com ícones, as visões continuam acessíveis pelo nome.
-    await page.getByRole("tab", { name: "Mapa" }).click();
+    await page.getByRole("tab", { name: "Ocorrências" }).click();
+    await page.getByRole("button", { name: "Mapa", exact: true }).click();
     await expect(page.locator("#painel-mapa")).toBeVisible();
 
     await page.reload();
@@ -950,7 +974,7 @@ test("Cenário: Ver a análise no painel", async ({ page }) => {
     await expect(page.locator("#painel-previsao")).toBeVisible();
     await page.getByRole("tab", { name: "Análise" }).click();
 
-    await page.getByLabel("Município").selectOption("MARINGA");
+    await page.getByLabel("Município").fill("MARINGA");
     await expect(analise.locator("#a-resumo")).toContainText("60 ocorrências");
 });
 
@@ -965,7 +989,7 @@ test("Cenário: Baixar os dados em planilha", async ({ page }) => {
     publicar([...iniciais, nova("=R3", "CASCAVEL")]);
     await expect(page.locator("#linhas tr")).toHaveCount(3);
     await page.locator("#d-fechar").click();
-    await page.getByLabel("Município").selectOption("CASCAVEL");
+    await page.getByLabel("Município").fill("CASCAVEL");
     const lista = await baixar(page);
     expect(lista.nome).toMatch(/^ocorrencias-.*\.csv$/);
     expect(lista.texto).toContain('"Data e hora";"Município"');
@@ -1116,7 +1140,7 @@ function hojeFalso(municipio) {
 test("Cenário: Acompanhar hoje se a previsão está acertando", async ({ page }) => {
     await page.getByRole("tab", { name: "Previsão" }).click();
     const previsao = page.locator("#painel-previsao");
-    await page.getByLabel("Município").selectOption("CASCAVEL");
+    await page.getByLabel("Município").fill("CASCAVEL");
     const hoje = previsao.locator("#p-hoje");
     await expect(hoje).toContainText("20 ocorrências");
     await expect(hoje).toContainText("o modelo esperava 12 até agora");
@@ -1126,7 +1150,7 @@ test("Cenário: Acompanhar hoje se a previsão está acertando", async ({ page }
     const series = () => page.evaluate(() => echarts.getInstanceByDom(document.getElementById("p-horas")).getOption().series.map((s) => s.name));
     await expect.poll(series).toEqual(["esperado", "aconteceu"]);
     // No estado inteiro valem os números do estado.
-    await page.getByLabel("Município").selectOption("");
+    await page.getByLabel("Município").fill("");
     await expect(hoje).toContainText("96 ocorrências");
     // Outro dia da semana não mostra o acompanhamento de hoje.
     await previsao.locator("#p-dias button").nth(2).click();
@@ -1213,7 +1237,7 @@ async function fechamentoDoDia(page, real) {
     for (let i = 0; i < real; i++) horas[i % 23]++;
     hojeEscolhido = { dia: "2026-03-02", hora: 23, minuto: 1, horas, total: real };
     await page.getByRole("tab", { name: "Previsão" }).click();
-    await page.getByLabel("Município").selectOption("CASCAVEL");
+    await page.getByLabel("Município").fill("CASCAVEL");
     return () => Object.assign(dia, original);
 }
 
@@ -1324,7 +1348,7 @@ test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
     await expect(previsao.locator("#p-conferencia tr").last()).toContainText("Errou");
     await expect(previsao.locator("#p-conferencia tr").last()).toContainText("simulada");
 
-    await page.getByLabel("Município").selectOption("CASCAVEL");
+    await page.getByLabel("Município").fill("CASCAVEL");
     await expect(previsao.locator("#p-resumo")).toContainText("CASCAVEL");
     // Acertos e erros seguem aparecendo (do estado inteiro), com o aviso de que não são da cidade.
     await expect(previsao.locator("#p-cartao-conferencia")).toBeAttached();
@@ -1340,7 +1364,7 @@ test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
     await expect(previsao.locator("#p-titulo-porque")).not.toContainText("18h");
     await expect(previsao.locator("#p-dias button").first()).toContainText("20");
     // Cidade sem previsão própria usa o conjunto das demais.
-    await page.getByLabel("Município").selectOption("MARINGA");
+    await page.getByLabel("Município").fill("MARINGA");
     await expect(previsao.locator("#p-resumo")).toContainText("demais municípios");
 });
 
@@ -1353,6 +1377,13 @@ test("Cenário: Escolher as bases de ambulância", async ({ page }) => {
     await expect(bases.locator("#c-explica")).toContainText("Teste com o tempo");
     await expect(bases.locator("#c-explica")).toContainText("cobririam 58,2% do que aconteceu depois");
     await expect(bases.locator("#c-explica")).toContainText("a escolha do passado continua valendo");
+    // Para que serve: onde, com as bases de hoje, ainda falta cobertura, e quantos chamados se esperam ali amanhã.
+    const falta = bases.locator("#c-cartao-falta");
+    await expect(falta).toContainText("90% dos atendimentos acontecem fora do alcance");
+    await expect(falta.locator("tbody tr")).toHaveCount(2);
+    await expect(falta.locator("tbody tr").first()).toContainText("CURITIBA");
+    await expect(falta.locator("tbody tr").first()).toContainText("181");
+    await expect(falta.locator("tbody tr").first()).toContainText("480 km");
     await page.locator("#c-bases").fill("1");
     await expect(bases.locator("#c-resumo")).toContainText("60%");
     await expect(bases.locator("#c-lista li")).toHaveCount(1);
