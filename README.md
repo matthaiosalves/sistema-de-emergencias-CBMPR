@@ -229,16 +229,7 @@ Endereço, telefone, mapa e página oficial de cada batalhão e companhia, com q
   <img src="docs/imagens/demo-painel.gif" alt="Demonstração do painel: visão geral, detalhes de uma ocorrência e previsão do tempo" width="800">
 </p>
 
-O vídeo completo, com narração e legendas (cerca de 105 segundos, 1280x720), está em [docs/video/demo-painel.mp4](docs/video/demo-painel.mp4). Ele passa pela tela de carregando, a visão geral, os detalhes de uma ocorrência, a busca de município e o mapa, a previsão do tempo, os gráficos e a análise, a previsão, a avaliação do modelo (com o quanto confiar em cada dia à frente), onde falta cobertura de ambulância e o tapume. As capturas de tela do README saem de `backend/demo/capturas.js` e o vídeo de `backend/demo/gravar.js`, com os mesmos dados fictícios (`npm run demo` grava o vídeo e `npm run capturas`, as imagens). **Todos os dados são fictícios** e o emblema é o padrão: nada vem do site dos Bombeiros.
-
-Para gravar de novo (por exemplo, depois de mudar o painel), com Chrome, `ffmpeg` e o ambiente de `modelos/.venv` com `pip install edge-tts`:
-
-```sh
-cd backend
-npm run demo            # grava em docs/video/ (o GIF e o MP4)
-```
-
-O roteiro (o que se fala e o que se faz em cada cena) fica em [backend/demo/roteiro.js](backend/demo/roteiro.js). A narração usa a voz neural `pt-BR-FranciscaNeural` do `edge-tts`, que envia **só o texto do roteiro** à Microsoft para gerar o áudio; se falhar, usa a voz Maria do Windows, que fica toda no computador. As legendas ficam gravadas na imagem, para o vídeo fazer sentido mesmo sem som (como no LinkedIn).
+O vídeo completo, com narração e legendas (cerca de 105 segundos), está em [docs/video/demo-painel.mp4](docs/video/demo-painel.mp4). Todos os dados do vídeo são fictícios.
 
 ### Tela de carregando
 
