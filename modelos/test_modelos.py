@@ -405,7 +405,7 @@ class Gravidade(unittest.TestCase):
     def test_avaliacao_compara_com_a_media_recente_e_confere_a_faixa(self):
         d = self.diario()
         a = prever_gravidade(d, {str((d.index.max() + pd.Timedelta(days=1)).date()): 100.0})["avaliacao"]["graves"]
-        self.assertEqual(a["dias"], 90)
+        self.assertEqual(a["dias"], 166)  # com 500 dias de histórico, um terço é conferido
         self.assertLess(a["erroModelo"], a["erroSimples"])  # o dia da semana pesa nos graves
         self.assertTrue(70 <= a["dentroDaFaixa"] <= 98)
 

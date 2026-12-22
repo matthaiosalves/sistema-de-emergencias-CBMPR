@@ -10,7 +10,7 @@ import pandas as pd
 
 JANELA_DIAS = 365      # quanto do passado entra na proporção
 ENCOLHIMENTO = 300     # ocorrências "virtuais" na proporção geral: dias da semana com pouco dado não disparam
-AVALIACAO_DIAS = 90    # dias recentes usados para conferir o método com o que se sabia na véspera
+AVALIACAO_DIAS = 365   # dias recentes conferidos; 90 davam resultado ao sabor do acaso (72% a 89% na faixa, conforme a janela)
 
 
 def _poisson_cdf(k, media):
