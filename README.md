@@ -49,6 +49,7 @@
 - [Como ligar](#como-ligar)
 - [Usando o painel](#usando-o-painel)
 - [Machine learning: a previsão](#machine-learning-a-previsão)
+- [O método: CRISP-DM](#o-método-crisp-dm)
 - [Como funciona por dentro](#como-funciona-por-dentro)
 - [Avisos no Discord](#avisos-no-discord)
 - [Banco de dados e histórico](#banco-de-dados-e-histórico)
@@ -385,6 +386,37 @@ O que também foi testado:
 - **Por cidade e hora** os modelos erram quase o mesmo (cerca de 0,4 ocorrência): são números pequenos, leia como tendência.
 
 O clima vem do [Open-Meteo](https://open-meteo.com/): só saem as coordenadas das principais cidades e as datas. `CLIMA=0` desliga, e sem internet a previsão continua só com o histórico.
+
+## O método: CRISP-DM
+
+O projeto seguiu, de forma iterativa, as seis fases do CRISP-DM (o ciclo padrão de projetos de mineração de dados). Cada volta (uma nova variável, um novo modelo, uma nova tela) voltou à fase de avaliação antes de seguir para a implantação.
+
+| Fase | O que foi feito aqui |
+|---|---|
+| 1. Entendimento do negócio | Perguntas: quantas ocorrências esperar nos próximos dias e onde faltaria cobertura de ambulância. Limites: projeto pessoal e não oficial, nada de dados de vítimas ([Privacidade](#privacidade-e-uso-responsável)). As metas estão abaixo. |
+| 2. Entendimento dos dados | A grade pública dos Bombeiros, o histórico de 2020 a 2026 no PostgreSQL e a aba *Análise*. Testes garantem que uma mudança no site não passe em silêncio (grade sem linhas só vale com o texto "Registros não encontrados"). |
+| 3. Preparação dos dados | Views do dbt (`analytics.stg_ocorrencias`), clima do Open-Meteo (observado no treino, previsto no teste), calendário e feriados, municípios sem acento e fuso `America/Sao_Paulo`. |
+| 4. Modelagem | Total do dia (Ridge com árvores), ocorrências por cidade e hora, graves e óbitos esperados e o estudo de cobertura máxima (programação inteira). |
+| 5. Avaliação | Backtest por distância (1 a 7 dias), comparação com a conta simples, calibração da faixa de 80%, auditoria de vazamento, período congelado e registro de experimentos ([Avaliar o modelo](#avaliar-o-modelo-o-que-um-cientista-de-dados-perguntaria)). |
+| 6. Implantação | Docker Compose, retreino a cada 6 horas, painel, alertas, e conferência diária da previsão guardada contra o que aconteceu. |
+
+### Metas de sucesso
+
+As metas abaixo são as que o próprio painel confere; quando uma falha, ele avisa em palavras em vez de esconder.
+
+| O que se mede | Meta | Onde se vê |
+|---|---|---|
+| Previsão do total do dia | Errar menos que a média do mesmo dia da semana, em cada distância de 1 a 7 dias. Ganho abaixo de 10% é tratado como pouco e vem avisado. Hoje: de uns 30% (1 dia) a uns 11% (7 dias). | *Previsão › Modelos › Quanto confiar em cada dia à frente* |
+| Faixa de 80% | Cobrir entre 75% e 85% dos dias, nem estreita demais nem larga demais. | *Previsão › Modelos › A faixa de 80% é honesta?* |
+| Modelo em produção | Erro dos últimos 14 dias abaixo de 1,25 vez o do teste e pelo menos 30% de dias dentro de 10% do previsto. | Aviso de saúde em *Acertos e erros* |
+| Graves e óbitos | Valem como expectativa, nunca como contagem: o painel mostra o ganho (pequeno) sobre a média recente e se a faixa acerta cerca de 80%. | *Previsão › Graves e óbitos esperados* |
+| Cobertura | É um estudo, não uma recomendação: compara as bases de hoje com as melhores possíveis e testa se a escolha do passado vale para o período recente. | *Ambulâncias* |
+
+### Quando mexer no modelo
+
+- **Retreinar:** já acontece a cada 6 horas, do zero, com os dados novos.
+- **Rever o modelo:** quando o aviso de saúde passa de "atenção" para "alerta", ou quando um ganho some do quadro por distância.
+- **Aceitar uma mudança:** só depois do protocolo em [Avaliar o modelo](#avaliar-o-modelo-o-que-um-cientista-de-dados-perguntaria): o período final fica congelado, cada versão é medida uma única vez nele e todo experimento entra em `modelos/experimentos.csv`, mesmo os que não deram em nada.
 
 ## Como funciona por dentro
 
