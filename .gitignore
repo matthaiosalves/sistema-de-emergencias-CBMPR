@@ -16,3 +16,4 @@ modelos/dbt/.user.yml
 /.env
 backups/
 analise/.cache/
+modelos/.cache/

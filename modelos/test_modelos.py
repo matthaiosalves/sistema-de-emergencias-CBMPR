@@ -1,4 +1,5 @@
 """Cenários de backend/features/modelos.feature (parte em Python)."""
+import os
 import unittest
 from datetime import date, timedelta
 
@@ -8,9 +9,10 @@ import pandas as pd
 from cobertura import cenarios, cobrir, distancia_km, validar
 from avaliacao import avaliar, calibracao, metricas, por_segmento, referencias
 from conferencia import conferir, saude
-from gravidade import faixa_poisson, prever_gravidade, proporcoes
+from experimentos import estatistica, final_ja_aberto, ler_ajustes, registrar, tentativas, veredito
+from gravidade import esperado, faixa_poisson, prever_gravidade, proporcoes
 from datas import comemorativas, emendas
-from diario import VERSAO_MODELO, ajustar, alertas, pesos_recentes, prever_diario, prever_grupos, vies_recente
+from diario import ANTECEDENCIA_TESTE, VERSAO_MODELO, ajustar, alertas, pesos_recentes, prever_diario, prever_grupos, vies_recente
 from previsao import feriados, grade, prever, recorte_continuo
 
 
@@ -446,3 +448,94 @@ class Gravidade(unittest.TestCase):
         r = prever_gravidade(d, {"2025-03-01": 100.0})
         self.assertEqual(r["graves"][0]["esperado"], 0)
         self.assertEqual((r["graves"][0]["min"], r["graves"][0]["max"]), (0, 0))
+
+
+class SemVazamento(unittest.TestCase):
+    """Cenário: Nenhuma previsão pode depender do que ainda não tinha acontecido.
+
+    O teste mais direto contra vazamento: muda o que "aconteceu" depois de um dia de corte e confere que as previsões
+    feitas até ali não se mexem. Se mexerem, o modelo viu o futuro."""
+
+    def dados(self):
+        gerador = np.random.default_rng(3)
+        n = 330
+        dias = pd.date_range("2025-01-01", periods=n)
+        indice = pd.date_range("2025-01-01", periods=n + 7)
+        clima = pd.DataFrame({"chuva": gerador.gamma(1, 4, n + 7), "temperatura": 20 + 8 * gerador.random(n + 7),
+                              "temperatura_min": 10 + 6 * gerador.random(n + 7), "rajada": 20 + 20 * gerador.random(n + 7)}, index=indice)
+        total = pd.Series(100 + 3 * clima.chuva[:n].to_numpy() + gerador.normal(0, 5, n), index=dias)
+        return total, clima
+
+    def previsoes_de(self, total, clima, vespera):
+        return prever_diario(total, clima, vespera, dias_teste=28)["teste"]
+
+    def test_mudar_o_total_depois_do_corte_nao_muda_as_previsoes_ate_o_corte(self):
+        total, clima = self.dados()
+        base = self.previsoes_de(total, clima, clima)
+        corte = total.index[-14]  # no meio do período testado
+        alterado = total.copy()
+        alterado[alterado.index >= corte] *= 10  # outro "futuro", absurdo
+        novo = self.previsoes_de(alterado, clima, clima)
+        # Uma previsão feita com 2 dias de antecedência só enxerga dias até (dia − 2).
+        limite = corte + pd.Timedelta(days=ANTECEDENCIA_TESTE - 1)
+        checados = [d for d in base if pd.Timestamp(d) <= limite]
+        self.assertGreater(len(checados), 5)
+        for d in checados:
+            self.assertAlmostEqual(base[d], novo[d], places=6, msg=f"a previsão de {d} mudou com dados de depois dela")
+        # E a prova de que o teste é capaz de enxergar: depois do corte a previsão muda, sim.
+        depois = [d for d in base if pd.Timestamp(d) > limite]
+        self.assertTrue(any(abs(base[d] - novo[d]) > 1 for d in depois))
+
+    def test_mudar_o_clima_observado_depois_do_corte_nao_muda_as_previsoes_ate_o_corte(self):
+        total, clima = self.dados()
+        vespera = clima.copy()  # o clima que se previa na véspera é o que vale para os dias testados
+        base = self.previsoes_de(total, clima, vespera)
+        corte = total.index[-14]
+        outro = clima.copy()
+        outro.loc[outro.index >= corte] *= 5
+        novo = self.previsoes_de(total, outro, vespera)
+        limite = corte + pd.Timedelta(days=ANTECEDENCIA_TESTE - 1)
+        for d in [d for d in base if pd.Timestamp(d) <= limite]:
+            self.assertAlmostEqual(base[d], novo[d], places=6, msg=f"a previsão de {d} usou o clima observado em vez do previsto")
+
+    def test_graves_e_obitos_so_usam_dias_anteriores_ao_previsto(self):
+        gerador = np.random.default_rng(5)
+        indice = pd.date_range("2025-01-01", periods=400)
+        d = pd.DataFrame({"total": 100.0, "graves": gerador.poisson(3, 400).astype(float), "obitos": gerador.poisson(2, 400).astype(float)}, index=indice)
+        alvo = indice[-30]
+        previstos = {str(alvo.date()): 100.0}
+        base = esperado(previstos, d, "graves")
+        mexido = d.copy()
+        mexido.loc[mexido.index >= alvo, ["graves", "obitos", "total"]] *= 20  # o dia previsto e tudo depois
+        novo = esperado(previstos, mexido, "graves")
+        self.assertEqual(base, novo)
+
+
+class Experimentos(unittest.TestCase):
+    """Cenário: Os experimentos não deixam o modelo enganar quem o ajusta."""
+
+    def test_a_diferenca_vem_com_erro_padrao_e_o_ruido_e_chamado_de_ruido(self):
+        gerador = np.random.default_rng(1)
+        base = pd.Series(gerador.normal(0, 25, 300))
+        igual = base + gerador.normal(0, 0.5, 300)       # praticamente o mesmo modelo
+        melhor = base * 0.8                              # erros 20% menores
+        dif, ep = estatistica(igual, base)
+        self.assertEqual(veredito(dif, ep), "ruído (menos de 2 erros-padrão)")
+        dif, ep = estatistica(melhor, base)
+        self.assertLess(dif, 0)
+        self.assertEqual(veredito(dif, ep), "melhora real")
+
+    def test_o_registro_conta_as_tentativas_e_o_congelado_abre_uma_vez_por_versao(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as pasta:
+            arquivo = os.path.join(pasta, "r.csv")
+            self.assertEqual(tentativas(arquivo), 0)
+            registrar({"versao": "v1", "variante": "a"}, arquivo)
+            registrar({"versao": "v1", "variante": "b", "congelado_aberto": "sim"}, arquivo)
+            self.assertEqual(tentativas(arquivo), 2)
+            self.assertTrue(final_ja_aberto("v1", arquivo))
+            self.assertFalse(final_ja_aberto("v2", arquivo))
+
+    def test_le_os_ajustes_de_texto(self):
+        self.assertEqual(ler_ajustes("ALFA_VIES=0.1,MEIA_VIDA_DIAS=730"), {"ALFA_VIES": 0.1, "MEIA_VIDA_DIAS": 730})
+        self.assertEqual(ler_ajustes(""), {})
