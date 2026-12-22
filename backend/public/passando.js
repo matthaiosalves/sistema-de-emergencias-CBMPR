@@ -6,7 +6,7 @@
 const Passando = (() => {
   const reduzido = matchMedia("(prefers-reduced-motion: reduce)");
 
-  function ligar(faixa, { velocidade = 32 } = {}) {
+  function ligar(faixa, { velocidade = 32, laco = false } = {}) {
     let posicao = 0;
     let sentido = 1;
     let anterior = performance.now();
@@ -14,7 +14,29 @@ const Passando = (() => {
   function passo(agora) {
       const segundos = Math.min(agora - anterior, 100) / 1000;
       anterior = agora;
-      const maximo = faixa.scrollWidth - faixa.clientWidth;
+      let maximo = faixa.scrollWidth - faixa.clientWidth;
+      if (laco) {
+        // Esteira: a segunda metade repete a primeira; ao chegar nela voltamos ao começo sem salto.
+        const copias = faixa.querySelectorAll("[data-copia]");
+        const originais = [...faixa.children].filter((c) => !c.dataset.copia);
+        const ultimo = originais[originais.length - 1];
+        const gap = parseFloat(getComputedStyle(faixa).columnGap) || 0;
+        // Largura de uma volta inteira: os itens originais mais o vão até a cópia.
+        const uma = copias.length && ultimo ? ultimo.offsetLeft + ultimo.offsetWidth - originais[0].offsetLeft + gap : 0;
+        const cabe = uma > 0 && uma <= faixa.clientWidth;
+        for (const c of copias) c.hidden = cabe; // se uma só cópia cabe na tela, não há o que correr
+        maximo = cabe ? 0 : uma;
+        if (!cabe && uma > 0 && !reduzido.matches && !document.hidden) {
+          if (Math.abs(faixa.scrollLeft - posicao) > 2) posicao = faixa.scrollLeft;
+          posicao = (posicao + velocidade * segundos) % uma;
+          faixa.scrollLeft = posicao;
+          requestAnimationFrame(passo);
+          return;
+        }
+        if (cabe) faixa.scrollLeft = posicao = 0;
+        requestAnimationFrame(passo);
+        return;
+      }
       if (maximo > 2 && !reduzido.matches && !document.hidden) {
         // Quem rolou à mão manda: seguimos de onde ficou.
         if (Math.abs(faixa.scrollLeft - posicao) > 2) posicao = faixa.scrollLeft;

@@ -125,7 +125,7 @@ Para parar: `docker compose down`. O monitor volta sozinho quando o Docker é re
 | **Cabeçalho** | se está ao vivo, quanto falta para a próxima consulta e o botão ☀️/🌙 de tema claro ou escuro |
 | **Menu lateral** (recolhe no botão **Recolher menu**) | as visões *Visão geral*, *Ocorrências*, *Gráficos*, *Mapa*, *Histórico*, *Análise*, *Previsão*, *Ambulâncias*, *Batalhões* e *Configurações* |
 | **Fluxo de dados** | o andamento de cada consulta (Extrair → Transformar → Carregar); fica vermelho onde falhar |
-| **Indicadores** (últimas 24h) | total, última hora, com vítimas, graves ou com óbito e enviadas ao Discord; os anéis mostram o percentual |
+| **Indicadores** (últimas 24h) | total, última hora, com vítimas, graves, com óbito (mostrador à parte dos graves) e enviadas ao Discord; os anéis mostram o percentual |
 | **Gráficos** | por hora, por tipo e por cidade |
 | **Lista e destaques** | as ocorrências mais recentes e, ao lado, a cidade líder, o horário de pico, o tipo mais comum e a última ocorrência |
 
@@ -143,7 +143,7 @@ Os bombeiros preenchem vítimas e veículos aos poucos, depois do registro. Na l
 
 **Resumo dos alertas.** Com 3 ou mais alertas da previsão do mesmo lado (acima ou abaixo do normal), o primeiro chip resume o padrão: período, variação, dia do pico e o motivo que se repete em pelo menos 60% dos dias (por exemplo, *Semana acima do normal · 21/12 a 26/12 · +10% a +16% · pico quinta-feira, 24/12 · Temperatura máxima*). Os chips de cada dia continuam atrás, e nenhum alerta ganha botão de fechar. Clicar no resumo abre a previsão no dia do pico.
 
-Uma faixa fina abaixo dos indicadores (Visão geral e Ocorrências) mostra o **tempo agora**: sem município escolhido, uma pílula por cidade com temperatura e chuva das 8 principais; com um município, temperatura, sensação, umidade, vento e rajadas, chuva e mínima, máxima e chance de chuva do dia. Um aviso laranja aparece quando há **chuva de 30 mm ou mais**, ou **rajadas de 60 km/h ou mais**, previstas para hoje. Na aba **Previsão**, cada dia também traz o tempo previsto (ícone, máxima e mínima, chuva), com a chuva forte destacada. Vem do Open-Meteo (o mesmo do modelo de previsão), renovado a cada 10 minutos, e só as coordenadas do município saem do computador. `CLIMA=0` desliga o card e a previsão com clima.
+Uma faixa fina abaixo dos indicadores (Visão geral e Ocorrências) mostra o **tempo agora**: sem município escolhido, uma pílula por cidade com temperatura e chuva das 20 principais, correndo em **esteira** sem parar (a lista dá a volta sem salto); com um município, temperatura, sensação, umidade, vento e rajadas, chuva e mínima, máxima e chance de chuva do dia. Um aviso laranja aparece quando há **chuva de 30 mm ou mais**, ou **rajadas de 60 km/h ou mais**, previstas para hoje. Na aba **Previsão**, cada dia também traz o tempo previsto (ícone, máxima e mínima, chuva), com a chuva forte destacada. Vem do Open-Meteo (o mesmo do modelo de previsão), renovado a cada 10 minutos, e só as coordenadas do município saem do computador. `CLIMA=0` desliga o card e a previsão com clima.
 
 | Ícone | Tipo |
 |:---:|---|

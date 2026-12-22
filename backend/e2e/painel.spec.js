@@ -240,7 +240,7 @@ const modal = (page) => page.locator("#detalhes");
 test("Cenário: Abrir a previsão do tempo ao clicar no tempo agora", async ({ page }, info) => {
     if (info.project.name === "celular") return; // a faixa tem rolagem própria; o layout do celular é outro
     const janela = page.locator("#tempo-detalhes");
-    await page.locator("#tempo .tempo-chip:not(.tempo-aviso)", { hasText: "CURITIBA" }).click();
+    await page.locator("#tempo .tempo-chip:not(.tempo-aviso):not([data-copia])", { hasText: "CURITIBA" }).click();
     await expect(janela).toBeVisible();
     await expect(janela.locator("#t-titulo")).toContainText("CURITIBA");
     await expect(janela.locator("#t-agora")).toContainText("21 °C");
@@ -250,7 +250,7 @@ test("Cenário: Abrir a previsão do tempo ao clicar no tempo agora", async ({ p
     await expect(janela.locator(".t-dia").nth(1)).toContainText("45,2 mm");
     // Mapa do Paraná: uma bolinha para cada cidade, com a chuva de hoje.
     await expect(janela.locator("#t-mapa .leaflet-container, #t-mapa.leaflet-container")).toHaveCount(1);
-    await expect(janela.locator("#t-mapa path.leaflet-interactive")).toHaveCount(2);
+    await expect(janela.locator("#t-mapa path.leaflet-interactive")).toHaveCount(14);
     await expect(janela.locator("#t-legenda")).toContainText("chuva de hoje");
     // O radar é um link para fora, que só abre se a pessoa clicar.
     await expect(janela.getByRole("link", { name: "Ver o radar no Windy" })).toHaveAttribute("href", /windy\.com.*-25\.4/);
@@ -259,7 +259,7 @@ test("Cenário: Abrir a previsão do tempo ao clicar no tempo agora", async ({ p
     // O título abre a visão do estado inteiro.
     await page.locator("#tempo-titulo").click();
     await expect(janela.locator("#t-titulo")).toContainText("Paraná");
-    await expect(janela.locator("#t-mapa path.leaflet-interactive")).toHaveCount(2);
+    await expect(janela.locator("#t-mapa path.leaflet-interactive")).toHaveCount(14);
     await page.keyboard.press("Escape");
     await expect(janela).toBeHidden();
     // Com um município escolhido, o chip principal abre o tempo dele.
@@ -274,10 +274,10 @@ test("Cenário: Ver o tempo agora no estado e em cada município", async ({ page
     if (info.project.name === "celular") return; // a faixa tem rolagem própria; o layout do celular é outro
     const tempo = page.locator("#tempo");
     await expect(page.locator("#tempo-titulo")).toHaveText("Tempo agora");
-    await expect(tempo.locator(".tempo-chip", { hasText: "CURITIBA" })).toContainText("21 °C");
-    await expect(tempo.locator(".tempo-chip:not(.tempo-aviso)", { hasText: "LONDRINA" })).toContainText("29 °C");
+    await expect(tempo.locator(".tempo-chip:not([data-copia])", { hasText: "CURITIBA" })).toContainText("21 °C");
+    await expect(tempo.locator(".tempo-chip:not(.tempo-aviso):not([data-copia])", { hasText: "LONDRINA" })).toContainText("29 °C");
     // Aviso para quem tem rajadas fortes previstas.
-    await expect(tempo.locator(".tempo-aviso")).toContainText("Rajadas fortes hoje em LONDRINA");
+    await expect(tempo.locator(".tempo-aviso:not([data-copia])")).toContainText("Rajadas fortes hoje em LONDRINA");
     await page.getByLabel("Município").selectOption("CASCAVEL");
     await expect(page.locator("#tempo-titulo")).toHaveText("Tempo agora · CASCAVEL");
     for (const texto of ["27 °C", "sensação 29 °C", "mín 18 °C · máx 31 °C", "chuva hoje 4,6 mm (70%)", "vento 12 km/h · rajadas 26 km/h", "umidade 55%"]) {
@@ -585,6 +585,17 @@ test("Cenário: Painel com menu lateral e visões", async ({ page }, info) => {
     await expect(page.locator("#painel-graficos")).toBeVisible();
 });
 
+test("Cenário: Mostradores de graves e de óbitos são separados", async ({ page }) => {
+    const grave = { ...nova("R3", "LONDRINA", "Acidente de Transito - Capotamento"), dataHora: "20/12/2026 01:10", vitimas: "X Y, Feminino, 40 anos Ferimentos Graves" };
+    const obito = { ...nova("R4", "CURITIBA", "Acidente de Transito - Colisao"), dataHora: "20/12/2026 01:20", vitimas: "Z W, Masculino, 30 anos Óbito" };
+    await opcoesDeAlerta(page);
+    await page.getByLabel("Abrir detalhes no alerta").uncheck();
+    publicar([...iniciais, grave, obito]);
+    await expect(page.locator("#kpi-graves")).toHaveText("1");
+    await expect(page.locator("#kpi-obitos")).toHaveText("1");
+    await expect(page.locator("#anel-obitos").locator("xpath=../p")).toContainText("com óbito");
+});
+
 test("Cenário: Destaques mostram as ocorrências graves mais recentes", async ({ page }) => {
     const grave = { ...nova("R3", "LONDRINA", "Acidente de Transito - Capotamento"), dataHora: "20/12/2026 01:10", vitimas: "X Y, Feminino, 40 anos Ferimentos Graves" };
     await opcoesDeAlerta(page);
@@ -702,10 +713,31 @@ test("Cenário: Alertas e tempo passam para o lado sozinhos, sem barra de rolage
     expect(await page.locator("#barra-alertas").evaluate((e) => e.scrollLeft)).toBe(0);
 });
 
+test("Cenário: Tempo agora corre em esteira, sem salto, e o fechar fica no canto", async ({ page }, info) => {
+    if (info.project.name === "celular") return;
+    const faixa = page.locator("#tempo-conteudo");
+    await expect(faixa).toBeVisible();
+    // Passam várias cidades: a faixa corre sozinha e, ao fim da volta, retorna ao começo sem parar.
+    expect(await faixa.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+    await expect.poll(() => faixa.evaluate((e) => e.scrollLeft), { timeout: 8000 }).toBeGreaterThan(20);
+    const visto = new Set();
+    for (let i = 0; i < 30; i++) { visto.add(Math.round(await faixa.evaluate((e) => e.scrollLeft) / 40)); await page.waitForTimeout(150); }
+    expect(visto.size).toBeGreaterThan(3);
+    // A cópia que fecha a volta não é lida nem alcançada pelo teclado.
+    await expect(faixa.locator("[data-copia]").first()).toHaveAttribute("aria-hidden", "true");
+    // O ✕ da previsão do tempo fica à direita do topo, como o de uma ocorrência.
+    await page.locator("#tempo-titulo").click();
+    const topo = await page.locator("#tempo-detalhes .d-topo").boundingBox();
+    const fechar = await page.locator("#t-fechar").boundingBox();
+    expect(topo.x + topo.width - (fechar.x + fechar.width)).toBeLessThan(30);
+    expect(fechar.y - topo.y).toBeLessThan(30);
+});
+
 test("Cenário: Faixas que cabem na tela ficam paradas", async ({ page }) => {
     await page.setViewportSize({ width: 2400, height: 900 });
     await page.waitForTimeout(3500);
-    for (const id of ["#barra-alertas", "#tempo-conteudo"]) {
+    // (O tempo agora tem tantas cidades que, mesmo larga, a faixa segue em esteira.)
+    for (const id of ["#barra-alertas"]) {
         expect(await page.locator(id).evaluate((e) => e.scrollLeft)).toBe(0);
     }
 });
@@ -974,7 +1006,7 @@ const tempoDe = (municipio, temperatura, aviso = null) => ({
 });
 const climaFalso = (municipio) => (municipio
     ? tempoDe(municipio.toUpperCase(), 27, municipio === "CASCAVEL" ? "Chuva forte prevista hoje (30 mm ou mais)." : null)
-    : { estado: [tempoDe("CURITIBA", 21), tempoDe("LONDRINA", 29, "Rajadas fortes previstas hoje (60 km/h ou mais).")], dias: diasDeTempo });
+    : { estado: [tempoDe("CURITIBA", 21), tempoDe("LONDRINA", 29, "Rajadas fortes previstas hoje (60 km/h ou mais)."), ...["MARINGA", "CASCAVEL", "PONTA GROSSA", "FOZ DO IGUACU", "GUARAPUAVA", "PARANAGUA", "TOLEDO", "APUCARANA", "PARANAVAI", "UMUARAMA", "PATO BRANCO", "FRANCISCO BELTRAO"].map((n) => tempoDe(n, 24))], dias: diasDeTempo });
 
 let hojeEscolhido = null; // cada teste pode definir o que "já aconteceu hoje"
 function hojeFalso(municipio) {

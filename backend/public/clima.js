@@ -177,7 +177,14 @@ const Clima = (() => {
     const dados = await resposta.json();
     el("tempo-titulo").textContent = municipio ? `Tempo agora · ${dados.municipio}` : "Tempo agora";
     ultimo = dados;
-    el("tempo-conteudo").replaceChildren(...(dados.estado ? estado(dados.estado) : cidade(dados)));
+    if (dados.estado) {
+      // Esteira: a lista aparece duas vezes (a cópia só enfeita) para a faixa voltar ao começo sem salto.
+      const copia = estado(dados.estado);
+      for (const c of copia) { c.dataset.copia = "1"; c.tabIndex = -1; c.setAttribute("aria-hidden", "true"); }
+      el("tempo-conteudo").replaceChildren(...estado(dados.estado), ...copia);
+    } else {
+      el("tempo-conteudo").replaceChildren(...cidade(dados));
+    }
     el("tempo-titulo").title = "Dados do Open-Meteo, atualizados a cada 10 minutos. Só as coordenadas das cidades são enviadas ao serviço.";
     el("tempo").hidden = false;
   }

@@ -4,7 +4,11 @@ const { chave } = require("./analise");
 const COORDENADAS = require("./municipios-pr.json");
 
 const BASE = "https://api.open-meteo.com/v1/forecast";
-const PRINCIPAIS = ["CURITIBA", "LONDRINA", "MARINGA", "CASCAVEL", "PONTA GROSSA", "FOZ DO IGUACU", "GUARAPUAVA", "PARANAGUA"];
+const PRINCIPAIS = [
+    "CURITIBA", "LONDRINA", "MARINGA", "CASCAVEL", "PONTA GROSSA", "FOZ DO IGUACU", "GUARAPUAVA", "PARANAGUA",
+    "SAO JOSE DOS PINHAIS", "TOLEDO", "APUCARANA", "PARANAVAI", "CAMPO MOURAO", "UMUARAMA", "PATO BRANCO", "FRANCISCO BELTRAO",
+    "UNIAO DA VITORIA", "TELEMACO BORBA", "CORNELIO PROCOPIO", "GUARATUBA",
+];
 const ATUAL = "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m";
 const DIARIO = "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max";
 const CHUVA_FORTE_MM = 30;

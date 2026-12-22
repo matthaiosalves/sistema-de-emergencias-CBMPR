@@ -126,13 +126,17 @@ function marcaDeAtualizacao(o) {
 function anel(id, parte, total) {
   const porcento = total ? Math.round((parte / total) * 100) : 0;
   $(id).style.setProperty("--p", porcento);
-  if (id === "anel-vitimas" || id === "anel-graves") $(id).textContent = `${porcento}%`;
+  if (id === "anel-vitimas" || id === "anel-graves" || id === "anel-obitos") $(id).textContent = `${porcento}%`;
 }
 
 // Resumo em frases curtas: onde, quando e o que mais acontece.
 function destacar(lista) {
-  const graves = lista.filter((o) => /Grave|Óbito/.test(o.vitimas.gravidade)).length;
+  // Graves e óbitos em mostradores separados: um óbito não entra na conta dos graves.
+  const graves = lista.filter((o) => /Grave/.test(o.vitimas.gravidade)).length;
+  const obitos = lista.filter((o) => o.vitimas.gravidade === "Óbito").length;
   $("kpi-graves").textContent = graves;
+  $("kpi-obitos").textContent = obitos;
+  anel("anel-obitos", obitos, lista.length);
   anel("anel-hora", lista.filter((o) => Date.now() - instante(o) <= 3600000).length, lista.length);
   anel("anel-vitimas", lista.filter((o) => o.vitimas.total > 0).length, lista.length);
   anel("anel-graves", graves, lista.length);
@@ -693,7 +697,7 @@ Clima.carregar($("municipio").value);
 setInterval(() => Clima.carregar($("municipio").value), 10 * 60 * 1000);
 // Alertas da previsão e tempo agora correm sozinhos quando não cabem na largura.
 Passando.ligar($("barra-alertas"));
-Passando.ligar($("tempo-conteudo"));
+Passando.ligar($("tempo-conteudo"), { laco: true });
 // O "normal" vem do histórico; atualiza só os indicadores quando chega.
 const redesenharIndicadores = () => indicadores(ocorrencias.filter(passa));
 Normal.carregar(redesenharIndicadores);

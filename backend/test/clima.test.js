@@ -1,7 +1,7 @@
 // Cenários de features/painel.feature: tempo agora no estado e em cada município
 const test = require("node:test");
 const assert = require("node:assert");
-const { criarClima } = require("../src/clima");
+const { criarClima, PRINCIPAIS } = require("../src/clima");
 
 const atual = { temperature_2m: 27.4, apparent_temperature: 29.1, relative_humidity_2m: 55, precipitation: 0.2, weather_code: 61, wind_speed_10m: 12.3, wind_gusts_10m: 25.8, time: "2026-12-20T15:00" };
 const diario = {
@@ -50,7 +50,7 @@ test("Cenário: Ver o tempo agora no estado e em cada município (várias cidade
     });
     const estado = await criarClima({ buscar })("");
     assert.strictEqual(pedidos.length, 1, "uma só consulta para todas as cidades");
-    assert.strictEqual(estado.estado.length, 8);
+    assert.strictEqual(estado.estado.length, PRINCIPAIS.length);
     assert.strictEqual(estado.estado[0].municipio, "CURITIBA");
     assert.strictEqual(estado.estado[0].temperatura, 27);
 });

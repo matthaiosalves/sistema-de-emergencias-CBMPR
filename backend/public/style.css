@@ -96,6 +96,7 @@ input[type="checkbox"] { accent-color: var(--vermelho); }
 #anel-hora { --cor: var(--ouro); }
 #anel-vitimas { --cor: #e08a00; --p: 0; }
 #anel-graves { --cor: var(--critico); --p: 0; }
+#anel-obitos { --cor: #5b5560; --p: 0; }
 
 /* ---------- painéis ---------- */
 .area { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -230,7 +231,7 @@ button.principal { background: var(--vermelho); border-color: var(--vermelho); c
 #d-mapa-area { height: 190px; border-radius: 10px; z-index: 0; }
 #d-precisao { margin: 6px 0 0; font-size: 12px; color: var(--fraco); }
 .d-link { color: inherit; padding: 6px 12px; border: 1px solid var(--linha); border-radius: 8px; text-decoration: none; }
-.d-link.icone, #d-fechar, #d-anterior, #d-proxima { min-width: 38px; text-align: center; font-size: 1.1rem; line-height: 1.2; }
+.d-link.icone, #d-fechar, #t-fechar, #d-anterior, #d-proxima { min-width: 38px; text-align: center; font-size: 1.1rem; line-height: 1.2; }
 :root[data-tema="escuro"] .leaflet-tile { filter: brightness(.7) contrast(1.1); }
 .leaflet-tooltip { color: #131a2a; }
 @media (min-width: 1100px) and (min-height: 650px) {
@@ -489,6 +490,7 @@ main:has(.area[data-aba="config"]) :is(.indicadores, .filtros) { display: none; 
 .tempo-faixa[hidden] { display: none; }
 .tempo-faixa h2 { margin: 0; flex: none; font-size: 12px; text-transform: uppercase; color: var(--fraco); }
 .tempo-chips { display: flex; flex: 1; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tempo-chip[hidden] { display: none; }
 .tempo-chip { flex: none; display: inline-flex; align-items: baseline; gap: 2px; padding: 2px 7px; border: 1px solid var(--linha); border-radius: 99px; font-size: 12px; white-space: nowrap; }
 .tempo-chip b { font-size: 11px; margin-right: 2px; }
 .tempo-chip small { color: var(--fraco); }
@@ -504,8 +506,8 @@ main:has(.area:not([data-aba="geral"]):not([data-aba="lista"])) > #tempo { displ
 
 .d-link.icone { display: inline-flex; align-items: center; justify-content: center; }
 .d-link.icone img { display: block; }
-#d-fechar { margin-left: auto; align-self: flex-start; border: 0; background: transparent; font-size: 1.2rem; line-height: 1; padding: 4px 8px; }
-#d-fechar:hover { background: var(--linha); }
+#d-fechar, #t-fechar { margin-left: auto; align-self: flex-start; border: 0; background: transparent; font-size: 1.2rem; line-height: 1; padding: 4px 8px; }
+#d-fechar:hover, #t-fechar:hover { background: var(--linha); }
 
 /* ---------- tela de carregando ---------- */
 #carregando { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 50% 30%, #8a1019 0%, #3a0a0e 55%, #1b0407 100%); transition: opacity .45s ease, visibility .45s; }

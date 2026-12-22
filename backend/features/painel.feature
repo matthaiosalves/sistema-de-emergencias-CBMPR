@@ -219,6 +219,12 @@ Funcionalidade: Painel de ocorrências em tempo real
     E sem nenhuma ocorrência carregada não há comparação, para não dizer "100% abaixo do normal"
     E o envio ao Discord deixa de ser indicador e continua no fluxo de dados
 
+  Cenário: Mostradores de graves e de óbitos são separados
+    Dado uma ocorrência com vítima grave e outra com óbito
+    Quando olho os indicadores
+    Então o mostrador "graves" conta só as graves
+    E o mostrador "com óbito" conta só os óbitos, sem somar aos graves
+
   Cenário: O normal acompanha o nível recente e não a média de todos os anos
     Dado que o volume cresce e varia com a estação
     Quando o painel calcula o esperado para este dia da semana e horário
@@ -239,6 +245,11 @@ Funcionalidade: Painel de ocorrências em tempo real
     Quando clico em "Opções de alerta"
     Então aparecem "Alertar só o filtrado" e "Abrir detalhes no alerta"
     E clicar fora as recolhe
+
+  Cenário: Tempo agora corre em esteira, sem salto, e o fechar fica no canto
+    Dado as 20 principais cidades na faixa do tempo
+    Então a faixa corre sozinha e, ao fim da lista, recomeça sem salto nem pausa
+    E ao abrir a previsão do tempo o botão de fechar fica no canto superior direito, como no modal da ocorrência
 
   Cenário: Alertas e tempo passam para o lado sozinhos, sem barra de rolagem
     Dado que os alertas da previsão e o tempo agora não cabem na largura da tela
