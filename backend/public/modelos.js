@@ -335,15 +335,25 @@ const Modelos = (() => {
       }));
     }
 
-    const conferidos = d.conferencia || [];
+    // Com uma cidade escolhida a conferência é dela (ou dos demais municípios somados); sem esse dado, cai no estado.
+    const daCidade = cidade ? d.cidades?.conferencia?.[regiao] : undefined;
+    const conferidos = daCidade || d.conferencia || [];
     el("p-cartao-conferencia").hidden = !conferidos.length;
     const s = d.saude;
-    el("p-saude").hidden = !s || s.nivel === "ok";
-    if (s && s.nivel !== "ok") {
+    el("p-saude").hidden = Boolean(daCidade) || !s || s.nivel === "ok";
+    if (s && s.nivel !== "ok" && !daCidade) {
       el("p-saude").dataset.nivel = s.nivel === "alerta" ? "alto" : "atencao";
       el("p-saude").textContent = `${s.nivel === "alerta" ? "Atenção: o modelo está errando mais que o normal" : "O erro do modelo subiu"}. Nos últimos ${s.dias} dias o erro médio foi de ${numero(s.erroRecente)} por dia (no teste era ${numero(s.erroTeste)}) e ${s.acertosRecentes}% dos dias foram acertos. Pode ter mudado o padrão das ocorrências ou o site; vale rever o treino.`;
     }
-    el("p-placar").textContent = `Acertou ${conferidos.filter((c) => c.acertou).length} de ${conferidos.length} dias.${cidade ? ` A conferência é do estado inteiro; o modelo não é conferido por cidade (${cidade}).` : ""}`;
+    const acertos = conferidos.filter((c) => c.acertou).length;
+    const onde = propria ? `em ${cidade}` : "nos demais municípios somados";
+    el("p-placar").textContent = daCidade
+      ? `Acertou ${acertos} de ${conferidos.length} dias ${onde}.${propria ? "" : ` ${cidade} não tem previsão própria: o modelo prevê só as cidades mais movimentadas e soma o resto.`}`
+      : `Acertou ${acertos} de ${conferidos.length} dias.${cidade ? ` A conferência é do estado inteiro; este resultado ainda não traz a conferência por cidade (${cidade}).` : ""}`;
+    const simulada = 'Simulada" é a previsão recalculada para um dia passado, sem o modelo ver aquele dia no treino.';
+    el("p-regra-acerto").textContent = daCidade
+      ? `Acerto: diferença de até 10% do que aconteceu ou de 1 ocorrência, o que for maior: numa cidade pequena, errar por 1 ainda conta como acerto. "${simulada}`
+      : `Acerto: diferença de até 10% do que aconteceu, no estado inteiro. "${simulada}`;
     el("p-conferencia").replaceChildren(...conferidos.map((c) => {
       const linha = criar("tr");
       const dia = `${curto(c.dia)}${c.simulada ? " (simulada)" : ""}`;
@@ -360,7 +370,42 @@ const Modelos = (() => {
     const melhorDia = [...d.modelos].sort((a, b) => a.erroDiaEstado - b.erroDiaEstado)[0].nome;
     desenharAvaliacao(d);
     desenharHorizontes(d);
+    desenharCidades(d);
     el("p-nota").textContent = `Testado de ${d.teste[0].split("-").reverse().join("/")} a ${d.teste[1].split("-").reverse().join("/")}, dias que o modelo não viu. Quanto menor, melhor. O escolhido é o de menor desvio; no total diário do estado, quem erra menos é: ${melhorDia}.`;
+  }
+
+  // Cidade por cidade: onde o modelo acerta e onde não passa da média simples. Clicar numa cidade a escolhe como filtro.
+  function desenharCidades(d) {
+    const lista = d.cidades?.resumo || [];
+    el("p-cartao-cidades").hidden = !lista.length;
+    if (!lista.length) return;
+    const sinal = (n) => `${n > 0 ? "+" : ""}${numero(n)}`;
+    el("p-cidades").replaceChildren(...lista.map((c) => {
+      const linha = criar("tr");
+      const nome = criar("td");
+      if (c.nome === "DEMAIS") nome.textContent = "Demais municípios";
+      else {
+        const botao = criar("button", c.nome, "link");
+        botao.type = "button";
+        botao.title = `Ver os acertos e erros de ${c.nome}`;
+        botao.onclick = () => escolherCidade(c.nome);
+        nome.append(botao);
+      }
+      linha.append(nome, ...[numero(c.porDia), numero(c.erro), sinal(c.vies), numero(c.erroSimples), `${c.ganhoPct > 0 ? "+" : ""}${c.ganhoPct}%`, `${c.acertos}%`].map((t) => criar("td", t)));
+      if (c.ganhoPct <= 0) linha.dataset.fraco = "1";
+      return linha;
+    }));
+    const ganha = lista.filter((c) => c.ganhoPct > 0).length;
+    const periodo = d.cidades.periodo.map((x) => x.split("-").reverse().join("/"));
+    el("p-cidades-nota").textContent = `O modelo ganha da conta simples (a média do mesmo dia da semana nas últimas 8 semanas) em ${ganha} de ${lista.length}. Conferido de ${periodo[0]} a ${periodo[1]}, em dias que o modelo não viu, com o modelo por hora somado no dia de cada cidade, antes do ajuste ao total do dia do estado (que usa a previsão do tempo). Em vermelho, onde ele não ganha: ali vale mais a média simples. Cidades pequenas têm poucas ocorrências por dia, então o acaso pesa e o erro em ocorrências é pequeno mesmo quando o ganho é fraco. Acerto: diferença de até 10% ou de 1 ocorrência.`;
+  }
+
+  // O filtro do painel é o campo de município: preenche como se tivesse sido digitado e abre a conferência.
+  function escolherCidade(nome) {
+    const campo = el("municipio");
+    campo.value = nome;
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+    document.querySelector('#painel-previsao .sub-abas button[data-sub="acertos"]').click();
   }
 
   // O teste do modelo olha 2 dias à frente, mas o painel mostra 7: cada distância é conferida à parte, com o tempo que se previa então.

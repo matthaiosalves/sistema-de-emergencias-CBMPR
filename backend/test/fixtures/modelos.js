@@ -65,6 +65,20 @@ module.exports = {
             { dia: "2026-03-01", previsto: 290, real: 300, diferenca: -10, acertou: true, simulada: false },
             { dia: "2026-02-28", previsto: 400, real: 300, diferenca: 100, acertou: false, simulada: true },
         ],
+        cidades: {
+            periodo: ["2026-01-31", "2026-03-01"],
+            resumo: [
+                { nome: "DEMAIS", dias: 30, porDia: 88, erro: 9, vies: 1, erroSimples: 8, ganhoPct: -13, acertos: 55 },
+                { nome: "CASCAVEL", dias: 30, porDia: 20.4, erro: 3.1, vies: -0.4, erroSimples: 4.2, ganhoPct: 26, acertos: 70 },
+            ],
+            conferencia: {
+                CASCAVEL: [
+                    { dia: "2026-03-01", previsto: 21, real: 20, diferenca: 1, acertou: true, simulada: false },
+                    { dia: "2026-02-28", previsto: 15, real: 22, diferenca: -7, acertou: false, simulada: true },
+                ],
+                DEMAIS: [{ dia: "2026-03-01", previsto: 90, real: 88, diferenca: 2, acertou: true, simulada: false }],
+            },
+        },
         regioes: { PARANA: dias(300), CASCAVEL: dias(20), DEMAIS: dias(90) },
     },
     cobertura: {

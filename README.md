@@ -67,7 +67,7 @@ flowchart LR
 | **Aviso no celular** | mensagens no Discord, só com o que é novo |
 | **Histórico** | um banco local para estudar os dados |
 | **Análise** | padrões do ano, direto no painel |
-| **Previsão** | quantas ocorrências esperar, por cidade e hora, com a lista do que acertou e errou |
+| **Previsão** | quantas ocorrências esperar, por cidade e hora, com a lista do que acertou e errou, também por cidade |
 | **Ambulâncias** | estudo de onde colocar as bases e, com as bases de hoje, onde ainda falta cobertura |
 | **Contatos** | endereço e telefone de cada batalhão |
 

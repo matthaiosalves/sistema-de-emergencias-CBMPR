@@ -589,3 +589,7 @@ main:has(.area:not([data-aba="geral"]):not([data-aba="lista"])) > #tempo { displ
 
 /* O bairro só vale para a lista de ocorrências e o que sai dela (mapa e gráficos). */
 main:has(.area:not([data-aba="geral"], [data-aba="lista"], [data-aba="graficos"], [data-aba="mapa"])) #bairro { display: none; }
+/* Previsão › Modelos: cidades em que o modelo não ganha da média simples ficam em vermelho. */
+#p-cidades button.link { border: 0; padding: 0; background: none; color: var(--texto); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+#p-cidades tr[data-fraco] td { color: var(--n-alto); }
+#p-cidades tr[data-fraco] button.link { color: var(--n-alto); }

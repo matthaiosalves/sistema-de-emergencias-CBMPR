@@ -90,3 +90,5 @@ A página recebe as novidades por SSE (Server-Sent Events).
 - [x] SHAP por cidade e hora (biblioteca `shap`)
 - [x] Aba de configurações (Discord, webhook e intervalo), alerta que só fecha pelo ×, busca por qualquer campo, compartilhar no WhatsApp e sinal de ocorrência atualizada
 - [x] Acompanhamento do dia contra a previsão e tempo agora por município
+- [x] Acertos e erros por cidade e ranking de em quais cidades o modelo acerta
+- [ ] Explicar depois do dia por que o real fugiu do previsto (SHAP do dia passado, clima observado contra o previsto e o que subiu)

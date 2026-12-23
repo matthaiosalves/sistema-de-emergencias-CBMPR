@@ -8,6 +8,7 @@ import pandas as pd
 
 from cobertura import cenarios, cobrir, distancia_km, validar
 from avaliacao import avaliar, calibracao, metricas, por_segmento, referencias
+from cidades import acertou, conferir_cidades, por_cidade
 from conferencia import conferir, saude
 from experimentos import estatistica, final_ja_aberto, ler_ajustes, registrar, tentativas, veredito
 from horizontes import _erros_da_distancia, faixa_relativa, para_o_painel, por_horizonte, refinar
@@ -60,6 +61,12 @@ class Previsao(unittest.TestCase):
         # Os dias de teste viram previsões simuladas, para conferir com o que aconteceu.
         self.assertEqual(len(r["simuladas"]), 30)
         self.assertEqual(r["simuladas"][-1][0], "2026-07-19")
+        # Cada cidade também é conferida nesses dias: resumo para o painel e previsões simuladas por cidade.
+        nomes = {c["nome"] for c in r["cidades"]["resumo"]}
+        self.assertEqual(nomes, {"CASCAVEL", "TOLEDO"})
+        self.assertEqual(len(r["simuladasCidades"]["CASCAVEL"]), 30)
+        cascavel_resumo = next(c for c in r["cidades"]["resumo"] if c["nome"] == "CASCAVEL")
+        self.assertAlmostEqual(cascavel_resumo["porDia"], 4, delta=0.01)
 
 
 class Continuidade(unittest.TestCase):
@@ -93,6 +100,59 @@ class Conferencia(unittest.TestCase):
         self.assertEqual([x["dia"] for x in r], ["2026-07-02", "2026-07-01"])  # sem real, o dia 3 fica de fora
         self.assertEqual(r[1], {"dia": "2026-07-01", "previsto": 109.0, "real": 100, "diferenca": 9.0, "acertou": True, "simulada": False})
         self.assertEqual((r[0]["acertou"], r[0]["simulada"]), (False, True))
+
+
+class Cidades(unittest.TestCase):
+    def teste(self):
+        """Duas cidades em 4 dias, em duas horas: uma grande (10 por dia) e uma pequena (2 por dia)."""
+        dias = pd.date_range("2026-07-01", periods=4)
+        linhas = []
+        grande = {"previsto": [11, 9, 11, 9], "simples": [14, 14, 14, 14], "real": [10, 10, 10, 10]}
+        pequena = {"previsto": [3, 2, 4, 2], "simples": [2, 2, 2, 2], "real": [2, 2, 2, 2]}
+        for regiao, d in (("CURITIBA", grande), ("TOLEDO", pequena)):
+            for i, dia in enumerate(dias):
+                for hora in (8, 18):  # o dia é a soma das horas
+                    linhas.append((regiao, dia, hora, d["real"][i] / 2, d["previsto"][i] / 2, d["simples"][i] / 2))
+        return pd.DataFrame(linhas, columns=["regiao", "dia", "hora", "total", "previsto", "simples"])
+
+    def test_acerto_de_cidade_pequena_tolera_uma_ocorrencia(self):
+        self.assertTrue(acertou(3, 2))    # 50% de diferença, mas é só 1 ocorrência
+        self.assertFalse(acertou(4, 2))
+        self.assertTrue(acertou(109, 100))
+        self.assertFalse(acertou(120, 100))
+
+    def test_resume_o_erro_de_cada_cidade_contra_a_conta_simples(self):
+        resumo, _ = por_cidade(self.teste())
+        curitiba, toledo = resumo  # da que tem mais ocorrências por dia para a que tem menos
+        self.assertEqual((curitiba["nome"], toledo["nome"]), ("CURITIBA", "TOLEDO"))
+        self.assertEqual((curitiba["porDia"], curitiba["dias"]), (10, 4))
+        self.assertEqual((curitiba["erro"], curitiba["vies"]), (1, 0))
+        self.assertEqual(curitiba["erroSimples"], 4)
+        self.assertEqual(curitiba["ganhoPct"], 75)
+        self.assertEqual(curitiba["acertos"], 100)
+        # Em Toledo o modelo erra mais que a média simples, e isso precisa aparecer.
+        self.assertEqual((toledo["erro"], toledo["erroSimples"]), (0.75, 0))
+        self.assertLess(toledo["ganhoPct"], 0)
+        self.assertEqual(toledo["acertos"], 75)
+
+    def test_devolve_a_previsao_simulada_de_cada_cidade(self):
+        _, simuladas = por_cidade(self.teste())
+        self.assertEqual(simuladas["TOLEDO"], [("2026-07-01", 3.0), ("2026-07-02", 2.0), ("2026-07-03", 4.0), ("2026-07-04", 2.0)])
+
+    def test_conferencia_usa_a_previsao_guardada_antes_do_dia_e_conta_dia_sem_nada(self):
+        reais = {"TOLEDO": {"2026-07-01": 2, "2026-07-02": 0, "2026-07-03": 5}}
+        r = conferir_cidades({"TOLEDO": [("2026-07-01", 3.0)]}, {"TOLEDO": [("2026-07-01", 9.0), ("2026-07-02", 1.0)]}, reais)
+        toledo = r["TOLEDO"]
+        self.assertEqual([x["dia"] for x in toledo], ["2026-07-02", "2026-07-01"])  # sem previsão, o dia 3 fica de fora
+        self.assertEqual(toledo[1], {"dia": "2026-07-01", "previsto": 3.0, "real": 2, "diferenca": 1.0, "acertou": True, "simulada": False})
+        self.assertEqual((toledo[0]["real"], toledo[0]["acertou"], toledo[0]["simulada"]), (0, True, True))  # 1 de diferença num dia vazio
+
+    def test_conferencia_guarda_so_os_dias_mais_recentes(self):
+        simuladas = [(f"2026-07-{d:02d}", 2.0) for d in range(1, 21)]
+        reais = {"TOLEDO": {dia: 2 for dia, _ in simuladas}}
+        r = conferir_cidades({}, {"TOLEDO": simuladas}, reais, limite=5)
+        self.assertEqual([x["dia"] for x in r["TOLEDO"]][0], "2026-07-20")
+        self.assertEqual(len(r["TOLEDO"]), 5)
 
 
 class Saude(unittest.TestCase):

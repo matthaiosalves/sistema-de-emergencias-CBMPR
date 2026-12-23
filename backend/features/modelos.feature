@@ -79,9 +79,27 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Então fica guardada a versão do modelo, junto com cada previsão feita, sem apagar as anteriores
 
   Cenário: Ver os acertos e erros com um município filtrado
-    Dado que filtrei um município
+    Dado que filtrei um município com previsão própria
     Quando abro Acertos e erros
-    Então continuo vendo a lista, com o aviso de que a conferência é do estado inteiro
+    Então vejo previsto, aconteceu e resultado daquele município, não os do estado
+    E a regra de acerto avisa que numa cidade pequena errar por 1 ocorrência ainda conta como acerto
+
+  Cenário: Município sem previsão própria é conferido junto com os demais
+    Dado que filtrei um município sem previsão própria
+    Quando abro Acertos e erros
+    Então vejo a conferência dos demais municípios somados, com esse aviso
+
+  Cenário: Saber em quais cidades o modelo acerta
+    Dado que cada cidade foi conferida em dias que o modelo não viu
+    Quando abro Modelos
+    Então vejo, por cidade, quantas ocorrências por dia, o erro, o viés, o erro da conta simples e o ganho
+    E as cidades em que o modelo não ganha da conta simples ficam marcadas
+    E ao clicar numa cidade ela vira o filtro e abro Acertos e erros
+
+  Cenário: Guardar a previsão de cada cidade
+    Quando o modelo registra uma previsão
+    Então fica guardado o total previsto de cada cidade para cada dia futuro
+    E depois que o dia passa a conferência da cidade usa a previsão guardada antes do dia
 
   Cenário: Testar com o tempo se as bases escolhidas continuam valendo
     Quando abro Ambulâncias

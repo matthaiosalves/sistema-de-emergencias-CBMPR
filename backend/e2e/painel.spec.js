@@ -1332,6 +1332,65 @@ test("Cenário: Avaliar o modelo contra referências simples", async ({ page }) 
     await expect(previsao.locator("#p-versao")).toContainText("01/03/2026");
 });
 
+test("Cenário: Ver os acertos e erros com um município filtrado", async ({ page }) => {
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    const previsao = page.locator("#painel-previsao");
+    await page.getByLabel("Município").fill("CASCAVEL");
+    await previsao.getByRole("button", { name: "Acertos e erros" }).click();
+    // A lista é da cidade, não do estado: 21 previstos e 20 reais, e não os 290 e 300 do Paraná.
+    await expect(previsao.locator("#p-conferencia tr")).toHaveCount(2);
+    await expect(previsao.locator("#p-conferencia tr").first()).toContainText("21");
+    await expect(previsao.locator("#p-conferencia tr").first()).toContainText("Acertou");
+    await expect(previsao.locator("#p-conferencia tr").nth(1)).toContainText("Errou");
+    await expect(previsao.locator("#p-conferencia tr").nth(1)).toContainText("simulada");
+    await expect(previsao.locator("#p-placar")).toContainText("Acertou 1 de 2 dias em CASCAVEL");
+    await expect(previsao.locator("#p-placar")).not.toContainText("estado inteiro");
+    // O estado inteiro não ganha o aviso de cidade, e a regra de acerto muda para cidades pequenas.
+    await expect(previsao.locator("#p-regra-acerto")).toContainText("1 ocorrência");
+    await page.getByLabel("Município").fill("");
+    await expect(previsao.locator("#p-conferencia tr").first()).toContainText("290");
+    await expect(previsao.locator("#p-regra-acerto")).not.toContainText("1 ocorrência");
+    // O aviso de saúde do modelo é do estado: some quando a lista é de uma cidade.
+    await page.getByLabel("Município").fill("CASCAVEL");
+    await expect(previsao.locator("#p-saude")).toBeHidden();
+});
+
+test("Cenário: Município sem previsão própria é conferido junto com os demais", async ({ page }) => {
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    const previsao = page.locator("#painel-previsao");
+    await page.getByLabel("Município").fill("MARINGA");
+    await previsao.getByRole("button", { name: "Acertos e erros" }).click();
+    await expect(previsao.locator("#p-conferencia tr")).toHaveCount(1);
+    await expect(previsao.locator("#p-placar")).toContainText("demais municípios somados");
+    await expect(previsao.locator("#p-placar")).toContainText("MARINGA não tem previsão própria");
+});
+
+test("Cenário: Saber em quais cidades o modelo acerta", async ({ page }) => {
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    const previsao = page.locator("#painel-previsao");
+    await previsao.getByRole("button", { name: "Modelos" }).click();
+    const linhas = previsao.locator("#p-cidades tr");
+    await expect(linhas).toHaveCount(2);
+    // Da mais movimentada para a menos, com ocorrências por dia, erro, viés, conta simples e ganho.
+    await expect(linhas.first()).toContainText("Demais municípios");
+    await expect(linhas.nth(1)).toContainText("CASCAVEL");
+    await expect(linhas.nth(1)).toContainText("20,4");
+    await expect(linhas.nth(1)).toContainText("3,1");
+    await expect(linhas.nth(1)).toContainText("-0,4");
+    await expect(linhas.nth(1)).toContainText("4,2");
+    await expect(linhas.nth(1)).toContainText("+26%");
+    await expect(linhas.nth(1)).toContainText("70%");
+    // Quem não ganha da conta simples fica marcado.
+    await expect(linhas.first()).toHaveAttribute("data-fraco", "1");
+    await expect(linhas.nth(1)).not.toHaveAttribute("data-fraco", "1");
+    await expect(previsao.locator("#p-cidades-nota")).toContainText("1 de 2");
+    // Clicar na cidade filtra o painel e abre Acertos e erros.
+    await linhas.nth(1).getByRole("button", { name: "CASCAVEL" }).click();
+    await expect(page.getByLabel("Município")).toHaveValue("CASCAVEL");
+    await expect(previsao.getByRole("button", { name: "Acertos e erros" })).toHaveAttribute("aria-pressed", "true");
+    await expect(previsao.locator("#p-placar")).toContainText("CASCAVEL");
+});
+
 test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
     await page.getByRole("tab", { name: "Previsão" }).click();
     const previsao = page.locator("#painel-previsao");
@@ -1391,9 +1450,9 @@ test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
 
     await page.getByLabel("Município").fill("CASCAVEL");
     await expect(previsao.locator("#p-resumo")).toContainText("CASCAVEL");
-    // Acertos e erros seguem aparecendo (do estado inteiro), com o aviso de que não são da cidade.
+    // Acertos e erros passam a ser os da cidade (veja os cenários próprios abaixo).
     await expect(previsao.locator("#p-cartao-conferencia")).toBeAttached();
-    await expect(previsao.locator("#p-placar")).toContainText("estado inteiro");
+    await expect(previsao.locator("#p-placar")).not.toContainText("estado inteiro");
     // Numa cidade o quadro vem do SHAP do modelo por hora: o dia inteiro e, ao clicar numa barra, aquela hora.
     await expect(previsao.locator("#p-porque")).toContainText("Mesmo dia da semana nas últimas 8 semanas");
     await expect(previsao.locator("#p-titulo-porque")).toContainText("CASCAVEL");

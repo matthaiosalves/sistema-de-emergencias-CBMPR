@@ -7,6 +7,8 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import PoissonRegressor
 from sklearn.metrics import mean_poisson_deviance
 
+from cidades import por_cidade
+
 SEMANAS = 8
 HORIZONTE = 7  # todas as variáveis olham pelo menos 7 dias para trás
 
@@ -177,9 +179,10 @@ def prever(dados, cidades=50, dias_teste=60):
     corte = conhecido.dia.max() - pd.Timedelta(days=dias_teste)
     treino, teste = conhecido[conhecido.dia <= corte], conhecido[conhecido.dia > corte]
 
-    resultados, diarios = [], {}
+    resultados, diarios, previstos = [], {}, {}
     for nome, modelo in MODELOS:
         previsto = np.clip(modelo(treino)(teste), 1e-6, None)
+        previstos[nome] = previsto
         por_dia = teste.assign(previsto=previsto).groupby("dia")[["total", "previsto"]].sum()
         diarios[nome] = por_dia.previsto
         resultados.append({
@@ -201,8 +204,12 @@ def prever(dados, cidades=50, dias_teste=60):
 
     horas = explicar_horas(predizer, conhecido, futuro) if escolhido != "Poisson com correção de erros" else None
 
+    resumo, simuladas_cidades = por_cidade(teste.assign(previsto=previstos[escolhido], simples=teste.media_semana)[["regiao", "dia", "hora", "total", "previsto", "simples"]])
+
     return {
         "horas": horas,
+        "cidades": {"periodo": [teste.dia.min().strftime("%Y-%m-%d"), teste.dia.max().strftime("%Y-%m-%d")], "resumo": resumo},
+        "simuladasCidades": simuladas_cidades,
         "teste": [teste.dia.min().strftime("%Y-%m-%d"), teste.dia.max().strftime("%Y-%m-%d")],
         "modelos": resultados,
         "escolhido": escolhido,

@@ -13,6 +13,7 @@ import pandas as pd
 import psycopg
 
 from avaliacao import avaliar
+from cidades import conferir_cidades
 from cobertura import cenarios, validar
 from conferencia import conferir, saude
 from gravidade import prever_gravidade
@@ -34,7 +35,11 @@ ALTER TABLE modelos.previsoes ADD COLUMN IF NOT EXISTS versao text;
 -- Cada previsão feita, sem apagar as anteriores: dá para comparar versões do modelo e o erro por antecedência.
 CREATE TABLE IF NOT EXISTS modelos.previsoes_historico (
     dia date NOT NULL, feito_em timestamptz NOT NULL DEFAULT now(), total real NOT NULL,
-    modelo text NOT NULL, versao text NOT NULL, PRIMARY KEY (dia, feito_em))
+    modelo text NOT NULL, versao text NOT NULL, PRIMARY KEY (dia, feito_em));
+-- O total previsto de cada cidade para cada dia, para conferir depois com o que aconteceu ali.
+CREATE TABLE IF NOT EXISTS modelos.previsoes_cidade (
+    dia date NOT NULL, regiao text NOT NULL, total real NOT NULL, feito_em timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (dia, regiao))
 """
 
 
@@ -92,6 +97,33 @@ def registrar(conexao, previsao, dados, hoje):
     em_uso = previsao.get("escolhidoDia", previsao["escolhido"])
     erro_teste = next(m["erroDiaEstado"] for m in previsao["modelos"] if m["nome"] == em_uso)
     previsao["saude"] = saude(previsao["conferencia"], erro_teste)
+    registrar_cidades(conexao, previsao, dados, hoje)
+
+
+DIAS_CONFERENCIA_CIDADE = 30
+
+
+def registrar_cidades(conexao, previsao, dados, hoje):
+    """Guarda a previsão de cada cidade para os dias futuros e confere os dias que já passaram, cidade por cidade."""
+    simuladas = previsao.pop("simuladasCidades", {})
+    regioes = [r for r in previsao["regioes"] if r != "PARANA"]
+    for regiao in regioes:
+        for dia in previsao["regioes"][regiao]:
+            if dia["dia"] > str(hoje):
+                conexao.execute(
+                    "INSERT INTO modelos.previsoes_cidade (dia, regiao, total) VALUES (%s, %s, %s) "
+                    "ON CONFLICT (dia, regiao) DO UPDATE SET total = EXCLUDED.total, feito_em = now()",
+                    (dia["dia"], regiao, dia["total"]))
+    if "cidades" not in previsao:
+        return
+    registradas = {}
+    for dia, regiao, total in conexao.execute("SELECT dia, regiao, total FROM modelos.previsoes_cidade WHERE dia < %s", (hoje,)):
+        registradas.setdefault(regiao, []).append((str(dia), total))
+    # Cidade sem nenhuma ocorrência num dia também conta (real 0): por isso a tabela traz todos os dias.
+    regiao_de = dados.municipio.where(dados.municipio.isin(regioes), "DEMAIS")
+    tabela = dados.assign(regiao=regiao_de).groupby(["regiao", "dia"]).size().unstack(fill_value=0)
+    reais = {regiao: {str(d): int(n) for d, n in linha.items()} for regiao, linha in tabela.iterrows()}
+    previsao["cidades"]["conferencia"] = conferir_cidades(registradas, simuladas, reais, DIAS_CONFERENCIA_CIDADE)
 
 
 NOME_DIARIO = "Diário com previsão do tempo"
