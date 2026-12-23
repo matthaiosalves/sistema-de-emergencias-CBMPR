@@ -12,6 +12,7 @@ const Modelos = (() => {
   let cidade = "";
   let escolhido = 0;
   let horaEscolhida = null;
+  let diaPassado = null;
   let grafico = null;
   let mapa = null;
   let camada = null;
@@ -359,8 +360,20 @@ const Modelos = (() => {
       const dia = `${curto(c.dia)}${c.simulada ? " (simulada)" : ""}`;
       const diferenca = `${c.diferenca > 0 ? "+" : ""}${numero(c.diferenca)}`;
       linha.append(...[dia, numero(c.previsto), numero(c.real), diferenca, c.acertou ? "✔ Acertou" : "✖ Errou"].map((t) => criar("td", t)));
+      // O dia que o modelo sabe explicar abre o porquê ao clicar (só no estado: a explicação é do total do dia).
+      if (!daCidade && d.passado?.[c.dia]) {
+        linha.dataset.dia = c.dia;
+        linha.tabIndex = 0;
+        linha.title = "Clique para ver por que o dia deu esse resultado";
+        linha.setAttribute("aria-selected", String(c.dia === diaPassado));
+        const abrir = () => { diaPassado = diaPassado === c.dia ? null : c.dia; desenharPrevisao(); };
+        linha.onclick = abrir;
+        linha.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(); } };
+      }
       return linha;
     }));
+    el("p-dica-passado").textContent = !daCidade && d.passado ? "Clique num dia da lista para ver por que ele deu esse resultado." : "";
+    desenharPassado(d, daCidade ? undefined : conferidos.find((c) => c.dia === diaPassado));
 
     el("p-modelos").replaceChildren(...d.modelos.map((m) => {
       const linha = criar("tr");
@@ -372,6 +385,49 @@ const Modelos = (() => {
     desenharHorizontes(d);
     desenharCidades(d);
     el("p-nota").textContent = `Testado de ${d.teste[0].split("-").reverse().join("/")} a ${d.teste[1].split("-").reverse().join("/")}, dias que o modelo não viu. Quanto menor, melhor. O escolhido é o de menor desvio; no total diário do estado, quem erra menos é: ${melhorDia}.`;
+  }
+
+  // O dia que já passou: o que o modelo levou em conta, o que o tempo explica e o que ficou fora do normal.
+  function desenharPassado(d, c) {
+    const p = c && d.passado?.[c.dia];
+    el("p-cartao-passado").hidden = !p;
+    if (!p) return;
+    const sinal = (n) => `${n > 0 ? "+" : ""}${numero(n)}`;
+    const erro = c.real - c.previsto; // positivo: aconteceu mais que o previsto
+    el("p-titulo-passado").textContent = `Por que ${porExtenso(c.dia)} deu ${numero(c.real)} ocorrências?`;
+    const frases = [];
+    const pct = c.real ? Math.round((Math.abs(erro) / c.real) * 100) : 0;
+    frases.push(Math.abs(erro) < 0.5
+      ? `O modelo previu ${numero(c.previsto)} e aconteceram ${numero(c.real)}: acertou em cheio.`
+      : `O modelo previu ${numero(c.previsto)} e aconteceram ${numero(c.real)}: ficou ${numero(Math.round(Math.abs(erro) * 10) / 10)} ${erro > 0 ? "abaixo" : "acima"} do que houve (${pct}%).`);
+    // A previsão guardada antes do dia pode diferir da recalculada (o modelo é retreinado): a explicação é da recalculada.
+    const refeita = Math.abs(c.previsto - p.previsto) >= 1;
+    if (refeita) frases.push(`Recalculando com o que se sabia na véspera, o modelo chega a ${numero(p.previsto)}, e a explicação abaixo é desse número (a previsão guardada na época foi ${numero(c.previsto)}).`);
+    const motivos = p.fatores.map((f) => `${f.nome}${f.detalhe ? ` (${f.detalhe})` : ""} ${sinal(f.efeito)}`).join("; ");
+    frases.push(`O normal para esse dia da semana era cerca de ${numero(p.tipico)}.${motivos ? ` Na hora de prever, pesaram mais: ${motivos}.` : ""}`);
+    const t = p.tempo || {};
+    const partes = [];
+    if (t.chuva) partes.push(`previa-se chuva de ${numero(t.chuva.previsto)} mm e ${t.chuva.real > 0 ? `choveu ${numero(t.chuva.real)} mm` : "não choveu"}`);
+    if (t.temperatura) partes.push(`a máxima prevista era ${numero(t.temperatura.previsto)} °C e foi ${numero(t.temperatura.real)} °C`);
+    if (t.rajada) partes.push(`as rajadas previstas eram ${numero(t.rajada.previsto)} km/h e foram ${numero(t.rajada.real)} km/h`);
+    if (partes.length) frases.push(`O tempo: ${partes.join("; ")}.`);
+    const resto = c.real - p.previsto; // o que sobra contra a previsão recalculada, a que o tempo real ajuda a explicar
+    if (Math.abs(resto) >= 0.5) {
+      const mesmoLado = Math.sign(p.efeitoTempo) === Math.sign(resto) && Math.abs(p.efeitoTempo) >= 0.5;
+      const explicado = Math.min(Math.abs(p.efeitoTempo), Math.abs(resto));
+      frases.push(mesmoLado
+        ? `Com o tempo que de fato fez, o modelo teria previsto ${numero(p.comTempoReal)} (${sinal(p.efeitoTempo)}): o tempo explica ${numero(Math.round(explicado))} dos ${numero(Math.round(Math.abs(resto)))} de diferença${Math.abs(p.efeitoTempo) > Math.abs(resto) ? ", e até passaria" : ""}. O resto vem de algo que o modelo não vê.`
+        : `Com o tempo que de fato fez, o modelo teria previsto ${numero(p.comTempoReal)}: o tempo não ajuda a explicar a diferença, que vem de algo que o modelo não vê.`);
+    }
+    const lista = (itens) => itens.map((i) => `${i.nome} ${i.real} (normal ${i.normal})`).join(", ");
+    const todos = [...(p.grupos || []), ...(p.cidades || [])];
+    const acima = (p.grupos || []).filter((i) => i.real > i.normal).concat((p.cidades || []).filter((i) => i.real > i.normal));
+    const abaixo = (p.grupos || []).filter((i) => i.real < i.normal).concat((p.cidades || []).filter((i) => i.real < i.normal));
+    if (acima.length) frases.push(`Acima do normal: ${lista(acima)}.`);
+    if (abaixo.length) frases.push(`Abaixo do normal: ${lista(abaixo)}.`);
+    if (!todos.length) frases.push("Nenhum tipo de ocorrência nem cidade se afastou do normal para esse dia da semana.");
+    el("p-passado").replaceChildren(...frases.map((f) => criar("li", f)));
+    el("p-passado-nota").textContent = "É a previsão recalculada com o que se sabia na véspera. O normal é a média do mesmo dia da semana nas 8 semanas anteriores. Isso explica o que mudou nos números e o que o modelo usou, mas não prova a causa: um evento, uma obra ou um feriado local podem pesar sem aparecer aqui.";
   }
 
   // Cidade por cidade: onde o modelo acerta e onde não passa da média simples. Clicar numa cidade a escolhe como filtro.

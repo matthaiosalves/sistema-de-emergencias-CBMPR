@@ -10,6 +10,7 @@ from cobertura import cenarios, cobrir, distancia_km, validar
 from avaliacao import avaliar, calibracao, metricas, por_segmento, referencias
 from cidades import acertou, conferir_cidades, por_cidade
 from conferencia import conferir, saude
+from subiu import o_que_subiu
 from experimentos import estatistica, final_ja_aberto, ler_ajustes, registrar, tentativas, veredito
 from horizontes import _erros_da_distancia, faixa_relativa, para_o_painel, por_horizonte, refinar
 from gravidade import esperado, faixa_poisson, prever_gravidade, proporcoes
@@ -153,6 +154,62 @@ class Cidades(unittest.TestCase):
         r = conferir_cidades({}, {"TOLEDO": simuladas}, reais, limite=5)
         self.assertEqual([x["dia"] for x in r["TOLEDO"]][0], "2026-07-20")
         self.assertEqual(len(r["TOLEDO"]), 5)
+
+
+class PorQueDeuAssim(unittest.TestCase):
+    """Cenário: Entender por que um dia que já passou deu aquele resultado."""
+
+    def dados(self):
+        dias = pd.date_range("2025-01-01", periods=300)
+        indice = pd.date_range("2025-01-01", periods=307)
+        chuva = pd.Series([30.0 if i % 5 == 0 else 0.0 for i in range(307)], index=indice)
+        clima = pd.DataFrame({"chuva": chuva, "temperatura": 25.0, "rajada": 20.0})
+        total = pd.Series([150.0 if chuva[d] else 100.0 for d in dias], index=dias)
+        return total, clima
+
+    def test_explica_o_dia_passado_e_quanto_o_tempo_pesou(self):
+        total, clima = self.dados()
+        vespera = clima.copy()
+        vespera["chuva"] = 0.0  # a previsão do tempo da véspera não viu a chuva que veio
+        r = prever_diario(total, clima, vespera, dias_teste=30, explicar=10)
+        passado = r["passado"]
+        self.assertEqual(len(passado), 10)
+        dia = max(passado)
+        self.assertEqual(dia, str(total.index[-1].date()))
+        e = passado[dia]
+        self.assertEqual(e["previsto"], r["teste"][dia])
+        # Dia de chuva (índice múltiplo de 5): com o tempo real o modelo prevê mais, e a diferença é o efeito do tempo.
+        chuvoso = next(d for d in sorted(passado) if clima.chuva[d] > 0)
+        c = passado[chuvoso]
+        self.assertEqual(c["tempo"]["chuva"], {"previsto": 0.0, "real": 30.0})
+        self.assertGreater(c["comTempoReal"], c["previsto"] + 5)
+        self.assertAlmostEqual(c["efeitoTempo"], c["comTempoReal"] - c["previsto"], delta=0.11)
+        self.assertTrue(all(not f["nivel"] for f in c["fatores"]) and len(c["fatores"]) <= 5)
+
+    def test_o_tempo_real_nao_muda_a_previsao_do_dia(self):
+        total, clima = self.dados()
+        vespera = clima.copy()
+        sem = prever_diario(total, clima, vespera, dias_teste=30)["teste"]
+        com = prever_diario(total, clima, vespera, dias_teste=30, explicar=30)["teste"]
+        self.assertEqual(sem, com)
+
+    def test_aponta_o_que_ficou_acima_e_abaixo_do_normal(self):
+        dias = pd.date_range("2026-01-01", periods=70)
+        linhas = []
+        for d in dias:
+            linhas += [(d.date(), "CURITIBA", "APH")] * 10 + [(d.date(), "TOLEDO", "Incêndio")] * 4
+        alvo = dias[-1]
+        linhas += [(alvo.date(), "CURITIBA", "APH")] * 6   # 6 a mais de atendimento médico em Curitiba
+        linhas = [l for l in linhas if not (l[0] == alvo.date() and l[1] == "TOLEDO")]  # e nenhum incêndio em Toledo
+        r = o_que_subiu(pd.DataFrame(linhas, columns=["dia", "municipio", "grupo"]), dias=3)
+        e = r[str(alvo.date())]
+        self.assertEqual(e["grupos"][0], {"nome": "APH", "real": 16, "normal": 10})
+        self.assertEqual(e["grupos"][1], {"nome": "Incêndio", "real": 0, "normal": 4})
+        self.assertEqual(e["cidades"][0], {"nome": "CURITIBA", "real": 16, "normal": 10})
+        self.assertEqual(len(r), 3)
+        self.assertNotIn(str(dias[-4].date()), r)
+        # Dia igual ao normal não traz nada.
+        self.assertEqual(r[str(dias[-2].date())], {"grupos": [], "cidades": []})
 
 
 class Saude(unittest.TestCase):

@@ -21,6 +21,7 @@ from horizontes import DIAS_TESTE as DIAS_HORIZONTES, para_o_painel, por_horizon
 from diario import ALFA_VIES, MEIA_VIDA_DIAS, VERSAO_MODELO, ajustar, alertas, prever_diario, prever_grupos
 import clima
 from previsao import prever, recorte_continuo
+from subiu import o_que_subiu
 
 PASTA = os.path.dirname(os.path.abspath(__file__))
 MUNICIPIOS = os.environ.get("MUNICIPIOS_JSON", os.path.join(PASTA, "..", "backend", "src", "municipios-pr.json"))
@@ -128,6 +129,7 @@ def registrar_cidades(conexao, previsao, dados, hoje):
 
 NOME_DIARIO = "Diário com previsão do tempo"
 DIAS_VALIDACAO = 60
+DIAS_EXPLICADOS = 30  # dias passados que o painel sabe explicar
 DIAS_AVALIACAO = 365  # um ano de dias que o modelo não viu, para compará-lo com as referências
 
 
@@ -138,7 +140,7 @@ def com_clima(previsao, dados, hoje):
     try:
         total = pd.to_datetime(dados.dia).value_counts().sort_index().asfreq("D", fill_value=0).astype(float)
         observado, na_vespera = clima.buscar(total.index[0].date(), hoje, dias_teste=DIAS_AVALIACAO)
-        diario = prever_diario(total, observado, na_vespera)
+        diario = prever_diario(total, observado, na_vespera, explicar=DIAS_EXPLICADOS)
         grupos = prever_grupos(dados, observado, na_vespera)
     except Exception as erro:  # sem internet ou serviço fora: fica o modelo por hora
         print(f"Sem o clima: {erro}", file=sys.stderr)
@@ -166,6 +168,13 @@ def com_clima(previsao, dados, hoje):
         previsao["versao"] = {"modelo": VERSAO_MODELO, "meiaVidaDias": MEIA_VIDA_DIAS, "alfaVies": ALFA_VIES,
                               "treinadoAte": str(total.index[-1].date()), "dias": int(len(total))}
         previsao["simuladas"] = list(diario["teste"].items())
+        previsao["passado"] = diario["passado"]
+        try:  # o que ficou acima ou abaixo do normal vem direto do banco: é um extra
+            for dia, subiu in o_que_subiu(dados, DIAS_EXPLICADOS).items():
+                if dia in previsao["passado"]:
+                    previsao["passado"][dia].update(subiu)
+        except Exception as erro:
+            print(f"Sem o que subiu: {erro}", file=sys.stderr)
         previsao["explicacao"] = diario["explicacao"]
         previsao["intervalos"] = diario["intervalos"]
         previsao["alertas"] = alertas(diario["explicacao"])

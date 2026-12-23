@@ -65,6 +65,19 @@ module.exports = {
             { dia: "2026-03-01", previsto: 290, real: 300, diferenca: -10, acertou: true, simulada: false },
             { dia: "2026-02-28", previsto: 400, real: 300, diferenca: 100, acertou: false, simulada: true },
         ],
+        passado: {
+            "2026-02-28": {
+                previsto: 395, comTempoReal: 395, efeitoTempo: 0, tipico: 300, tempo: { chuva: { previsto: 0, real: 0 } },
+                fatores: [], grupos: [], cidades: [],
+            },
+            "2026-03-01": {
+                previsto: 290, comTempoReal: 304, efeitoTempo: 14, tipico: 280,
+                tempo: { chuva: { previsto: 2, real: 18 }, temperatura: { previsto: 27, real: 28.5 }, rajada: { previsto: 30, real: 42 } },
+                fatores: [{ nome: "Dia da semana", detalhe: "domingo", efeito: -12.4, nivel: false }, { nome: "Chuva prevista", detalhe: "2,0 mm", efeito: 3.1, nivel: false }],
+                grupos: [{ nome: "APH", real: 130, normal: 112 }, { nome: "Incêndio", real: 6, normal: 11 }],
+                cidades: [{ nome: "CURITIBA", real: 60, normal: 50 }, { nome: "LONDRINA", real: 8, normal: 14 }],
+            },
+        },
         cidades: {
             periodo: ["2026-01-31", "2026-03-01"],
             resumo: [

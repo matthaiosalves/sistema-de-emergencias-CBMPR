@@ -593,3 +593,6 @@ main:has(.area:not([data-aba="geral"], [data-aba="lista"], [data-aba="graficos"]
 #p-cidades button.link { border: 0; padding: 0; background: none; color: var(--texto); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 #p-cidades tr[data-fraco] td { color: var(--n-alto); }
 #p-cidades tr[data-fraco] button.link { color: var(--n-alto); }
+/* Acertos e erros: o dia que se explica ao clicar. */
+#p-conferencia tr[data-dia] { cursor: pointer; }
+#p-conferencia tr[data-dia]:hover, #p-conferencia tr[data-dia][aria-selected=true] { background: var(--realce); }

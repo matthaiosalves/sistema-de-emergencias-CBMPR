@@ -189,7 +189,27 @@ def intervalos(total, teste, adiante, nivel=0.8):
     return saida
 
 
-def prever_diario(total, clima, previsto_na_vespera, dias_teste=60):
+def _explicar_passado(total, clima, na_vespera, x, treino, bloco, previstos, detalhe, depois_de):
+    """Por que o modelo previu aquele número para um dia que já passou e quanto o tempo pesou na diferença.
+
+    Só explicação: a previsão do dia continua feita com o tempo que se previa na véspera. O tempo que de fato fez entra
+    apenas aqui, numa segunda conta ("e se o tempo previsto fosse o real?"), para medir o quanto ele explica."""
+    com_tempo_real = _prever(pd.concat([x.loc[treino], x.loc[bloco]]), total, treino, bloco)[0]
+    saida = {}
+    for j, dia in enumerate(bloco):
+        if dia <= depois_de:
+            continue
+        tempo = {c: {"previsto": round(float(na_vespera.loc[dia, c]), 1), "real": round(float(clima.loc[dia, c]), 1)}
+                 for c in ("chuva", "temperatura", "rajada") if c in clima and c in na_vespera}
+        saida[str(dia.date())] = {
+            "previsto": round(float(previstos[j]), 1), "comTempoReal": round(float(com_tempo_real[j]), 1),
+            "efeitoTempo": round(float(com_tempo_real[j] - previstos[j]), 1), "tempo": tempo,
+            "tipico": detalhe[j]["tipico"], "fatores": [f for f in detalhe[j]["fatores"] if not f["nivel"]][:5],
+        }
+    return saida
+
+
+def prever_diario(total, clima, previsto_na_vespera, dias_teste=60, explicar=0):
     futuro = pd.date_range(total.index[-1] + pd.Timedelta(days=1), periods=7)
     serie = total.reindex(total.index.append(futuro))
 
@@ -199,12 +219,15 @@ def prever_diario(total, clima, previsto_na_vespera, dias_teste=60):
     na_vespera.update(previsto_na_vespera)
     previsto = _variaveis(serie, na_vespera, ANTECEDENCIA_TESTE).loc[x.index]
     dias = x.index[-dias_teste:]
-    teste = {}
+    teste, passado = {}, {}
     for i in range(0, len(dias), 7):
         bloco = dias[i:i + 7]
         treino = x.index[x.index <= bloco[0] - pd.Timedelta(days=ANTECEDENCIA_TESTE)]
         junto = pd.concat([x.loc[treino], previsto.loc[bloco]])
-        teste.update(zip(bloco, _prever(junto, total, treino, bloco)[0]))
+        previstos, detalhe = _prever(junto, total, treino, bloco)
+        teste.update(zip(bloco, previstos))
+        if explicar and bloco[-1] > dias[-1] - pd.Timedelta(days=explicar):
+            passado.update(_explicar_passado(total, clima, na_vespera, x, treino, bloco, previstos, detalhe, dias[-1] - pd.Timedelta(days=explicar)))
 
     adiante, explicacao = {}, {}
     for h, dia in enumerate(futuro, start=1):
@@ -218,8 +241,11 @@ def prever_diario(total, clima, previsto_na_vespera, dias_teste=60):
     texto = lambda d: {k.strftime("%Y-%m-%d"): round(float(v), 1) for k, v in d.items()}
     erro = float(np.mean([abs(total[d] - v) for d, v in teste.items()]))
     explicacao = {d.strftime("%Y-%m-%d"): e for d, e in explicacao.items()}
-    return {"futuro": texto(adiante), "teste": texto(teste), "erro": round(erro, 1), "explicacao": explicacao,
-            "intervalos": intervalos(total, teste, adiante)}
+    saida = {"futuro": texto(adiante), "teste": texto(teste), "erro": round(erro, 1), "explicacao": explicacao,
+             "intervalos": intervalos(total, teste, adiante)}
+    if explicar:
+        saida["passado"] = passado
+    return saida
 
 
 def ajustar(previsao, totais):

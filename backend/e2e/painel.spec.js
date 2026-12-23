@@ -1355,6 +1355,39 @@ test("Cenário: Ver os acertos e erros com um município filtrado", async ({ pag
     await expect(previsao.locator("#p-saude")).toBeHidden();
 });
 
+test("Cenário: Entender por que um dia que já passou deu aquele resultado", async ({ page }) => {
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    const previsao = page.locator("#painel-previsao");
+    await previsao.getByRole("button", { name: "Acertos e erros" }).click();
+    const cartao = previsao.locator("#p-cartao-passado");
+    await expect(cartao).toBeHidden();
+    // Só o dia que o modelo sabe explicar é clicável.
+    await expect(previsao.locator("#p-conferencia tr[data-dia]")).toHaveCount(2);
+    await previsao.locator("#p-conferencia tr[data-dia]").first().click();
+    await expect(cartao).toBeVisible();
+    await expect(cartao.locator("h2")).toContainText("Por que domingo, 01/03");
+    const texto = cartao.locator("#p-passado");
+    await expect(texto).toContainText("previu 290 e aconteceram 300");
+    await expect(texto).toContainText("10 abaixo");
+    await expect(texto).toContainText("Dia da semana (domingo) -12,4");
+    await expect(texto).toContainText("choveu 18 mm");
+    await expect(texto).toContainText("teria previsto 304");
+    await expect(texto).toContainText("explica 10 dos 10");
+    await expect(texto).toContainText("Acima do normal: APH 130 (normal 112), CURITIBA 60 (normal 50)");
+    await expect(texto).toContainText("Abaixo do normal: Incêndio 6 (normal 11), LONDRINA 8 (normal 14)");
+    await expect(cartao.locator("#p-passado-nota")).toContainText("não prova a causa");
+    await expect(texto).not.toContainText("Recalculando");
+    // Quando a previsão guardada difere da recalculada, o texto avisa e explica a recalculada.
+    await previsao.locator("#p-conferencia tr[data-dia]").nth(1).click();
+    await expect(texto).toContainText("Recalculando com o que se sabia na véspera, o modelo chega a 395");
+    await expect(texto).toContainText("a previsão guardada na época foi 400");
+    await expect(texto).toContainText("Nenhum tipo de ocorrência nem cidade se afastou do normal");
+    // Com uma cidade escolhida a conferência é da cidade e a explicação (do estado) some.
+    await page.getByLabel("Município").fill("CASCAVEL");
+    await expect(cartao).toBeHidden();
+    await expect(previsao.locator("#p-conferencia tr[data-dia]")).toHaveCount(0);
+});
+
 test("Cenário: Município sem previsão própria é conferido junto com os demais", async ({ page }) => {
     await page.getByRole("tab", { name: "Previsão" }).click();
     const previsao = page.locator("#painel-previsao");

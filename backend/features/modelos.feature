@@ -101,6 +101,20 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Então fica guardado o total previsto de cada cidade para cada dia futuro
     E depois que o dia passa a conferência da cidade usa a previsão guardada antes do dia
 
+  Cenário: Entender por que um dia que já passou deu aquele resultado
+    Dado que a previsão de um dia passado foi conferida com o que aconteceu
+    Quando clico no dia em Acertos e erros
+    Então vejo o que o modelo levou em conta para prever aquele número
+    E vejo o tempo que se previa e o que de fato fez, e quanto o tempo explica da diferença
+    E vejo quais tipos de ocorrência e quais cidades ficaram acima ou abaixo do normal naquele dia
+    E o texto avisa que explica o que mudou nos números, não prova a causa
+
+  Cenário: A explicação do dia passado não vira previsão
+    Dado o tempo real de um dia que já passou
+    Quando o modelo explica aquele dia
+    Então a previsão do dia continua feita só com o tempo que se previa na véspera
+    E o tempo real só entra na conta de quanto o tempo explicou
+
   Cenário: Testar com o tempo se as bases escolhidas continuam valendo
     Quando abro Ambulâncias
     Então o texto compara as bases escolhidas com o passado e as melhores para os últimos 60 dias
