@@ -42,7 +42,15 @@ const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.locator("#p-dias button").nth(1).click();
     await foto("previsao", 1000);
 
+    // Acertos e erros: um dia que já passou, explicado.
+    await page.locator("#painel-previsao").getByRole("button", { name: "Acertos e erros" }).click();
+    await page.locator("#p-conferencia tr[data-dia]").first().click();
+    await page.locator("#p-cartao-passado").scrollIntoViewIfNeeded();
+    await foto("previsao-acertos", 1000);
+
     await page.locator("#painel-previsao").getByRole("button", { name: "Modelos" }).click();
+    await page.locator("#p-cartao-cidades").scrollIntoViewIfNeeded();
+    await foto("previsao-cidades", 900);
     await page.locator("#p-cartao-horizontes").scrollIntoViewIfNeeded();
     await foto("previsao-horizontes");
 

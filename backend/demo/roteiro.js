@@ -81,6 +81,19 @@ module.exports = [
         },
     },
     {
+        fala: "Dá para ver em quais cidades o modelo acerta e em quais ele não passa de uma média simples. E, depois que um dia passa, o painel explica por que ele deu aquele resultado: o que o modelo levou em conta, o que o tempo explica e o que saiu do normal.",
+        legenda: "Acerto por cidade e o porquê de cada dia que passou",
+        acao: async ({ page, clicar, pausa }) => {
+            await page.locator("#p-cartao-cidades").scrollIntoViewIfNeeded();
+            await pausa(3500);
+            await clicar(page.locator("#painel-previsao").getByRole("button", { name: "Acertos e erros" }));
+            await pausa(1200);
+            await clicar(page.locator("#p-conferencia tr[data-dia]").first());
+            await page.locator("#p-cartao-passado").scrollIntoViewIfNeeded();
+            await pausa(3500);
+        },
+    },
+    {
         fala: "Já o estudo de ambulâncias mostra onde, com as bases de hoje, ainda falta cobertura, e quantos chamados se esperam ali no próximo dia.",
         acao: async ({ page, clicar, pausa }) => {
             await clicar(aba(page, "Ambulâncias"));

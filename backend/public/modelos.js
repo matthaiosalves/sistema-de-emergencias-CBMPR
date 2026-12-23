@@ -453,7 +453,7 @@ const Modelos = (() => {
     }));
     const ganha = lista.filter((c) => c.ganhoPct > 0).length;
     const periodo = d.cidades.periodo.map((x) => x.split("-").reverse().join("/"));
-    el("p-cidades-nota").textContent = `O modelo ganha da conta simples (a média do mesmo dia da semana nas últimas 8 semanas) em ${ganha} de ${lista.length}. Conferido de ${periodo[0]} a ${periodo[1]}, em dias que o modelo não viu, com o modelo por hora somado no dia de cada cidade, antes do ajuste ao total do dia do estado (que usa a previsão do tempo). Em vermelho, onde ele não ganha: ali vale mais a média simples. Cidades pequenas têm poucas ocorrências por dia, então o acaso pesa e o erro em ocorrências é pequeno mesmo quando o ganho é fraco. Acerto: diferença de até 10% ou de 1 ocorrência.`;
+    el("p-cidades-nota").textContent = `O modelo ganha da conta simples (a média do mesmo dia da semana nas últimas 8 semanas) em ${ganha} de ${lista.length}. Conferido de ${periodo[0]} a ${periodo[1]}, em dias que o modelo não viu, com o modelo por hora somado no dia de cada cidade, antes do ajuste ao total do dia do estado (que usa a previsão do tempo). Em destaque, onde ele não ganha: ali vale mais a média simples. Cidades pequenas têm poucas ocorrências por dia, então o acaso pesa e o erro em ocorrências é pequeno mesmo quando o ganho é fraco. Acerto: diferença de até 10% ou de 1 ocorrência.`;
   }
 
   // O filtro do painel é o campo de município: preenche como se tivesse sido digitado e abre a conferência.

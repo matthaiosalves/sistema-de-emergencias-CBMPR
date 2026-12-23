@@ -28,6 +28,16 @@ async function montar(TEMP) {
     const historico = dados.historico(400, hoje);
     const modelos = modelosDeHoje(hoje);
     modelos.cobertura = cobertura.montar();
+    // O dia da semana citado na explicação do dia passado acompanha a data deslocada.
+    const semana = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+    for (const [dia, p] of Object.entries(modelos.previsao.passado)) {
+        for (const f of p.fatores) if (f.nome === "Dia da semana") f.detalhe = semana[new Date(`${dia}T12:00:00Z`).getUTCDay()];
+    }
+    // A tabela "em quais cidades o modelo acerta" com mais linhas do que a fixture dos testes (números fictícios).
+    const cidades = [["DEMAIS", 63, 13.7, -4, 15, 8, 32], ["CURITIBA", 53.2, 8.9, -4.1, 9.5, 6, 43], ["LONDRINA", 21.6, 3.6, -0.6, 3.8, 5, 37], ["FOZ DO IGUACU", 19.3, 3.5, -1.7, 3.5, -1, 32],
+        ["CASCAVEL", 17.2, 3.4, -0.5, 3.3, -4, 32], ["MARINGA", 15.3, 3, -0.6, 3.2, 5, 22], ["PONTA GROSSA", 12.1, 2.7, 0.2, 3, 10, 41], ["SAO JOSE DOS PINHAIS", 9.8, 2.4, -0.3, 2.6, 8, 45],
+        ["COLOMBO", 6.4, 1.9, 0.1, 1.9, 1, 50], ["IVAIPORA", 1.9, 1, 0.1, 1.1, 8, 57]];
+    modelos.previsao.cidades.resumo = cidades.map(([nome, porDia, erro, vies, erroSimples, ganhoPct, acertos]) => ({ nome, dias: 60, porDia, erro, vies, erroSimples, ganhoPct, acertos }));
     const lista = dados.ocorrencias(agora);
     const clima = dados.climaDe(hoje);
 
