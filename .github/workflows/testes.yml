@@ -1,0 +1,86 @@
+name: Testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node:
+    name: Node (unitários e banco)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: teste
+          POSTGRES_DB: teste
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      BANCO_TESTE_URL: postgres://postgres:teste@localhost:5432/teste
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  python:
+    name: Python (modelos)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modelos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: modelos/requirements.txt
+      # O dbt só roda no serviço; os testes não o usam.
+      - run: grep -vi '^dbt' requirements.txt > requisitos-teste.txt && pip install -r requisitos-teste.txt
+      - run: python -m unittest test_modelos -v
+
+  telas:
+    name: Telas (Playwright)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      # O Chrome já vem na máquina; este passo garante a versão estável.
+      - run: npx playwright install chrome
+      - run: npm run test:tela
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: relatorio-playwright
+          path: |
+            backend/test-results/
+            backend/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
