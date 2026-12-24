@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
   <img src="https://img.shields.io/badge/ECharts-gr%C3%A1ficos-AA344D?style=flat-square&logo=apacheecharts&logoColor=white" alt="Apache ECharts">
   <img src="https://img.shields.io/badge/Leaflet-mapas-199900?style=flat-square&logo=leaflet&logoColor=white" alt="Leaflet">
-  <img src="https://img.shields.io/badge/testes-node%3Atest%20%2B%20Playwright-2EAD33?style=flat-square" alt="Testes">
+  <a href="https://github.com/matthaiosalves/sistema-de-emergencias-CBMPR/actions/workflows/testes.yml"><img src="https://github.com/matthaiosalves/sistema-de-emergencias-CBMPR/actions/workflows/testes.yml/badge.svg?branch=main" alt="Testes"></a>
 </p>
 
 <p align="center">

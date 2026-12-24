@@ -70,6 +70,8 @@ python -m unittest test_modelos
 
 Para incluir o teste do banco, defina `BANCO_TESTE_URL=postgres://chamados:chamados@localhost:5433/chamados`.
 
+A `main` só recebe mudanças por Pull Request. A pipeline (`.github/workflows/testes.yml`) roda em cada PR e a cada push na `main`: testes Node com um Postgres de teste, testes Python dos modelos e testes de tela (Playwright em desktop, tablet e celular). Em caso de falha, o relatório do Playwright fica anexado à execução por 7 dias.
+
 A página recebe as novidades por SSE (Server-Sent Events).
 
 </details>
