@@ -9,7 +9,7 @@ import pandas as pd
 from cobertura import cenarios, cobrir, distancia_km, validar
 from avaliacao import avaliar, calibracao, metricas, por_segmento, referencias
 from cidades import acertou, conferir_cidades, por_cidade
-from conferencia import conferir, saude
+from conferencia import acertou as acertou_total, conferir, saude
 from subiu import o_que_subiu
 from experimentos import estatistica, final_ja_aberto, ler_ajustes, registrar, tentativas, veredito
 from horizontes import _erros_da_distancia, faixa_relativa, para_o_painel, por_horizonte, refinar
@@ -95,6 +95,14 @@ class Datas(unittest.TestCase):
 
 
 class Conferencia(unittest.TestCase):
+    def test_acerto_tolera_menos_para_baixo_do_que_para_cima(self):
+        # Prever abaixo do real é o erro que custa (falta gente); prever um pouco acima só deixa sobra.
+        self.assertTrue(acertou_total(91, 100))     # 9% abaixo
+        self.assertFalse(acertou_total(89, 100))    # 11% abaixo
+        self.assertTrue(acertou_total(125, 100))    # 25% acima
+        self.assertFalse(acertou_total(126, 100))   # 26% acima
+        self.assertTrue(acertou_total(100, 100))
+
     def test_marca_acertos_e_erros_com_margem_de_dez_por_cento(self):
         reais = {"2026-07-01": 100, "2026-07-02": 100}
         r = conferir([("2026-07-01", 109.0)], [("2026-07-02", 130.0), ("2026-07-01", 50.0), ("2026-07-03", 90.0)], reais)
@@ -119,8 +127,12 @@ class Cidades(unittest.TestCase):
     def test_acerto_de_cidade_pequena_tolera_uma_ocorrencia(self):
         self.assertTrue(acertou(3, 2))    # 50% de diferença, mas é só 1 ocorrência
         self.assertFalse(acertou(4, 2))
+        self.assertTrue(acertou(1, 2))    # abaixo por 1 ocorrência também
+        self.assertFalse(acertou(0, 3))
         self.assertTrue(acertou(109, 100))
-        self.assertFalse(acertou(120, 100))
+        self.assertTrue(acertou(120, 100))  # até 25% acima conta
+        self.assertFalse(acertou(130, 100))
+        self.assertFalse(acertou(89, 100))  # mais de 10% abaixo não
 
     def test_resume_o_erro_de_cada_cidade_contra_a_conta_simples(self):
         resumo, _ = por_cidade(self.teste())
@@ -409,7 +421,7 @@ class Avaliacao(unittest.TestCase):
         m = metricas(real, previsto)
         self.assertEqual(m["erro"], 11.5)
         self.assertEqual(m["vies"], 1.5)
-        self.assertEqual(m["acertos"], 50)
+        self.assertEqual(m["acertos"], 75)  # 121 é 21% acima: ainda acerta; 80 é 20% abaixo: erra
         self.assertEqual(m["dias"], 4)
 
     def test_referencias_so_usam_o_que_se_sabia_na_vespera(self):

@@ -1,13 +1,13 @@
 """Conferência por cidade: onde o modelo acerta, e quanto, em dias que ele não viu."""
 import pandas as pd
 
-from conferencia import MARGEM
+from conferencia import acertou as acertou_com_minimo
 
 MINIMO = 1  # numa cidade pequena, errar por 1 ocorrência ainda é acerto
 
 
 def acertou(previsto, real):
-    return bool(abs(previsto - real) <= max(MARGEM * real, MINIMO))
+    return acertou_com_minimo(previsto, real, MINIMO)
 
 
 def por_cidade(teste):

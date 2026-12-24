@@ -1332,6 +1332,21 @@ test("Cenário: Avaliar o modelo contra referências simples", async ({ page }) 
     await expect(previsao.locator("#p-versao")).toContainText("01/03/2026");
 });
 
+test("Cenário: Prever um pouco acima do que aconteceu não é erro", async ({ page }) => {
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    const previsao = page.locator("#painel-previsao");
+    await previsao.getByRole("button", { name: "Acertos e erros" }).click();
+    // A margem vai de 10% abaixo até 25% acima, e o painel diz isso.
+    await expect(previsao.locator("#p-regra-acerto")).toContainText("de 10% abaixo até 25% acima");
+    // Cada erro diz de que lado ficou: 400 previstos para 300 reais é acima; 15 para 22 numa cidade é abaixo.
+    await expect(previsao.locator("#p-conferencia tr").nth(1)).toContainText("Errou, acima do real");
+    await page.getByLabel("Município").fill("CASCAVEL");
+    await expect(previsao.locator("#p-conferencia tr").nth(1)).toContainText("Errou, abaixo do real");
+    await expect(previsao.locator("#p-regra-acerto")).toContainText("25% acima");
+    await previsao.getByRole("button", { name: "Modelos" }).click();
+    await expect(previsao.locator("#p-cidades-nota")).toContainText("de 10% abaixo até 25% acima");
+});
+
 test("Cenário: Ver os acertos e erros com um município filtrado", async ({ page }) => {
     await page.getByRole("tab", { name: "Previsão" }).click();
     const previsao = page.locator("#painel-previsao");

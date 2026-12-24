@@ -353,13 +353,13 @@ const Modelos = (() => {
       : `Acertou ${acertos} de ${conferidos.length} dias.${cidade ? ` A conferência é do estado inteiro; este resultado ainda não traz a conferência por cidade (${cidade}).` : ""}`;
     const simulada = 'Simulada" é a previsão recalculada para um dia passado, sem o modelo ver aquele dia no treino.';
     el("p-regra-acerto").textContent = daCidade
-      ? `Acerto: diferença de até 10% do que aconteceu ou de 1 ocorrência, o que for maior: numa cidade pequena, errar por 1 ainda conta como acerto. "${simulada}`
-      : `Acerto: diferença de até 10% do que aconteceu, no estado inteiro. "${simulada}`;
+      ? `Acerto: de 10% abaixo até 25% acima do que aconteceu, ou até 1 ocorrência de diferença, o que for maior: numa cidade pequena, errar por 1 ainda conta como acerto. "${simulada}`
+      : `Acerto: de 10% abaixo até 25% acima do que aconteceu, no estado inteiro (prever abaixo é o erro que custa; prever um pouco acima só deixa sobra). "${simulada}`;
     el("p-conferencia").replaceChildren(...conferidos.map((c) => {
       const linha = criar("tr");
       const dia = `${curto(c.dia)}${c.simulada ? " (simulada)" : ""}`;
       const diferenca = `${c.diferenca > 0 ? "+" : ""}${numero(c.diferenca)}`;
-      linha.append(...[dia, numero(c.previsto), numero(c.real), diferenca, c.acertou ? "✔ Acertou" : "✖ Errou"].map((t) => criar("td", t)));
+      linha.append(...[dia, numero(c.previsto), numero(c.real), diferenca, c.acertou ? "✔ Acertou" : `✖ Errou, ${c.diferenca < 0 ? "abaixo" : "acima"} do real`].map((t) => criar("td", t)));
       // O dia que o modelo sabe explicar abre o porquê ao clicar (só no estado: a explicação é do total do dia).
       if (!daCidade && d.passado?.[c.dia]) {
         linha.dataset.dia = c.dia;
@@ -453,7 +453,7 @@ const Modelos = (() => {
     }));
     const ganha = lista.filter((c) => c.ganhoPct > 0).length;
     const periodo = d.cidades.periodo.map((x) => x.split("-").reverse().join("/"));
-    el("p-cidades-nota").textContent = `O modelo ganha da conta simples (a média do mesmo dia da semana nas últimas 8 semanas) em ${ganha} de ${lista.length}. Conferido de ${periodo[0]} a ${periodo[1]}, em dias que o modelo não viu, com o modelo por hora somado no dia de cada cidade, antes do ajuste ao total do dia do estado (que usa a previsão do tempo). Em destaque, onde ele não ganha: ali vale mais a média simples. Cidades pequenas têm poucas ocorrências por dia, então o acaso pesa e o erro em ocorrências é pequeno mesmo quando o ganho é fraco. Acerto: diferença de até 10% ou de 1 ocorrência.`;
+    el("p-cidades-nota").textContent = `O modelo ganha da conta simples (a média do mesmo dia da semana nas últimas 8 semanas) em ${ganha} de ${lista.length}. Conferido de ${periodo[0]} a ${periodo[1]}, em dias que o modelo não viu, com o modelo por hora somado no dia de cada cidade, antes do ajuste ao total do dia do estado (que usa a previsão do tempo). Em destaque, onde ele não ganha: ali vale mais a média simples. Cidades pequenas têm poucas ocorrências por dia, então o acaso pesa e o erro em ocorrências é pequeno mesmo quando o ganho é fraco. Acerto: de 10% abaixo até 25% acima, ou até 1 ocorrência de diferença.`;
   }
 
   // O filtro do painel é o campo de município: preenche como se tivesse sido digitado e abre a conferência.

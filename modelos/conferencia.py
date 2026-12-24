@@ -1,6 +1,16 @@
 """Compara as previsões com o que aconteceu."""
 
-MARGEM = 0.10  # até 10% de diferença conta como acerto
+# Prever abaixo do que aconteceu é o erro que custa (falta gente); prever um pouco acima só deixa sobra.
+# Por isso a tolerância é menor para baixo: acerta quem previu de 10% abaixo até 25% acima do que aconteceu.
+# O limite de cima foi medido em 60 dias: de +25% em diante não ganha mais nada (todo o resto do erro é para baixo).
+MARGEM_ABAIXO = 0.10
+MARGEM_ACIMA = 0.25
+
+
+def acertou(previsto, real, minimo=0):
+    """`minimo`: diferença que sempre se perdoa, em ocorrências (cidades pequenas)."""
+    diferenca = previsto - real
+    return bool(-max(MARGEM_ABAIXO * real, minimo) <= diferenca <= max(MARGEM_ACIMA * real, minimo))
 
 
 def conferir(registradas, simuladas, reais, limite=60):
@@ -16,7 +26,7 @@ def conferir(registradas, simuladas, reais, limite=60):
         linhas.append({
             "dia": dia, "previsto": round(float(previsto), 1), "real": real,
             "diferenca": round(float(previsto) - real, 1),
-            "acertou": bool(abs(previsto - real) <= MARGEM * real), "simulada": simulada,
+            "acertou": acertou(previsto, real), "simulada": simulada,
         })
     return linhas[:limite]
 

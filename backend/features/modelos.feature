@@ -78,11 +78,18 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Quando o modelo registra uma previsão
     Então fica guardada a versão do modelo, junto com cada previsão feita, sem apagar as anteriores
 
+  Cenário: Prever um pouco acima do que aconteceu não é erro
+    Dado que o modelo previu 125 e aconteceram 100
+    Quando abro Acertos e erros
+    Então o dia conta como acerto, porque a margem vai de 10% abaixo até 25% acima do que aconteceu
+    E um dia previsto 11% abaixo do que aconteceu conta como erro
+    E cada erro diz se o modelo ficou abaixo ou acima do que houve
+
   Cenário: Ver os acertos e erros com um município filtrado
     Dado que filtrei um município com previsão própria
     Quando abro Acertos e erros
     Então vejo previsto, aconteceu e resultado daquele município, não os do estado
-    E a regra de acerto avisa que numa cidade pequena errar por 1 ocorrência ainda conta como acerto
+    E a regra de acerto avisa que numa cidade pequena errar por 1 ocorrência, para cima ou para baixo, ainda conta como acerto
 
   Cenário: Município sem previsão própria é conferido junto com os demais
     Dado que filtrei um município sem previsão própria

@@ -2,21 +2,21 @@
 import numpy as np
 import pandas as pd
 
-from conferencia import MARGEM
+from conferencia import MARGEM_ABAIXO, MARGEM_ACIMA
 from previsao import feriados
 
 ANTECEDENCIA = 2  # o mesmo do teste: a previsão de um dia sai na véspera, sem o dia anterior completo
 DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
 
 
-def metricas(real, previsto, margem=MARGEM):
+def metricas(real, previsto):
     """Erro médio (em ocorrências por dia), viés (previsto menos real; negativo = subestimou) e dias de acerto."""
     erro = previsto - real
     return {
         "erro": round(float(erro.abs().mean()), 1),
         "vies": round(float(erro.mean()), 1),
         "erroPct": round(float((erro.abs() / real).mean() * 100), 1),
-        "acertos": round(float((erro.abs() <= margem * real).mean() * 100)),
+        "acertos": round(float(((erro >= -MARGEM_ABAIXO * real) & (erro <= MARGEM_ACIMA * real)).mean() * 100)),
         "dias": int(len(real)),
     }
 
