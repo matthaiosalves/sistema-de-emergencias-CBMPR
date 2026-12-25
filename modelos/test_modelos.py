@@ -655,6 +655,29 @@ class SemVazamento(unittest.TestCase):
         for d in [d for d in base if pd.Timestamp(d) <= limite]:
             self.assertAlmostEqual(base[d], novo[d], places=6, msg=f"a previsão de {d} usou o clima observado em vez do previsto")
 
+    def test_as_variaveis_em_teste_tambem_nao_enxergam_o_futuro(self):
+        """Os botões de experimento (diario.EXTRAS) ficam desligados, mas quem ligar uma variável não pode vazar."""
+        from unittest import mock
+        import diario
+        todas = ("ultimos3", "ultimos14", "desvio28", "tendencia", "ano_passado", "seco", "chuva3", "chuva7", "dtemp", "luz")
+        gerador = np.random.default_rng(3)
+        n = 560  # "ano_passado" precisa de mais de um ano de histórico
+        indice = pd.date_range("2024-06-01", periods=n + 7)
+        clima = pd.DataFrame({"chuva": gerador.gamma(1, 4, n + 7), "temperatura": 20 + 8 * gerador.random(n + 7),
+                              "temperatura_min": 10 + 6 * gerador.random(n + 7), "rajada": 20 + 20 * gerador.random(n + 7)}, index=indice)
+        total = pd.Series(100 + 3 * clima.chuva[:n].to_numpy() + gerador.normal(0, 5, n), index=indice[:n])
+        with mock.patch.object(diario, "EXTRAS", todas):
+            base = self.previsoes_de(total, clima, clima)
+            corte = total.index[-14]
+            alterado = total.copy()
+            alterado[alterado.index >= corte] *= 10
+            novo = self.previsoes_de(alterado, clima, clima)
+        limite = corte + pd.Timedelta(days=ANTECEDENCIA_TESTE - 1)
+        checados = [d for d in base if pd.Timestamp(d) <= limite]
+        self.assertGreater(len(checados), 5)
+        for d in checados:
+            self.assertAlmostEqual(base[d], novo[d], places=6, msg=f"a previsão de {d} mudou com dados de depois dela")
+
     def test_graves_e_obitos_so_usam_dias_anteriores_ao_previsto(self):
         gerador = np.random.default_rng(5)
         indice = pd.date_range("2025-01-01", periods=400)
