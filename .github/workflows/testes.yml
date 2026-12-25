@@ -59,8 +59,12 @@ jobs:
       - run: python -m unittest test_modelos -v
 
   telas:
-    name: Telas (Playwright)
+    name: Telas (${{ matrix.projeto }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        projeto: [desktop, tablet, celular]
     defaults:
       run:
         working-directory: backend
@@ -74,13 +78,41 @@ jobs:
       - run: npm ci
       # O Chrome já vem na máquina; este passo garante a versão estável.
       - run: npx playwright install chrome
-      - run: npm run test:tela
+      - run: npx playwright test --project=${{ matrix.projeto }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: relatorio-playwright
+          name: relatorio-playwright-${{ matrix.projeto }}
           path: |
             backend/test-results/
             backend/playwright-report/
           if-no-files-found: ignore
           retention-days: 7
+
+  # Um nome só para a regra da main exigir, sem depender de quantos projetos de tela existem.
+  telas-resultado:
+    name: Telas (Playwright)
+    needs: telas
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.telas.result }}" = "success"
+
+  docker:
+    name: Docker (build das imagens)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: false
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+      - uses: docker/build-push-action@v6
+        with:
+          context: modelos
+          push: false
+          cache-from: type=gha,scope=modelos
+          cache-to: type=gha,mode=max,scope=modelos
