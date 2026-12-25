@@ -16,6 +16,7 @@ from avaliacao import avaliar
 from cidades import conferir_cidades
 from cobertura import cenarios, validar
 from conferencia import conferir, saude
+from lacunas import dias_incompletos
 from gravidade import prever_gravidade
 from horizontes import DIAS_TESTE as DIAS_HORIZONTES, para_o_painel, por_horizonte, refinar
 from diario import ALFA_VIES, MEIA_VIDA_DIAS, VERSAO_MODELO, ajustar, alertas, prever_diario, prever_grupos
@@ -94,17 +95,18 @@ def registrar(conexao, previsao, dados, hoje):
                             (dia["dia"], dia["total"], modelo, versao))
     registradas = [(str(d), t) for d, t in conexao.execute("SELECT dia, total FROM modelos.previsoes WHERE dia < %s", (hoje,))]
     reais = {str(d): n for d, n in dados.dia.value_counts().items()}
-    previsao["conferencia"] = conferir(registradas, previsao.pop("simuladas"), reais)
+    incompletos = dias_incompletos(dados)
+    previsao["conferencia"] = conferir(registradas, previsao.pop("simuladas"), reais, incompletos=incompletos)
     em_uso = previsao.get("escolhidoDia", previsao["escolhido"])
     erro_teste = next(m["erroDiaEstado"] for m in previsao["modelos"] if m["nome"] == em_uso)
     previsao["saude"] = saude(previsao["conferencia"], erro_teste)
-    registrar_cidades(conexao, previsao, dados, hoje)
+    registrar_cidades(conexao, previsao, dados, hoje, incompletos)
 
 
 DIAS_CONFERENCIA_CIDADE = 30
 
 
-def registrar_cidades(conexao, previsao, dados, hoje):
+def registrar_cidades(conexao, previsao, dados, hoje, incompletos=None):
     """Guarda a previsão de cada cidade para os dias futuros e confere os dias que já passaram, cidade por cidade."""
     simuladas = previsao.pop("simuladasCidades", {})
     regioes = [r for r in previsao["regioes"] if r != "PARANA"]
@@ -124,7 +126,7 @@ def registrar_cidades(conexao, previsao, dados, hoje):
     regiao_de = dados.municipio.where(dados.municipio.isin(regioes), "DEMAIS")
     tabela = dados.assign(regiao=regiao_de).groupby(["regiao", "dia"]).size().unstack(fill_value=0)
     reais = {regiao: {str(d): int(n) for d, n in linha.items()} for regiao, linha in tabela.iterrows()}
-    previsao["cidades"]["conferencia"] = conferir_cidades(registradas, simuladas, reais, DIAS_CONFERENCIA_CIDADE)
+    previsao["cidades"]["conferencia"] = conferir_cidades(registradas, simuladas, reais, DIAS_CONFERENCIA_CIDADE, incompletos)
 
 
 NOME_DIARIO = "Diário com previsão do tempo"

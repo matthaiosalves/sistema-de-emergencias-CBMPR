@@ -10,6 +10,7 @@ from cobertura import cenarios, cobrir, distancia_km, validar
 from avaliacao import avaliar, calibracao, metricas, por_segmento, referencias
 from cidades import acertou, conferir_cidades, por_cidade
 from conferencia import acertou as acertou_total, conferir, saude
+from lacunas import dias_incompletos
 from subiu import o_que_subiu
 from experimentos import estatistica, final_ja_aberto, ler_ajustes, registrar, tentativas, veredito
 from horizontes import _erros_da_distancia, faixa_relativa, para_o_painel, por_horizonte, refinar
@@ -653,6 +654,46 @@ class SemVazamento(unittest.TestCase):
         mexido.loc[mexido.index >= alvo, ["graves", "obitos", "total"]] *= 20  # o dia previsto e tudo depois
         novo = esperado(previstos, mexido, "graves")
         self.assertEqual(base, novo)
+
+
+class ColetaIncompleta(unittest.TestCase):
+    """Cenário: Um dia com a coleta parada não conta como erro do modelo.
+
+    Se o monitor ficou parado, o dia chega com ocorrências faltando e o modelo parece errar à toa."""
+
+    def dia(self, dia, horas_vazias=()):
+        return [(date.fromisoformat(dia), h, "CURITIBA") for h in range(24) if h not in horas_vazias for _ in range(3)]
+
+    def dados(self, vazias):
+        linhas = self.dia("2026-12-22") + self.dia("2026-12-23", vazias) + self.dia("2026-12-24")
+        return pd.DataFrame(linhas, columns=["dia", "hora", "municipio"])
+
+    def test_cinco_horas_seguidas_sem_registro_marcam_o_dia_como_incompleto(self):
+        achados = dias_incompletos(self.dados(range(14, 24)))
+        self.assertEqual(achados, {"2026-12-23": 10})
+
+    def test_uma_noite_calma_com_menos_de_cinco_horas_vazias_continua_valendo(self):
+        self.assertEqual(dias_incompletos(self.dados([1, 2, 3, 4])), {})
+
+    def test_horas_vazias_separadas_nao_formam_uma_lacuna(self):
+        self.assertEqual(dias_incompletos(self.dados([1, 3, 5, 7, 9, 11])), {})
+
+    def test_dia_incompleto_nao_e_acerto_nem_erro(self):
+        linhas = conferir([("2026-12-24", 380.0)], [], {"2026-12-24": 192}, incompletos={"2026-12-24": 10})
+        self.assertIsNone(linhas[0]["acertou"])
+        self.assertEqual(linhas[0]["incompleto"], 10)
+        self.assertEqual(linhas[0]["real"], 192)
+
+    def test_a_saude_ignora_o_dia_incompleto(self):
+        ruins = conferir([(f"2026-12-{d:02d}", 380.0) for d in range(10, 25)], [], {f"2026-12-{d:02d}": 192 for d in range(10, 25)},
+                         incompletos={f"2026-12-{d:02d}": 10 for d in range(10, 25)})
+        self.assertEqual(saude(ruins, 30)["nivel"], "ok")
+
+    def test_a_conferencia_da_cidade_tambem_marca_o_dia_incompleto(self):
+        saida = conferir_cidades({"CASCAVEL": [("2026-12-24", 17.7)]}, {"CASCAVEL": []}, {"CASCAVEL": {"2026-12-24": 8}},
+                                 incompletos={"2026-12-24": 10})
+        self.assertIsNone(saida["CASCAVEL"][0]["acertou"])
+        self.assertEqual(saida["CASCAVEL"][0]["incompleto"], 10)
 
 
 class QualidadeNaoPiora(unittest.TestCase):

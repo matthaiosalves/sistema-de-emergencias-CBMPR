@@ -35,10 +35,12 @@ def por_cidade(teste):
     return resumo, simuladas
 
 
-def conferir_cidades(registradas, simuladas, reais, limite=30):
+def conferir_cidades(registradas, simuladas, reais, limite=30, incompletos=None):
     """Por região, a conferência dos dias mais recentes. A previsão guardada antes do dia vale mais que a simulada.
 
-    `reais` traz todos os dias de cada região, inclusive os sem nenhuma ocorrência (aí o real é 0)."""
+    `reais` traz todos os dias de cada região, inclusive os sem nenhuma ocorrência (aí o real é 0).
+    `incompletos`: {dia: horas} em que a coleta parou; esses dias não contam como acerto nem erro."""
+    incompletos = incompletos or {}
     saida = {}
     for regiao, previsoes in simuladas.items():
         previstas = {dia: (total, True) for dia, total in previsoes}
@@ -49,7 +51,10 @@ def conferir_cidades(registradas, simuladas, reais, limite=30):
                 continue
             previsto, simulada = previstas[dia]
             real = int(reais[regiao][dia])
-            linhas.append({"dia": dia, "previsto": round(float(previsto), 1), "real": real,
-                           "diferenca": round(float(previsto) - real, 1), "acertou": acertou(previsto, real), "simulada": simulada})
+            linha = {"dia": dia, "previsto": round(float(previsto), 1), "real": real,
+                     "diferenca": round(float(previsto) - real, 1), "acertou": acertou(previsto, real), "simulada": simulada}
+            if dia in incompletos:
+                linha.update(acertou=None, incompleto=incompletos[dia])
+            linhas.append(linha)
         saida[regiao] = linhas[:limite]
     return saida

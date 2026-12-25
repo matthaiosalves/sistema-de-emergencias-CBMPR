@@ -116,6 +116,14 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     E vejo quais tipos de ocorrência e quais cidades ficaram acima ou abaixo do normal naquele dia
     E o texto avisa que explica o que mudou nos números, não prova a causa
 
+  Cenário: Um dia com a coleta parada não conta como erro do modelo
+    Dado um dia fechado em que o estado ficou 5 horas seguidas sem nenhuma ocorrência registrada
+    Quando o modelo confere os dias que já passaram
+    Então esse dia aparece como "Dados incompletos", sem acerto nem erro
+    E não entra no placar de acertos nem no aviso de saúde do modelo
+    E ao clicar nele o texto diz que a coleta ficou parada e que não dá para julgar o modelo
+    E uma noite calma, com menos de 5 horas seguidas sem registro, continua valendo
+
   Cenário: A explicação do dia passado não vira previsão
     Dado o tempo real de um dia que já passou
     Quando o modelo explica aquele dia
