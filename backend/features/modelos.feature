@@ -124,6 +124,14 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     E a tabela das cidades mostra em quantos dias o real caiu dentro da faixa
     E um pico como 29 ocorrências num dia de 17 esperadas aparece como fora da faixa
 
+  Cenário: O modelo por hora conhece as emendas, as datas comemorativas e a distância até o feriado
+    Dado o calendário de um ano com feriados, emendas e datas como o Dia das Mães
+    Quando o modelo por hora monta as variáveis de cada dia
+    Então a segunda antes de um feriado de terça é marcada como emenda
+    E o Dia das Mães é marcado como data comemorativa
+    E cada dia sabe quantos dias faltam para o próximo feriado e quantos passaram do último, até 7
+    E o quadro "Por que esse número?" mostra o efeito dessas variáveis
+
   Cenário: Um dia com a coleta parada não conta como erro do modelo
     Dado um dia fechado em que o estado ficou 5 horas seguidas sem nenhuma ocorrência registrada
     Quando o modelo confere os dias que já passaram

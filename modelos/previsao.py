@@ -59,10 +59,37 @@ def grade(dados, cidades, adiante=0):
     t["feriado"] = t.dia.dt.date.isin(especiais).astype(int)
     t["vespera"] = (t.dia + pd.Timedelta(days=1)).dt.date.isin(especiais).astype(int)
     t["codigo"] = t.regiao.map({nome: i for i, nome in enumerate(regioes)})
+    t = t.join(_calendario(calendario), on="dia")
     return t
 
 
-NUMERICAS = ["media_semana", "semana_anterior", "media_28d", "feriado", "vespera"]
+def _calendario(calendario):
+    """Variáveis que dependem só da data (nunca do que aconteceu): emenda, data comemorativa e a distância,
+    até 7 dias, do próximo e do último feriado."""
+    from datas import comemorativas, emendas  # aqui para não circular: datas importa `feriados` deste arquivo
+
+    anos = range(calendario[0].year - 1, calendario[-1].year + 2)
+    feriado = pd.DatetimeIndex(sorted(pd.to_datetime(list(set().union(*(feriados(a) for a in anos))))))
+    emenda = set(pd.to_datetime(list(set().union(*(emendas(a) for a in anos)))))
+    comemorativa = set(pd.to_datetime(list(set().union(*(comemorativas(a) for a in anos)))))
+
+    def ate(dia):
+        proximos = feriado[feriado >= dia]
+        return min(7, (proximos[0] - dia).days) if len(proximos) else 7
+
+    def desde(dia):
+        passados = feriado[feriado <= dia]
+        return min(7, (dia - passados[-1]).days) if len(passados) else 7
+
+    return pd.DataFrame({
+        "emenda": [int(d in emenda) for d in calendario],
+        "comemorativa": [int(d in comemorativa) for d in calendario],
+        "dias_ate_feriado": [float(ate(d)) for d in calendario],
+        "dias_desde_feriado": [float(desde(d)) for d in calendario],
+    }, index=calendario)
+
+
+NUMERICAS = ["media_semana", "semana_anterior", "media_28d", "feriado", "vespera", "emenda", "comemorativa", "dias_ate_feriado", "dias_desde_feriado"]
 CATEGORIAS = ["codigo", "hora", "dia_semana", "mes"]
 
 
