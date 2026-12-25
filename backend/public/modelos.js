@@ -346,11 +346,14 @@ const Modelos = (() => {
       el("p-saude").dataset.nivel = s.nivel === "alerta" ? "alto" : "atencao";
       el("p-saude").textContent = `${s.nivel === "alerta" ? "Atenção: o modelo está errando mais que o normal" : "O erro do modelo subiu"}. Nos últimos ${s.dias} dias o erro médio foi de ${numero(s.erroRecente)} por dia (no teste era ${numero(s.erroTeste)}) e ${s.acertosRecentes}% dos dias foram acertos. Pode ter mudado o padrão das ocorrências ou o site; vale rever o treino.`;
     }
-    const acertos = conferidos.filter((c) => c.acertou).length;
+    const incompletos = conferidos.filter((c) => c.incompleto);
+    const validos = conferidos.filter((c) => !c.incompleto);
+    const acertos = validos.filter((c) => c.acertou).length;
+    const semColeta = incompletos.length ? ` ${incompletos.length === 1 ? "1 dia com a coleta parada ficou fora da conta" : `${incompletos.length} dias com a coleta parada ficaram fora da conta`}.` : "";
     const onde = propria ? `em ${cidade}` : "nos demais municípios somados";
     el("p-placar").textContent = daCidade
-      ? `Acertou ${acertos} de ${conferidos.length} dias ${onde}.${propria ? "" : ` ${cidade} não tem previsão própria: o modelo prevê só as cidades mais movimentadas e soma o resto.`}`
-      : `Acertou ${acertos} de ${conferidos.length} dias.${cidade ? ` A conferência é do estado inteiro; este resultado ainda não traz a conferência por cidade (${cidade}).` : ""}`;
+      ? `Acertou ${acertos} de ${validos.length} dias ${onde}.${semColeta}${propria ? "" : ` ${cidade} não tem previsão própria: o modelo prevê só as cidades mais movimentadas e soma o resto.`}`
+      : `Acertou ${acertos} de ${validos.length} dias.${semColeta}${cidade ? ` A conferência é do estado inteiro; este resultado ainda não traz a conferência por cidade (${cidade}).` : ""}`;
     const simulada = 'Simulada" é a previsão recalculada para um dia passado, sem o modelo ver aquele dia no treino.';
     el("p-regra-acerto").textContent = daCidade
       ? `Acerto: de 10% abaixo até 25% acima do que aconteceu, ou até 1 ocorrência de diferença, o que for maior: numa cidade pequena, errar por 1 ainda conta como acerto. "${simulada}`
@@ -359,9 +362,11 @@ const Modelos = (() => {
       const linha = criar("tr");
       const dia = `${curto(c.dia)}${c.simulada ? " (simulada)" : ""}`;
       const diferenca = `${c.diferenca > 0 ? "+" : ""}${numero(c.diferenca)}`;
-      linha.append(...[dia, numero(c.previsto), numero(c.real), diferenca, c.acertou ? "✔ Acertou" : `✖ Errou, ${c.diferenca < 0 ? "abaixo" : "acima"} do real`].map((t) => criar("td", t)));
+      const veredito = c.incompleto ? "⚠ Dados incompletos" : c.acertou ? "✔ Acertou" : `✖ Errou, ${c.diferenca < 0 ? "abaixo" : "acima"} do real`;
+      linha.append(...[dia, numero(c.previsto), numero(c.real), diferenca, veredito].map((t) => criar("td", t)));
+      if (c.incompleto) linha.dataset.incompleto = "true";
       // O dia que o modelo sabe explicar abre o porquê ao clicar (só no estado: a explicação é do total do dia).
-      if (!daCidade && d.passado?.[c.dia]) {
+      if (!daCidade && (d.passado?.[c.dia] || c.incompleto)) {
         linha.dataset.dia = c.dia;
         linha.tabIndex = 0;
         linha.title = "Clique para ver por que o dia deu esse resultado";
@@ -389,6 +394,18 @@ const Modelos = (() => {
 
   // O dia que já passou: o que o modelo levou em conta, o que o tempo explica e o que ficou fora do normal.
   function desenharPassado(d, c) {
+    if (c?.incompleto) {
+      // Coleta parada: o total do dia está faltando, então não dá para julgar o modelo por ele.
+      el("p-cartao-passado").hidden = false;
+      el("p-titulo-passado").textContent = `${porExtenso(c.dia)}: dados incompletos`;
+      el("p-passado").replaceChildren(...[
+        `O monitor ficou ${numero(c.incompleto)} horas seguidas sem registrar nenhuma ocorrência no estado nesse dia. Por isso o total de ${numero(c.real)} está incompleto, e o modelo previu ${numero(c.previsto)}.`,
+        "Não dá para dizer que o modelo errou: esse dia fica fora do placar de acertos e do aviso de saúde do modelo.",
+        "Se o monitor recuperar as ocorrências perdidas, o dia é conferido de novo no próximo cálculo.",
+      ].map((f) => criar("li", f)));
+      el("p-passado-nota").textContent = "A coleta pode parar quando o monitor ou o computador ficam desligados. O dia é marcado quando passa de 4 horas seguidas sem nenhum registro no estado inteiro, o que não acontece num dia normal.";
+      return;
+    }
     const p = c && d.passado?.[c.dia];
     el("p-cartao-passado").hidden = !p;
     if (!p) return;

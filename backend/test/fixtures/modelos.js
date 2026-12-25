@@ -64,6 +64,7 @@ module.exports = {
         conferencia: [
             { dia: "2026-03-01", previsto: 290, real: 300, diferenca: -10, acertou: true, simulada: false },
             { dia: "2026-02-28", previsto: 400, real: 300, diferenca: 100, acertou: false, simulada: true },
+            { dia: "2026-02-27", previsto: 380, real: 192, diferenca: 188, acertou: null, simulada: false, incompleto: 10 },
         ],
         passado: {
             "2026-02-28": {

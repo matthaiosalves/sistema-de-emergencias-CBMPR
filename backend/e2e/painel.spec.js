@@ -1377,7 +1377,7 @@ test("Cenário: Entender por que um dia que já passou deu aquele resultado", as
     const cartao = previsao.locator("#p-cartao-passado");
     await expect(cartao).toBeHidden();
     // Só o dia que o modelo sabe explicar é clicável.
-    await expect(previsao.locator("#p-conferencia tr[data-dia]")).toHaveCount(2);
+    await expect(previsao.locator("#p-conferencia tr[data-dia]")).toHaveCount(3);
     await previsao.locator("#p-conferencia tr[data-dia]").first().click();
     await expect(cartao).toBeVisible();
     await expect(cartao.locator("h2")).toContainText("Por que domingo, 01/03");
@@ -1401,6 +1401,27 @@ test("Cenário: Entender por que um dia que já passou deu aquele resultado", as
     await page.getByLabel("Município").fill("CASCAVEL");
     await expect(cartao).toBeHidden();
     await expect(previsao.locator("#p-conferencia tr[data-dia]")).toHaveCount(0);
+});
+
+test("Cenário: Um dia com a coleta parada não conta como erro do modelo", async ({ page }) => {
+    await page.getByRole("tab", { name: "Previsão" }).click();
+    const previsao = page.locator("#painel-previsao");
+    await previsao.getByRole("button", { name: "Acertos e erros" }).click();
+    const linha = previsao.locator("#p-conferencia tr[data-incompleto]");
+    await expect(linha).toHaveCount(1);
+    await expect(linha).toContainText("⚠ Dados incompletos");
+    await expect(linha).not.toContainText("Errou");
+    await expect(linha).not.toContainText("Acertou");
+    // Fora do placar: dos 3 dias conferidos, 2 valem e 1 acertou.
+    await expect(previsao.locator("#p-placar")).toContainText("Acertou 1 de 2 dias");
+    await expect(previsao.locator("#p-placar")).toContainText("1 dia com a coleta parada ficou fora da conta");
+    // O motivo aparece ao clicar.
+    await linha.click();
+    const cartao = previsao.locator("#p-cartao-passado");
+    await expect(cartao).toBeVisible();
+    await expect(cartao.locator("h2")).toContainText("dados incompletos");
+    await expect(cartao.locator("#p-passado")).toContainText("10 horas seguidas sem registrar nenhuma ocorrência");
+    await expect(cartao.locator("#p-passado")).toContainText("Não dá para dizer que o modelo errou");
 });
 
 test("Cenário: Município sem previsão própria é conferido junto com os demais", async ({ page }) => {
@@ -1491,10 +1512,11 @@ test("Cenário: Ver a previsão por cidade e hora", async ({ page }) => {
 
     // Lista do que a previsão acertou e errou.
     await expect(previsao.locator("#p-placar")).toContainText("1 de 2 dias");
-    await expect(previsao.locator("#p-conferencia tr")).toHaveCount(2);
+    await expect(previsao.locator("#p-conferencia tr")).toHaveCount(3);
     await expect(previsao.locator("#p-conferencia tr").first()).toContainText("Acertou");
-    await expect(previsao.locator("#p-conferencia tr").last()).toContainText("Errou");
-    await expect(previsao.locator("#p-conferencia tr").last()).toContainText("simulada");
+    await expect(previsao.locator("#p-conferencia tr").nth(1)).toContainText("Errou");
+    await expect(previsao.locator("#p-conferencia tr").nth(1)).toContainText("simulada");
+    await expect(previsao.locator("#p-conferencia tr").last()).toContainText("Dados incompletos");
 
     await page.getByLabel("Município").fill("CASCAVEL");
     await expect(previsao.locator("#p-resumo")).toContainText("CASCAVEL");

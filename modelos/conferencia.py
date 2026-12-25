@@ -13,8 +13,11 @@ def acertou(previsto, real, minimo=0):
     return bool(-max(MARGEM_ABAIXO * real, minimo) <= diferenca <= max(MARGEM_ACIMA * real, minimo))
 
 
-def conferir(registradas, simuladas, reais, limite=60):
-    """Listas de (dia, previsto). A registrada antes do dia vale mais que a simulada."""
+def conferir(registradas, simuladas, reais, limite=60, incompletos=None):
+    """Listas de (dia, previsto). A registrada antes do dia vale mais que a simulada.
+
+    `incompletos`: {dia: horas seguidas sem registro}. Nesse dia a coleta parou, então não há acerto nem erro a contar."""
+    incompletos = incompletos or {}
     previstas = {dia: (total, True) for dia, total in simuladas}
     previstas.update({dia: (total, False) for dia, total in registradas})
     linhas = []
@@ -23,11 +26,14 @@ def conferir(registradas, simuladas, reais, limite=60):
             continue
         previsto, simulada = previstas[dia]
         real = int(reais[dia])
-        linhas.append({
+        linha = {
             "dia": dia, "previsto": round(float(previsto), 1), "real": real,
             "diferenca": round(float(previsto) - real, 1),
             "acertou": acertou(previsto, real), "simulada": simulada,
-        })
+        }
+        if dia in incompletos:
+            linha.update(acertou=None, incompleto=incompletos[dia])
+        linhas.append(linha)
     return linhas[:limite]
 
 
@@ -37,6 +43,7 @@ JANELA = 14
 
 def saude(linhas, erro_teste):
     """O erro das últimas semanas contra o erro que o modelo tinha no teste: avisa quando o padrão mudou."""
+    linhas = [l for l in linhas if not l.get("incompleto")]  # coleta parada não é erro do modelo
     registradas = [l for l in linhas if not l["simulada"]]
     base = "registradas" if len(registradas) >= MINIMO_DIAS else "todas"
     recentes = (registradas if base == "registradas" else linhas)[:JANELA]  # as linhas vêm do dia mais novo ao mais antigo
