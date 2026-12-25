@@ -72,6 +72,8 @@ Para incluir o teste do banco, defina `BANCO_TESTE_URL=postgres://chamados:chama
 
 A `main` só recebe mudanças por Pull Request. A pipeline (`.github/workflows/testes.yml`) roda em cada PR e a cada push na `main`: testes Node com um Postgres de teste, testes Python dos modelos e testes de tela (Playwright em desktop, tablet e celular). Em caso de falha, o relatório do Playwright fica anexado à execução por 7 dias.
 
+O Dependabot abre, às segundas, PRs agrupados com atualizações de dependências (npm, pip, Docker e as ações da pipeline); só entram depois que os testes passam. O repositório também tem a varredura de segredos com bloqueio de push ligada, e só aceita merge com squash (a branch é apagada ao mesclar).
+
 A página recebe as novidades por SSE (Server-Sent Events).
 
 </details>
