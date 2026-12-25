@@ -74,7 +74,7 @@ const Modelos = (() => {
     const indices = hora === null ? e.efeitos.map((_, h) => h) : [hora];
     const soma = (lista) => lista.reduce((s, n) => s + n, 0);
     const base = soma(indices.map((h) => e.base[h]));
-    const efeito = (c) => soma(indices.map((h) => e.efeitos[h][cols.indexOf(c)]));
+    const efeito = (c) => (cols.includes(c) ? soma(indices.map((h) => e.efeitos[h][cols.indexOf(c)])) : 0); // resultados antigos não têm as variáveis de calendário novas
     // Médias valem por hora; o dia inteiro mostra o total por dia.
     const media = (k) => (hora === null ? soma(e.valores.map((v) => v[k])) : e.valores[hora][k]);
     const unidade = hora === null ? "por dia" : "por hora";
@@ -84,6 +84,10 @@ const Modelos = (() => {
       ["Mês do ano", MESES[mes - 1], efeito("mes"), false],
       ["Feriado", "", efeito("feriado"), false],
       ["Véspera de feriado", "", efeito("vespera"), false],
+      ["Emenda de feriado", "", efeito("emenda"), false],
+      ["Data comemorativa", "", efeito("comemorativa"), false],
+      ["Distância do próximo feriado", "", efeito("dias_ate_feriado"), false],
+      ["Distância do último feriado", "", efeito("dias_desde_feriado"), false],
       [hora === null ? "Mesmo dia da semana nas últimas 8 semanas" : "Média desta hora nas últimas 8 semanas", `${numero(Math.round(media(0) * 100) / 100)} ${unidade}`, efeito("media_semana"), true],
       [hora === null ? "Mesmo dia na semana passada" : "Esta hora na semana passada", `${numero(Math.round(media(1) * 100) / 100)} ${unidade}`, efeito("semana_anterior"), true],
       [hora === null ? "Média dos últimos 28 dias" : "Média por hora dos últimos 28 dias", `${numero(Math.round(media(2) * 100) / 100)} ${unidade}`, efeito("media_28d"), true],

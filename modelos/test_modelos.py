@@ -668,6 +668,46 @@ class SemVazamento(unittest.TestCase):
         self.assertEqual(base, novo)
 
 
+class CalendarioPorHora(unittest.TestCase):
+    """Cenário: O modelo por hora conhece as emendas, as datas comemorativas e a distância até o feriado."""
+
+    def grade(self, dias=360):
+        return grade(historico(dias), ["CASCAVEL", "TOLEDO"], adiante=0)
+
+    def linha(self, t, dia):
+        return t[(t.dia == pd.Timestamp(dia)) & (t.regiao == "CASCAVEL") & (t.hora == 8)].iloc[0]
+
+    def test_segunda_antes_de_feriado_de_terca_e_emenda(self):
+        t = self.grade()
+        self.assertEqual(self.linha(t, "2026-04-20").emenda, 1)   # Tiradentes é terça, 21/04
+        self.assertEqual(self.linha(t, "2026-04-14").emenda, 0)
+
+    def test_dia_das_maes_e_data_comemorativa(self):
+        t = self.grade()
+        self.assertEqual(self.linha(t, "2026-05-10").comemorativa, 1)
+        self.assertEqual(self.linha(t, "2026-05-11").comemorativa, 0)
+
+    def test_distancia_ate_o_proximo_feriado_e_desde_o_ultimo(self):
+        t = self.grade()
+        natal = self.linha(t, "2026-12-25")
+        self.assertEqual((natal.dias_ate_feriado, natal.dias_desde_feriado), (0, 0))
+        self.assertEqual(self.linha(t, "2026-12-24").dias_ate_feriado, 1)
+        self.assertEqual(self.linha(t, "2026-12-26").dias_desde_feriado, 1)
+
+    def test_a_distancia_para_em_sete_dias(self):
+        t = self.grade()
+        self.assertEqual(self.linha(t, "2026-08-10").dias_ate_feriado, 7)  # o próximo feriado (7/9) está a quase um mês
+        self.assertEqual(self.linha(t, "2026-08-10").dias_desde_feriado, 7)
+
+    def test_as_variaveis_dependem_so_da_data_e_nao_do_que_aconteceu(self):
+        a = self.grade()
+        dados = historico(360)
+        dados = pd.concat([dados, dados[dados.dia >= date(2026, 9, 1)]])  # dobra as ocorrências depois de 1/9
+        b = grade(dados, ["CASCAVEL", "TOLEDO"], adiante=0)
+        for coluna in ("emenda", "comemorativa", "dias_ate_feriado", "dias_desde_feriado"):
+            self.assertTrue((a[coluna].to_numpy() == b[coluna].to_numpy()).all(), coluna)
+
+
 class ColetaIncompleta(unittest.TestCase):
     """Cenário: Um dia com a coleta parada não conta como erro do modelo.
 
