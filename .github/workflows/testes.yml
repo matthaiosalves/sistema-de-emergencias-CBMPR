@@ -79,7 +79,7 @@ jobs:
       # O Chrome já vem na máquina; este passo garante a versão estável.
       - run: npx playwright install chrome
       - run: npx playwright test --project=${{ matrix.projeto }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: relatorio-playwright-${{ matrix.projeto }}
