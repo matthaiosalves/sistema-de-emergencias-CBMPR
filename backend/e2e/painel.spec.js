@@ -1338,13 +1338,15 @@ test("Cenário: Prever um pouco acima do que aconteceu não é erro", async ({ p
     await previsao.getByRole("button", { name: "Acertos e erros" }).click();
     // A margem vai de 10% abaixo até 25% acima, e o painel diz isso.
     await expect(previsao.locator("#p-regra-acerto")).toContainText("de 10% abaixo até 25% acima");
-    // Cada erro diz de que lado ficou: 400 previstos para 300 reais é acima; 15 para 22 numa cidade é abaixo.
+    // Cada erro diz de que lado ficou: 400 previstos para 300 reais é acima do real.
     await expect(previsao.locator("#p-conferencia tr").nth(1)).toContainText("Errou, acima do real");
+    // Numa cidade o acerto é a faixa esperada, não a margem: 22 reais para 15 previstos (faixa de 10 a 20) fica fora, acima do esperado.
     await page.getByLabel("Município").fill("CASCAVEL");
-    await expect(previsao.locator("#p-conferencia tr").nth(1)).toContainText("Errou, abaixo do real");
-    await expect(previsao.locator("#p-regra-acerto")).toContainText("25% acima");
+    await expect(previsao.locator("#p-conferencia tr").nth(1)).toContainText("Fora da faixa, acima do esperado");
+    await expect(previsao.locator("#p-regra-acerto")).toContainText("faixa esperada");
+    await expect(previsao.locator("#p-regra-acerto")).not.toContainText("25% acima");
     await previsao.getByRole("button", { name: "Modelos" }).click();
-    await expect(previsao.locator("#p-cidades-nota")).toContainText("de 10% abaixo até 25% acima");
+    await expect(previsao.locator("#p-cidades-nota")).toContainText("faixa esperada de 80%");
 });
 
 test("Cenário: Ver os acertos e erros com um município filtrado", async ({ page }) => {
@@ -1354,14 +1356,15 @@ test("Cenário: Ver os acertos e erros com um município filtrado", async ({ pag
     await previsao.getByRole("button", { name: "Acertos e erros" }).click();
     // A lista é da cidade, não do estado: 21 previstos e 20 reais, e não os 290 e 300 do Paraná.
     await expect(previsao.locator("#p-conferencia tr")).toHaveCount(2);
-    await expect(previsao.locator("#p-conferencia tr").first()).toContainText("21");
-    await expect(previsao.locator("#p-conferencia tr").first()).toContainText("Acertou");
-    await expect(previsao.locator("#p-conferencia tr").nth(1)).toContainText("Errou");
+    await expect(previsao.locator("#p-conferencia tr").first()).toContainText("21 (15 a 27)");
+    await expect(previsao.locator("#p-conferencia tr").first()).toContainText("✔ Dentro da faixa");
+    await expect(previsao.locator("#p-conferencia tr").nth(1)).toContainText("15 (10 a 20)");
+    await expect(previsao.locator("#p-conferencia tr").nth(1)).toContainText("✖ Fora da faixa, acima do esperado");
     await expect(previsao.locator("#p-conferencia tr").nth(1)).toContainText("simulada");
-    await expect(previsao.locator("#p-placar")).toContainText("Acertou 1 de 2 dias em CASCAVEL");
+    await expect(previsao.locator("#p-placar")).toContainText("Ficou dentro da faixa esperada em 1 de 2 dias em CASCAVEL");
     await expect(previsao.locator("#p-placar")).not.toContainText("estado inteiro");
     // O estado inteiro não ganha o aviso de cidade, e a regra de acerto muda para cidades pequenas.
-    await expect(previsao.locator("#p-regra-acerto")).toContainText("1 ocorrência");
+    await expect(previsao.locator("#p-regra-acerto")).toContainText("faixa esperada");
     await page.getByLabel("Município").fill("");
     await expect(previsao.locator("#p-conferencia tr").first()).toContainText("290");
     await expect(previsao.locator("#p-regra-acerto")).not.toContainText("1 ocorrência");
