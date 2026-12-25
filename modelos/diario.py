@@ -22,6 +22,18 @@ MEIA_VIDA_DIAS = 365
 # mais rasas: em 730 dias não vistos, 23,43 → 22,71 por dia (−3,1%), nos dois anos (22,66→22,10 e 24,20→23,31).
 VERSAO_MODELO = "diario-ridge-arvores-v4"
 
+# Botões de experimento (os valores abaixo reproduzem o v4 exatamente). `experimentos.py "NOME=valor"` troca um por vez.
+PESO_LINEAR = 0.5          # quanto o Ridge pesa na média com as árvores
+ARV_PROF = 2               # profundidade das árvores
+ARV_ITER = 300
+ARV_LR = 0.05
+ARV_FOLHA = 20
+ARV_PERDA = "poisson"
+ARV_SEMENTES = 1           # mais de 1: média de várias árvores com sorteio de variáveis (bagging)
+EXTRAS = ()                # variáveis extras, pelo nome (veja _extras)
+TERCEIRO = None            # terceiro modelo na média: "rf", "et" ou "glm"
+PESO_TERCEIRO = 1 / 3
+
 
 def pesos_recentes(n):
     """Peso de cada dia do treino, do mais antigo ao mais novo: o último vale 1 e cada ano para trás vale metade."""
@@ -34,7 +46,7 @@ def vies_recente(real, previsto):
 
 DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
 # Nível recente do movimento: explica o ponto de partida, não o que há de especial no dia.
-RECENTES = {"media_semanas", "ultimo", "ultimos7", "ultimos28"}
+RECENTES = {"media_semanas", "ultimo", "ultimos7", "ultimos28", "ultimos3", "ultimos14", "desvio28", "tendencia", "ano_passado"}
 
 
 def _numero(v, casas=0):
@@ -67,6 +79,16 @@ def _fator(coluna, valor, dia):
         "ultimo": ("Dia mais recente conhecido", f"{_numero(valor)} por dia"),
         "ultimos7": ("Média dos últimos 7 dias", f"{_numero(valor)} por dia"),
         "ultimos28": ("Média dos últimos 28 dias", f"{_numero(valor)} por dia"),
+        "ultimos3": ("Média dos últimos 3 dias", f"{_numero(valor)} por dia"),
+        "ultimos14": ("Média dos últimos 14 dias", f"{_numero(valor)} por dia"),
+        "desvio28": ("Oscilação dos últimos 28 dias", f"{_numero(valor)} por dia"),
+        "tendencia": ("Tendência recente", f"{_numero(valor)} por dia"),
+        "ano_passado": ("Mesmo dia da semana um ano atrás", f"{_numero(valor)} por dia"),
+        "seco": ("Dias seguidos sem chuva", f"{_numero(valor)} dias"),
+        "chuva3": ("Chuva dos 3 dias anteriores", f"{_numero(valor, 1)} mm"),
+        "chuva7": ("Chuva dos 7 dias anteriores", f"{_numero(valor, 1)} mm"),
+        "dtemp": ("Mudança de temperatura", f"{_numero(valor)} °C"),
+        "luz": ("Horas de luz do dia", f"{_numero(valor, 1)} h"),
     }
     nome, detalhe = nomes[coluna]
     return nome, detalhe, coluna in RECENTES
@@ -109,7 +131,41 @@ def _variaveis(total, clima, h, datas=True):
     if "temperatura_min" in tempo:
         x["amplitude"] = tempo["temperatura"] - tempo["temperatura_min"]
     x["chuva_ontem"] = clima.chuva.shift(1).reindex(dias)
+    _extras(x, total, clima, dias, h)
     return x
+
+
+def _extras(x, total, clima, dias, h):
+    """Variáveis em teste. Todas respondem: eu saberia isso na véspera? (`total` só com shift de h dias ou mais)."""
+    base = total.shift(h)
+    for nome in EXTRAS:
+        if nome == "ultimos3":
+            x[nome] = base.rolling(3).mean()
+        elif nome == "ultimos14":
+            x[nome] = base.rolling(14).mean()
+        elif nome == "desvio28":
+            x[nome] = base.rolling(28).std()
+        elif nome == "tendencia":
+            x[nome] = base.rolling(7).mean() - base.rolling(28).mean()
+        elif nome == "ano_passado":
+            # o mesmo dia da semana, um ano (52 semanas) atrás, com os 3 dias de cada lado: tudo bem antes do dia previsto
+            x[nome] = pd.concat([total.shift(364 + k) for k in range(-3, 4)], axis=1).mean(axis=1)
+        elif nome == "seco":
+            seco = (clima.chuva.shift(1) < 1.0).astype(float)  # chuva de ontem para trás
+            x[nome] = seco.groupby((seco == 0).cumsum()).cumsum().reindex(dias)
+        elif nome == "chuva3":
+            x[nome] = clima.chuva.shift(1).rolling(3).sum().reindex(dias)
+        elif nome == "chuva7":
+            x[nome] = clima.chuva.shift(1).rolling(7).sum().reindex(dias)
+        elif nome == "dtemp":
+            x[nome] = (clima.temperatura - clima.temperatura.shift(1)).reindex(dias)
+        elif nome == "luz":
+            dia_do_ano = dias.dayofyear.to_numpy()
+            declinacao = 0.409 * np.sin(2 * np.pi * (dia_do_ano - 81) / 365)
+            latitude = np.radians(-25.0)
+            x[nome] = 24 / np.pi * np.arccos(np.clip(-np.tan(latitude) * np.tan(declinacao), -1, 1))
+        else:
+            raise KeyError(nome)
 
 
 def _prever(x, total, treino, alvo):
@@ -125,11 +181,18 @@ def _prever(x, total, treino, alvo):
     linear = b.media_semanas.to_numpy() + modelo.predict(z) + vies
     # Segundo modelo: árvores com perda de Poisson, que acham interações sozinhas (calor e fim de semana, por exemplo).
     # Também leva a correção do erro recente. O total é a média dos dois.
-    arvores = HistGradientBoostingRegressor(loss="poisson", max_iter=300, learning_rate=0.05, max_depth=2,
-                                            min_samples_leaf=20, l2_regularization=1.0, random_state=0)
-    arvores.fit(a, total[treino], sample_weight=pesos_recentes(len(a)))
-    com_arvores = arvores.predict(b) + vies_recente(total[treino], pd.Series(arvores.predict(a), index=a.index))
-    previsto = (linear + com_arvores) / 2
+    ajustadas, previstas = [], []
+    for semente in range(ARV_SEMENTES):
+        extra = {"max_features": 0.7} if ARV_SEMENTES > 1 else {}
+        arvores = HistGradientBoostingRegressor(loss=ARV_PERDA, max_iter=ARV_ITER, learning_rate=ARV_LR, max_depth=ARV_PROF,
+                                                min_samples_leaf=ARV_FOLHA, l2_regularization=1.0, random_state=semente, **extra)
+        arvores.fit(a, total[treino], sample_weight=pesos_recentes(len(a)))
+        ajustadas.append(arvores.predict(a))
+        previstas.append(arvores.predict(b))
+    com_arvores = np.mean(previstas, axis=0) + vies_recente(total[treino], pd.Series(np.mean(ajustadas, axis=0), index=a.index))
+    previsto = PESO_LINEAR * linear + (1 - PESO_LINEAR) * com_arvores
+    if TERCEIRO:
+        previsto = (1 - PESO_TERCEIRO) * previsto + PESO_TERCEIRO * _terceiro(a, b, total[treino])
 
     # Contribuição de cada fator em relação a um dia médio. Num modelo linear ela é exatamente o valor SHAP:
     # coeficiente x (valor - média). Base + soma dos fatores = previsão.
@@ -157,6 +220,22 @@ def _prever(x, total, treino, alvo):
                               key=lambda f: -abs(f["efeito"])),
         })
     return previsto, detalhe
+
+
+def _terceiro(a, b, y):
+    """Um modelo de outra família, para a média errar de outro jeito. Leva a mesma correção do erro recente."""
+    from sklearn.ensemble import ExtraTreesRegressor, RandomForestRegressor
+    from sklearn.linear_model import PoissonRegressor
+    w = pesos_recentes(len(a))
+    if TERCEIRO == "glm":
+        escala, media = a.std().replace(0, 1), a.mean()
+        m = PoissonRegressor(alpha=1e-2, max_iter=1000).fit((a - media) / escala, y, sample_weight=w)
+        ajust, pred = m.predict((a - media) / escala), m.predict((b - media) / escala)
+    else:
+        classe = RandomForestRegressor if TERCEIRO == "rf" else ExtraTreesRegressor
+        m = classe(n_estimators=300, min_samples_leaf=5, max_features=0.5, random_state=0, n_jobs=-1).fit(a, y, sample_weight=w)
+        ajust, pred = m.predict(a), m.predict(b)
+    return pred + vies_recente(y, pd.Series(ajust, index=a.index))
 
 
 def nivel_do_alerta(pct):
