@@ -8,7 +8,7 @@ import pandas as pd
 
 from cobertura import cenarios, cobrir, distancia_km, validar
 from avaliacao import avaliar, calibracao, metricas, por_segmento, referencias
-from cidades import acertou, conferir_cidades, por_cidade
+from cidades import conferir_cidades, dentro, faixa, por_cidade
 from conferencia import acertou as acertou_total, conferir, saude
 from lacunas import dias_incompletos
 from subiu import o_que_subiu
@@ -125,15 +125,21 @@ class Cidades(unittest.TestCase):
                     linhas.append((regiao, dia, hora, d["real"][i] / 2, d["previsto"][i] / 2, d["simples"][i] / 2))
         return pd.DataFrame(linhas, columns=["regiao", "dia", "hora", "total", "previsto", "simples"])
 
-    def test_acerto_de_cidade_pequena_tolera_uma_ocorrencia(self):
-        self.assertTrue(acertou(3, 2))    # 50% de diferença, mas é só 1 ocorrência
-        self.assertFalse(acertou(4, 2))
-        self.assertTrue(acertou(1, 2))    # abaixo por 1 ocorrência também
-        self.assertFalse(acertou(0, 3))
-        self.assertTrue(acertou(109, 100))
-        self.assertTrue(acertou(120, 100))  # até 25% acima conta
-        self.assertFalse(acertou(130, 100))
-        self.assertFalse(acertou(89, 100))  # mais de 10% abaixo não
+    def test_a_faixa_da_cidade_vem_da_contagem_de_poisson(self):
+        self.assertEqual(faixa(17.7), (12, 23))
+        self.assertEqual(faixa(3), (1, 5))
+        self.assertEqual(faixa(0.4), (0, 1))
+        self.assertEqual(faixa(0), (0, 0))
+        baixo, alto = faixa(300)  # estado inteiro: não pode estourar o cálculo
+        self.assertTrue(270 < baixo < 300 < alto < 330)
+
+    def test_acertar_e_cair_dentro_da_faixa(self):
+        self.assertTrue(dentro(17.7, 17))
+        self.assertTrue(dentro(17.7, 12))
+        self.assertTrue(dentro(17.7, 23))
+        self.assertFalse(dentro(17.7, 29))  # o pico de 23/12
+        self.assertFalse(dentro(17.7, 10))
+        self.assertTrue(dentro(2, 0))       # dia vazio numa cidade pequena é normal
 
     def test_resume_o_erro_de_cada_cidade_contra_a_conta_simples(self):
         resumo, _ = por_cidade(self.teste())
@@ -143,11 +149,11 @@ class Cidades(unittest.TestCase):
         self.assertEqual((curitiba["erro"], curitiba["vies"]), (1, 0))
         self.assertEqual(curitiba["erroSimples"], 4)
         self.assertEqual(curitiba["ganhoPct"], 75)
-        self.assertEqual(curitiba["acertos"], 100)
+        self.assertEqual(curitiba["dentroDaFaixa"], 100)
         # Em Toledo o modelo erra mais que a média simples, e isso precisa aparecer.
         self.assertEqual((toledo["erro"], toledo["erroSimples"]), (0.75, 0))
         self.assertLess(toledo["ganhoPct"], 0)
-        self.assertEqual(toledo["acertos"], 75)
+        self.assertEqual(toledo["dentroDaFaixa"], 100)
 
     def test_devolve_a_previsao_simulada_de_cada_cidade(self):
         _, simuladas = por_cidade(self.teste())
@@ -158,8 +164,14 @@ class Cidades(unittest.TestCase):
         r = conferir_cidades({"TOLEDO": [("2026-07-01", 3.0)]}, {"TOLEDO": [("2026-07-01", 9.0), ("2026-07-02", 1.0)]}, reais)
         toledo = r["TOLEDO"]
         self.assertEqual([x["dia"] for x in toledo], ["2026-07-02", "2026-07-01"])  # sem previsão, o dia 3 fica de fora
-        self.assertEqual(toledo[1], {"dia": "2026-07-01", "previsto": 3.0, "real": 2, "diferenca": 1.0, "acertou": True, "simulada": False})
-        self.assertEqual((toledo[0]["real"], toledo[0]["acertou"], toledo[0]["simulada"]), (0, True, True))  # 1 de diferença num dia vazio
+        self.assertEqual(toledo[1], {"dia": "2026-07-01", "previsto": 3.0, "real": 2, "diferenca": 1.0, "acertou": True, "simulada": False, "min": 1, "max": 5})
+        self.assertEqual((toledo[0]["real"], toledo[0]["acertou"], toledo[0]["simulada"], toledo[0]["min"], toledo[0]["max"]), (0, True, True, 0, 2))  # dia vazio cabe na faixa
+
+    def test_um_pico_fica_fora_da_faixa_e_diz_para_que_lado(self):
+        reais = {"CASCAVEL": {"2026-12-23": 29, "2026-12-24": 5}}
+        r = conferir_cidades({}, {"CASCAVEL": [("2026-12-23", 16.6), ("2026-12-24", 17.7)]}, reais)["CASCAVEL"]
+        self.assertEqual([(x["dia"], x["acertou"]) for x in r], [("2026-12-24", False), ("2026-12-23", False)])
+        self.assertEqual((r[1]["min"], r[1]["max"]), (12, 22))
 
     def test_conferencia_guarda_so_os_dias_mais_recentes(self):
         simuladas = [(f"2026-07-{d:02d}", 2.0) for d in range(1, 21)]

@@ -352,18 +352,22 @@ const Modelos = (() => {
     const semColeta = incompletos.length ? ` ${incompletos.length === 1 ? "1 dia com a coleta parada ficou fora da conta" : `${incompletos.length} dias com a coleta parada ficaram fora da conta`}.` : "";
     const onde = propria ? `em ${cidade}` : "nos demais municípios somados";
     el("p-placar").textContent = daCidade
-      ? `Acertou ${acertos} de ${validos.length} dias ${onde}.${semColeta}${propria ? "" : ` ${cidade} não tem previsão própria: o modelo prevê só as cidades mais movimentadas e soma o resto.`}`
+      ? `Ficou dentro da faixa esperada em ${acertos} de ${validos.length} dias ${onde}.${semColeta}${propria ? "" : ` ${cidade} não tem previsão própria: o modelo prevê só as cidades mais movimentadas e soma o resto.`}`
       : `Acertou ${acertos} de ${validos.length} dias.${semColeta}${cidade ? ` A conferência é do estado inteiro; este resultado ainda não traz a conferência por cidade (${cidade}).` : ""}`;
     const simulada = 'Simulada" é a previsão recalculada para um dia passado, sem o modelo ver aquele dia no treino.';
     el("p-regra-acerto").textContent = daCidade
-      ? `Acerto: de 10% abaixo até 25% acima do que aconteceu, ou até 1 ocorrência de diferença, o que for maior: numa cidade pequena, errar por 1 ainda conta como acerto. "${simulada}`
+      ? `Acerto: o que aconteceu cair dentro da faixa esperada para o dia (80% dos dias, pela contagem de Poisson em torno do previsto). Numa cidade pequena a ocorrência do dia é quase sorteio, então um ponto só seria injusto: com 17 por dia, de 12 a 23 é normal, e um modelo perfeito ficaria dentro em cerca de 8 de cada 10 dias. "${simulada}`
       : `Acerto: de 10% abaixo até 25% acima do que aconteceu, no estado inteiro (prever abaixo é o erro que custa; prever um pouco acima só deixa sobra). "${simulada}`;
     el("p-conferencia").replaceChildren(...conferidos.map((c) => {
       const linha = criar("tr");
       const dia = `${curto(c.dia)}${c.simulada ? " (simulada)" : ""}`;
       const diferenca = `${c.diferenca > 0 ? "+" : ""}${numero(c.diferenca)}`;
-      const veredito = c.incompleto ? "⚠ Dados incompletos" : c.acertou ? "✔ Acertou" : `✖ Errou, ${c.diferenca < 0 ? "abaixo" : "acima"} do real`;
-      linha.append(...[dia, numero(c.previsto), numero(c.real), diferenca, veredito].map((t) => criar("td", t)));
+      const comFaixa = c.min !== undefined; // a conferência de cidade traz a faixa esperada
+      const veredito = c.incompleto ? "⚠ Dados incompletos"
+        : comFaixa ? (c.acertou ? "✔ Dentro da faixa" : `✖ Fora da faixa, ${c.real > c.max ? "acima" : "abaixo"} do esperado`)
+        : c.acertou ? "✔ Acertou" : `✖ Errou, ${c.diferenca < 0 ? "abaixo" : "acima"} do real`;
+      const previsto = comFaixa ? `${numero(c.previsto)} (${c.min} a ${c.max})` : numero(c.previsto);
+      linha.append(...[dia, previsto, numero(c.real), diferenca, veredito].map((t) => criar("td", t)));
       if (c.incompleto) linha.dataset.incompleto = "true";
       // O dia que o modelo sabe explicar abre o porquê ao clicar (só no estado: a explicação é do total do dia).
       if (!daCidade && (d.passado?.[c.dia] || c.incompleto)) {
@@ -464,13 +468,13 @@ const Modelos = (() => {
         botao.onclick = () => escolherCidade(c.nome);
         nome.append(botao);
       }
-      linha.append(nome, ...[numero(c.porDia), numero(c.erro), sinal(c.vies), numero(c.erroSimples), `${c.ganhoPct > 0 ? "+" : ""}${c.ganhoPct}%`, `${c.acertos}%`].map((t) => criar("td", t)));
+      linha.append(nome, ...[numero(c.porDia), numero(c.erro), sinal(c.vies), numero(c.erroSimples), `${c.ganhoPct > 0 ? "+" : ""}${c.ganhoPct}%`, `${c.dentroDaFaixa}%`].map((t) => criar("td", t)));
       if (c.ganhoPct <= 0) linha.dataset.fraco = "1";
       return linha;
     }));
     const ganha = lista.filter((c) => c.ganhoPct > 0).length;
     const periodo = d.cidades.periodo.map((x) => x.split("-").reverse().join("/"));
-    el("p-cidades-nota").textContent = `O modelo ganha da conta simples (a média do mesmo dia da semana nas últimas 8 semanas) em ${ganha} de ${lista.length}. Conferido de ${periodo[0]} a ${periodo[1]}, em dias que o modelo não viu, com o modelo por hora somado no dia de cada cidade, antes do ajuste ao total do dia do estado (que usa a previsão do tempo). Em destaque, onde ele não ganha: ali vale mais a média simples. Cidades pequenas têm poucas ocorrências por dia, então o acaso pesa e o erro em ocorrências é pequeno mesmo quando o ganho é fraco. Acerto: de 10% abaixo até 25% acima, ou até 1 ocorrência de diferença.`;
+    el("p-cidades-nota").textContent = `O modelo ganha da conta simples (a média do mesmo dia da semana nas últimas 8 semanas) em ${ganha} de ${lista.length}. Conferido de ${periodo[0]} a ${periodo[1]}, em dias que o modelo não viu, com o modelo por hora somado no dia de cada cidade, antes do ajuste ao total do dia do estado (que usa a previsão do tempo). Em destaque, onde ele não ganha: ali vale mais a média simples. Cidades pequenas têm poucas ocorrências por dia, então o acaso pesa e o erro em ocorrências é pequeno mesmo quando o ganho é fraco. Dentro da faixa: o real cair na faixa esperada de 80% (Poisson em torno do previsto); um modelo perfeito ficaria dentro em cerca de 80% dos dias.`;
   }
 
   // O filtro do painel é o campo de município: preenche como se tivesse sido digitado e abre a conferência.

@@ -116,6 +116,14 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     E vejo quais tipos de ocorrência e quais cidades ficaram acima ou abaixo do normal naquele dia
     E o texto avisa que explica o que mudou nos números, não prova a causa
 
+  Cenário: Numa cidade pequena o acerto é cair dentro da faixa esperada
+    Dado uma cidade com cerca de 17 ocorrências por dia e a previsão guardada de um dia
+    Quando o painel confere o dia com o que aconteceu
+    Então a linha mostra a faixa esperada de 80% ao lado do previsto, calculada pela contagem de Poisson
+    E o dia conta como acerto se o real caiu dentro da faixa, e como fora da faixa, acima ou abaixo, se não caiu
+    E a tabela das cidades mostra em quantos dias o real caiu dentro da faixa
+    E um pico como 29 ocorrências num dia de 17 esperadas aparece como fora da faixa
+
   Cenário: Um dia com a coleta parada não conta como erro do modelo
     Dado um dia fechado em que o estado ficou 5 horas seguidas sem nenhuma ocorrência registrada
     Quando o modelo confere os dias que já passaram
