@@ -70,7 +70,9 @@ python -m unittest test_modelos
 
 Para incluir o teste do banco, defina `BANCO_TESTE_URL=postgres://chamados:chamados@localhost:5433/chamados`.
 
-A `main` só recebe mudanças por Pull Request. A pipeline (`.github/workflows/testes.yml`) roda em cada PR e a cada push na `main`: testes Node com um Postgres de teste, testes Python dos modelos e testes de tela (Playwright em desktop, tablet e celular). Os testes de tela rodam em paralelo, um job por tamanho de tela, e outro job confere se as imagens Docker do painel e dos modelos ainda constroem. Em caso de falha, o relatório do Playwright fica anexado à execução por 7 dias. O CodeQL analisa o código (JavaScript e Python) a cada PR e toda segunda, e os alertas aparecem na aba Segurança do GitHub.
+A `main` só recebe mudanças por Pull Request. A pipeline (`.github/workflows/testes.yml`) roda em cada PR e a cada push na `main`: testes Node com um Postgres de teste, testes Python dos modelos e testes de tela (Playwright em desktop, tablet e celular). Há também um teste de regressão de qualidade (`QualidadeNaoPiora`, em `modelos/test_modelos.py`): o modelo prevê 8 semanas de uma série fictícia fixa e o PR falha se o erro médio, o ganho sobre a média do mesmo dia da semana ou o viés passarem dos tetos. O teste também confere que um modelo ruim (sempre a média geral) seria reprovado. Se uma mudança melhorar o modelo de verdade, abaixe os tetos no mesmo PR.
+
+Os testes de tela rodam em paralelo, um job por tamanho de tela, e outro job confere se as imagens Docker do painel e dos modelos ainda constroem. Em caso de falha, o relatório do Playwright fica anexado à execução por 7 dias. O CodeQL analisa o código (JavaScript e Python) a cada PR e toda segunda, e os alertas aparecem na aba Segurança do GitHub.
 
 O Dependabot abre, às segundas, PRs agrupados com atualizações de dependências (npm, pip, Docker e as ações da pipeline); só entram depois que os testes passam. O repositório também tem a varredura de segredos com bloqueio de push ligada, e só aceita merge com squash (a branch é apagada ao mesclar).
 
