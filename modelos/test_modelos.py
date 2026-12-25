@@ -655,6 +655,55 @@ class SemVazamento(unittest.TestCase):
         self.assertEqual(base, novo)
 
 
+class QualidadeNaoPiora(unittest.TestCase):
+    """Cenário: Uma mudança no modelo não pode piorar a previsão sem ninguém perceber.
+
+    Série fictícia e sempre a mesma (semente fixa), com padrão semanal e efeito da chuva. Os tetos têm folga para as
+    diferenças pequenas entre versões de biblioteca; uma piora de verdade passa deles. Se o modelo melhorar de vez,
+    abaixe os tetos junto com a mudança (e diga isso no PR)."""
+
+    TETO_ERRO_MEDIO = 7.2          # hoje: 6,4 (semente 11)
+    TETO_FRACAO_DA_REFERENCIA = 0.55  # hoje: 0,43 do erro da média do mesmo dia da semana
+    TETO_VIES = 8.0                # hoje: -4,2
+
+    def serie(self):
+        g = np.random.default_rng(11)
+        n = 420
+        dias = pd.date_range("2025-01-01", periods=n)
+        indice = pd.date_range("2025-01-01", periods=n + 7)
+        clima = pd.DataFrame({"chuva": g.gamma(1, 4, n + 7), "temperatura": 20 + 8 * g.random(n + 7),
+                              "temperatura_min": 10 + 6 * g.random(n + 7), "rajada": 20 + 20 * g.random(n + 7)}, index=indice)
+        semana = np.array([0.85, 1.0, 1.0, 1.02, 1.08, 1.15, 0.9])
+        base = 120 * semana[dias.dayofweek] * (1 + 0.0004 * np.arange(n))
+        return pd.Series(base + 6 * clima.chuva[:n].to_numpy() + g.normal(0, 4, n), index=dias), clima
+
+    def medidas(self, previsoes, total):
+        previsto = pd.Series(previsoes)
+        previsto.index = pd.to_datetime(previsto.index)
+        real = total.loc[previsto.index]
+        referencia = pd.Series([total[(total.index < d - pd.Timedelta(days=ANTECEDENCIA_TESTE)) & (total.index.dayofweek == d.dayofweek)].tail(8).mean()
+                                for d in previsto.index], index=previsto.index)
+        erro = (previsto - real).abs().mean()
+        return erro, erro / (referencia - real).abs().mean(), (previsto - real).mean()
+
+    def reprovados(self, erro, fracao, vies):
+        return [nome for nome, falhou in (("erro médio", erro > self.TETO_ERRO_MEDIO),
+                                          ("ganho sobre a referência", fracao > self.TETO_FRACAO_DA_REFERENCIA),
+                                          ("viés", abs(vies) > self.TETO_VIES)) if falhou]
+
+    def test_o_modelo_continua_dentro_dos_tetos_de_erro(self):
+        total, clima = self.serie()
+        erro, fracao, vies = self.medidas(prever_diario(total, clima, clima, dias_teste=56)["teste"], total)
+        self.assertEqual(self.reprovados(erro, fracao, vies), [], f"erro {erro:.2f}, fração da referência {fracao:.2f}, viés {vies:.2f}")
+
+    def test_a_checagem_reprova_um_modelo_que_preve_sempre_a_media_geral(self):
+        total, clima = self.serie()
+        ruim = {str(d.date()): float(total.mean()) for d in total.index[-56:]}
+        erro, fracao, vies = self.medidas(ruim, total)
+        self.assertIn("erro médio", self.reprovados(erro, fracao, vies))
+        self.assertIn("ganho sobre a referência", self.reprovados(erro, fracao, vies))
+
+
 class Experimentos(unittest.TestCase):
     """Cenário: Os experimentos não deixam o modelo enganar quem o ajusta."""
 

@@ -177,6 +177,13 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Quando o painel é atualizado
     Então um recarregamento comum já traz a versão nova
 
+  Cenário: Uma mudança no modelo não pode piorar a previsão sem ninguém perceber
+    Dado uma série fictícia com padrão semanal e efeito da chuva, sempre a mesma
+    Quando o modelo prevê 8 semanas, cada uma só com o passado
+    Então o erro médio fica abaixo do teto combinado
+    E o erro fica bem abaixo do da média do mesmo dia da semana
+    E a mesma checagem reprova um modelo que prevê sempre a média geral
+
   Cenário: Conferir o que a previsão acertou
     Dado previsões registradas antes de cada dia
     Quando o dia termina
