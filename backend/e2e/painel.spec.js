@@ -1660,3 +1660,12 @@ test("Cenário: Botões do cabeçalho só com ícone", async ({ page }) => {
     await alertas.click();
     await expect(page.getByRole("button", { name: "Alertas ativos" })).toHaveText("🔔");
 });
+
+test("Cenário: Avisar quando o monitor ficou parado", async ({ page }) => {
+    const agora = Date.now();
+    painel.configurar({ parada: { de: agora - 7 * 3600 * 1000, ate: agora, horas: 7 } });
+    const aviso = page.locator("#aviso");
+    await expect(aviso).toBeVisible();
+    await expect(aviso).toContainText("O monitor ficou parado por 7 horas");
+    await expect(aviso).toContainText("últimas 24 horas");
+});

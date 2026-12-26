@@ -141,7 +141,8 @@ function criarPainel({ intervaloMs, simulacao = false, atualizarAgora = () => {}
             transmitir("estado", estado);
         },
         // Muda o que o painel mostra do monitor (modo simulação e intervalo) sem reiniciar.
-        configurar({ simulacao: novaSimulacao, intervaloMs: novoIntervalo }) {
+        configurar({ simulacao: novaSimulacao, intervaloMs: novoIntervalo, parada }) {
+            if (parada !== undefined) estado.parada = parada;
             if (novaSimulacao !== undefined) estado.simulacao = novaSimulacao;
             if (novoIntervalo !== undefined) estado.intervaloMs = novoIntervalo;
             transmitir("estado", estado);

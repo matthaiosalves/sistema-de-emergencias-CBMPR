@@ -12,6 +12,7 @@ const { criarHoje } = require("./src/hoje");
 const { criarClima } = require("./src/clima");
 const { abrirConfiguracao } = require("./src/configuracao");
 const { criarSonda, abrirPorta } = require("./src/sonda");
+const { abrirBatimento, lacuna } = require("./src/batimento");
 const path = require("path");
 
 const config = carregarConfig();
@@ -22,6 +23,10 @@ const configuracao = abrirConfiguracao({
     padrao: { webhook: config.webhook, intervaloS: config.intervaloMs / 1000 },
 });
 const simulando = () => !configuracao.webhookAtivo();
+// Hora da última coleta que deu certo: se o monitor ficou desligado por horas, o painel avisa.
+const batimento = abrirBatimento(path.join(path.dirname(config.arquivoEstado), "batimento.json"));
+const parada = lacuna(batimento.ultimo(), Date.now());
+if (parada) console.log(`O monitor ficou parado por ${parada.horas} horas (até agora).`);
 
 const buscarUltimas24h = criarBuscador();
 const buscar = () => buscarUltimas24h();
@@ -95,6 +100,7 @@ const painel = criarPainel({
     },
 });
 dependencias.observar = (...args) => painel.etapa(...args);
+if (parada) painel.configurar({ parada });
 
 function agendar(ms) {
     temporizador = setTimeout(ciclo, ms);
@@ -121,6 +127,7 @@ async function ciclo(forcar = false) {
         const enviadas = await executarCiclo(dependenciasDoCiclo());
         console.log(`[${hora}] ${enviadas} ocorrência(s) nova(s).`);
         painel.terminarCiclo();
+        batimento.marcar(Date.now());
         sonda.sucesso();
         await alerta.sucesso();
     } catch (erro) {
