@@ -486,7 +486,7 @@ test("Cenário: Identidade visual dos bombeiros", async ({ page }) => {
     const emblema = page.locator("header .marca img");
     await expect(emblema).toBeVisible();
     expect(await emblema.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
-    await expect(page.locator("header")).toHaveCSS("border-top-color", "rgb(179, 18, 27)");
+    await expect(page.locator("header")).toHaveCSS("background-image", /rgb\(179, 18, 27\)/);
     await expect(page.locator("header")).toContainText("não oficial");
 });
 
@@ -511,10 +511,9 @@ test("Cenário: Visual no estilo shadcn/ui, com a identidade dos bombeiros", asy
     expect(await raiz("--border")).toBe("#e4e4e7");
     expect(await raiz("--primary")).toBe("#b3121b");
     expect(await raiz("--radius")).toBe("0.625rem");
-    // Cabeçalho: barra clara com filete vermelho, sem degradê.
-    await expect(page.locator("header")).toHaveCSS("background-image", "none");
-    await expect(page.locator("header")).toHaveCSS("border-top-color", "rgb(179, 18, 27)");
-    await expect(page.locator("header")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    // Cabeçalho: segue vermelho (degradê dos bombeiros) com o filete dourado.
+    await expect(page.locator("header")).toHaveCSS("background-image", /rgb\(179, 18, 27\)/);
+    await expect(page.locator("header")).toHaveCSS("border-bottom-color", "rgb(242, 183, 5)");
     // Cartão: borda fina, canto arredondado e sombra leve.
     await expect(page.locator(".cartao").first()).toHaveCSS("border-top-width", "1px");
     await expect(page.locator(".cartao").first()).toHaveCSS("border-top-left-radius", "12px");

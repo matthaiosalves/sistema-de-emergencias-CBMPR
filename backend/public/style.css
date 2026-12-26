@@ -621,15 +621,9 @@ button.principal:hover:not(:disabled), .vistas button[aria-pressed="true"]:hover
 input, select { box-shadow: var(--sombra); }
 input:focus-visible, select:focus-visible { border-color: var(--ring); }
 
-/* Cabeçalho: barra clara com um filete vermelho, sem degradê. */
-header { color: var(--foreground); background: var(--card); background-image: none; border-top: 3px solid var(--primary); border-bottom: 1px solid var(--border); }
-.marca h1 { font-size: 18px; font-weight: 600; text-transform: none; letter-spacing: -.01em; }
-.marca p { color: var(--muted-foreground); opacity: 1; }
-.selo { font-weight: 500; font-size: 13px; background: var(--muted); border: 1px solid var(--border); color: var(--foreground); }
-.selo::before { color: var(--ouro); }
-.acoes button { color: var(--foreground); background: var(--card); border-color: var(--input); }
-.acoes button:hover { background: var(--muted); }
-.acoes button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+/* Cabeçalho: mantém o vermelho dos bombeiros (degradê e filete dourado), como sempre foi. */
+header { color: #fff; background-image: linear-gradient(120deg, #b3121b 0%, #6d0b11 100%); border-bottom: 3px solid var(--ouro); }
+.marca h1 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
 
 /* Cartões: borda fina, canto arredondado, sombra leve; títulos em caixa normal. */
 .cartao, .indicadores > div, .etapa, .tempo-faixa { border-radius: calc(var(--radius) + 2px); }

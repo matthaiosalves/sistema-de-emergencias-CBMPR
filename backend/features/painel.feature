@@ -132,7 +132,7 @@ Funcionalidade: Painel de ocorrências em tempo real
     Então as cores vêm de variáveis de tema neutras (zinc) claras e escuras, com o vermelho dos bombeiros como cor principal
     E os cartões têm borda fina, cantos arredondados e sombra leve
     E os títulos e rótulos não ficam em caixa alta
-    E o cabeçalho é uma barra clara com um filete vermelho, sem degradê
+    E o cabeçalho continua vermelho, com o degradê e o filete dourado de sempre
     E o menu lateral marca a aba atual com fundo suave e os botões de escolha com o vermelho
     E a posição dos itens na tela e o que cada controle faz continuam os mesmos
 
