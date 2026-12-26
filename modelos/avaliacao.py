@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from conferencia import MARGEM_ABAIXO, MARGEM_ACIMA
+from conferencia import MARGEM_ABAIXO, MARGEM_ACIMA, nivel_de_construcao
 from previsao import feriados
 
 ANTECEDENCIA = 2  # o mesmo do teste: a previsão de um dia sai na véspera, sem o dia anterior completo
@@ -36,7 +36,7 @@ def calibracao(real, previsto, nivel=0.8, janela=60, minimo=30):
     """A faixa de cada dia sai só dos erros dos dias anteriores, como na previsão de verdade.
     Devolve em quantos % dos dias o real caiu dentro, abaixo e acima da faixa."""
     razao = (real / previsto - 1).dropna()
-    cauda = (1 - nivel) / 2
+    cauda = (1 - nivel_de_construcao(nivel)) / 2  # `nivel` é o que se quer cobrir; a faixa é montada um pouco mais larga
     dentro = abaixo = acima = 0
     for i in range(minimo, len(razao)):
         passado = razao.iloc[max(0, i - janela):i]

@@ -9,6 +9,7 @@ de 2 dias pela raiz da distância (que dava faixa larga demais: 93% a 99% de ace
 import numpy as np
 import pandas as pd
 
+from conferencia import nivel_de_construcao
 from diario import _prever, _variaveis
 
 HORIZONTES = range(1, 8)
@@ -40,7 +41,7 @@ def _erros_da_distancia(total, observado, clima_previsto, h, dias_teste):
 def faixa_relativa(previsto, real, nivel=0.8):
     """Quantis do erro relativo (real / previsto − 1): é o que dá a faixa de cada distância."""
     razao = (real / previsto - 1).dropna()
-    cauda = (1 - nivel) / 2
+    cauda = (1 - nivel_de_construcao(nivel)) / 2
     baixo, alto = np.quantile(razao, [cauda, 1 - cauda])
     return float(min(baixo, -0.01)), float(max(alto, 0.01))  # nunca uma faixa de largura zero
 
