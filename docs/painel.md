@@ -130,6 +130,10 @@ O menu lateral encolhe para sobrar mais espaço, e o painel lembra a escolha.
   <img src="imagens/menu-recolhido.png" alt="Painel com o menu lateral recolhido" width="760">
 </p>
 
+### Aviso de monitor parado
+
+O monitor guarda a hora da última coleta que deu certo (arquivo `batimento.json`, no mesmo volume do estado). Ao ligar de novo depois de **mais de 2 horas** parado, o painel mostra no topo "O monitor ficou parado por N horas (de ... a ...)", lembrando que o site só entrega as últimas 24 horas, então o que passou disso pode não ter sido recuperado. O dia afetado aparece como "Dados incompletos" na previsão, e não como erro do modelo. Pausas curtas e a primeira execução não geram aviso.
+
 ### Relatório do dia
 
 Em *Previsão › Acertos e erros*, clicar num dia que já passou abre "Por que esse dia deu esse resultado?". Além do texto, há uma tabela com **todos os tipos de ocorrência**: quantos houve, o normal para aquele dia da semana (média das 8 semanas anteriores) e a diferença, com uma linha de total. Serve para ver de onde veio um dia acima ou abaixo do previsto. Descreve o que mudou, não prova a causa.

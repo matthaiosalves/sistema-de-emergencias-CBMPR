@@ -290,8 +290,11 @@ function desenharEstado() {
   $("destino").textContent = estado.simulacao ? "Simulação (sem webhook)" : "Discord";
 
   const ultima = estado.execucoes[0];
-  $("aviso").hidden = !ultima?.erro;
-  $("aviso").textContent = ultima?.erro ? `⚠️ A última consulta falhou: ${ultima.erro}` : "";
+  const p = estado.parada;
+  const quando = (t) => new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  $("aviso").hidden = !ultima?.erro && !p;
+  $("aviso").textContent = ultima?.erro ? `⚠️ A última consulta falhou: ${ultima.erro}`
+    : p ? `⚠️ O monitor ficou parado por ${p.horas} horas (de ${quando(p.de)} a ${quando(p.ate)}). O site só entrega as últimas 24 horas, então o que passou disso pode não ter sido recuperado; o dia aparece como dados incompletos na previsão.` : "";
 
   $("execucoes").replaceChildren(...estado.execucoes.map((e) => {
     const linha = criar("tr");

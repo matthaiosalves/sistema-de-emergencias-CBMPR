@@ -317,3 +317,11 @@ Funcionalidade: Painel de ocorrências em tempo real
 
   Cenário: Botões do cabeçalho só com ícone
     Então atualizar e alertas aparecem só com o ícone, com o nome ao passar o mouse
+
+  Cenário: Avisar quando o monitor ficou parado
+    Dado que o monitor guarda a hora da última coleta feita com sucesso
+    Quando ele é ligado de novo depois de mais de 2 horas parado
+    Então o painel mostra no topo "O monitor ficou parado" com o período e as horas
+    E avisa que o site só entrega as últimas 24 horas, então o que passou disso pode não ter sido recuperado
+    E o dia afetado aparece como "Dados incompletos" na previsão, em vez de contar como erro do modelo
+    E uma pausa curta, de menos de 2 horas, não gera aviso
