@@ -500,19 +500,49 @@ test("Cenário: Lista longa em telas menores", async ({ page }, info) => {
     expect(telas).toBeLessThan(2.2);
 });
 
+test("Cenário: Visual no estilo shadcn/ui, com a identidade dos bombeiros", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.reload();
+    const css = (seletor, propriedade) => page.locator(seletor).first().evaluate((e, p) => getComputedStyle(e)[p], propriedade);
+    // Tokens de tema no estilo shadcn: neutros zinc e o vermelho dos bombeiros como cor principal.
+    const raiz = (nome) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), nome);
+    expect(await raiz("--background")).toBe("#fafafa");
+    expect(await raiz("--card")).toBe("#ffffff");
+    expect(await raiz("--border")).toBe("#e4e4e7");
+    expect(await raiz("--primary")).toBe("#b3121b");
+    expect(await raiz("--radius")).toBe("0.625rem");
+    // Cabeçalho: segue vermelho (degradê dos bombeiros) com o filete dourado.
+    await expect(page.locator("header")).toHaveCSS("background-image", /rgb\(179, 18, 27\)/);
+    await expect(page.locator("header")).toHaveCSS("border-bottom-color", "rgb(242, 183, 5)");
+    // Cartão: borda fina, canto arredondado e sombra leve.
+    await expect(page.locator(".cartao").first()).toHaveCSS("border-top-width", "1px");
+    await expect(page.locator(".cartao").first()).toHaveCSS("border-top-left-radius", "12px");
+    expect(await css(".cartao", "boxShadow")).not.toBe("none");
+    // Rótulos sem caixa alta: títulos de cartão, cabeçalho de tabela e itens do menu.
+    expect(await css(".cartao h2", "textTransform")).toBe("none");
+    expect(await css("th", "textTransform")).toBe("none");
+    expect(await css(".abas button", "textTransform")).toBe("none");
+    // Botão no estilo outline: fundo do cartão, borda fina, peso médio.
+    expect(await css("#csv", "fontWeight")).toBe("500");
+    // Escuro: o mesmo caminho, com os tokens zinc escuros.
+    await page.getByRole("button", { name: "Usar tema escuro" }).click();
+    expect(await raiz("--background")).toBe("#09090b");
+    expect(await raiz("--border")).toBe("#27272a");
+});
+
 test("Cenário: Escolher entre tema claro e escuro", async ({ page }) => {
     const fundo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     await page.emulateMedia({ colorScheme: "dark" });
     await page.reload();
-    await expect.poll(fundo).toBe("rgb(11, 18, 32)");
+    await expect.poll(fundo).toBe("rgb(9, 9, 11)");
 
     await page.getByRole("button", { name: "Usar tema claro" }).click();
-    await expect.poll(fundo).toBe("rgb(238, 241, 246)");
+    await expect.poll(fundo).toBe("rgb(250, 250, 250)");
     await page.reload();
-    await expect.poll(fundo).toBe("rgb(238, 241, 246)");
+    await expect.poll(fundo).toBe("rgb(250, 250, 250)");
 
     await page.getByRole("button", { name: "Usar tema escuro" }).click();
-    await expect.poll(fundo).toBe("rgb(11, 18, 32)");
+    await expect.poll(fundo).toBe("rgb(9, 9, 11)");
 });
 
 test("Cenário: A viatura anda enquanto o painel consulta", async ({ page }, info) => {
