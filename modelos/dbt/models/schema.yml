@@ -8,6 +8,24 @@ models:
         tests: [not_null]
       - name: municipio
         tests: [not_null]
+      - name: hora
+        tests:
+          - accepted_values: {values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23], quote: false}
+      - name: dia_semana
+        tests:
+          - accepted_values: {values: [1, 2, 3, 4, 5, 6, 7], quote: false}
+      # Tipo novo no site não quebra nada, mas merece um olhar: por isso só avisa.
+      - name: grupo
+        tests:
+          - not_null
+          - accepted_values:
+              values: [APH, Acidente de Transito, Incêndio, Busca e Salvamento, Atendimento Comunitario, Desastre]
+              config: {severity: warn}
+      - name: gravidade
+        tests:
+          - accepted_values: {values: ["", Leve, Moderado, Grave, Óbito]}
+      - name: vitimas_total
+        tests: [not_null]
   - name: dim_municipio
     columns:
       - name: municipio
