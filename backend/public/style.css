@@ -670,3 +670,37 @@ dialog { border-radius: calc(var(--radius) + 4px); box-shadow: 0 16px 48px rgb(0
 @keyframes brilho { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { #a-resumo[data-carregando="true"]::before, .esqueleto i { animation: none; } }
 @media print { .esqueleto { display: none; } }
+
+/* ================= celular: cabeçalho enxuto, menu grudado no topo, filtros em grade e fluxo de dados no fim ================= */
+@media (max-width: 640px) {
+  header { padding: 6px 12px; gap: 4px 10px; }
+  .marca { gap: 8px; }
+  .marca img { height: 34px; }
+  .marca h1 { font-size: 15px; }
+  .marca p { font-size: 11px; }
+  .situacao { flex: none; font-size: 12px; gap: 6px; }
+  .selo { padding: 1px 8px; font-size: 12px; }
+  .acoes { width: auto; flex: 1 1 auto; justify-content: flex-end; gap: 6px; }
+  .acoes button { flex: none; height: 32px; padding: 0 10px; font-size: 12px; }
+  .acoes button.icone { min-width: 36px; padding: 0; }
+
+  /* a lateral some como caixa: o menu vira filho direto da casca e gruda no topo; o fluxo de dados vai para o fim */
+  .lateral { display: contents; }
+  .abas { order: 0; position: sticky; top: 0; z-index: 20; gap: 0; padding: 0 4px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; background: var(--card); border-bottom: 1px solid var(--border); }
+  .abas::-webkit-scrollbar { display: none; }
+  .abas button { flex: none; min-width: 66px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 8px 5px; font-size: 11px; scroll-snap-align: start; }
+  .abas button i { display: block; font-size: 16px; line-height: 1.2; }
+  main { order: 1; }
+  .pipeline { order: 2; padding: 0 12px 14px; }
+  .pipeline h2 { display: block; margin: 0 0 -2px; grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--muted-foreground); }
+
+  .filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .filtros > * { min-width: 0; margin: 0; }
+  .filtros input, .filtros select { width: 100%; }
+  .filtros #busca { grid-column: 1 / -1; }
+  .filtros .opcoes-alerta { width: 100%; }
+  .filtros .opcoes-alerta summary { display: flex; justify-content: center; }
+  .filtros .exportar { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .filtros .exportar button { width: 100%; }
+  .opcoes-alerta { margin-left: 0; }
+}

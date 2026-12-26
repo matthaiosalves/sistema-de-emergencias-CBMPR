@@ -136,6 +136,14 @@ Funcionalidade: Painel de ocorrências em tempo real
     E o menu lateral marca a aba atual com fundo suave e os botões de escolha com o vermelho
     E a posição dos itens na tela e o que cada controle faz continuam os mesmos
 
+  Cenário: Disposição pensada para o celular
+    Dado o painel aberto num celular
+    Então o cabeçalho ocupa pouco espaço, com o título, a situação e os botões em poucas linhas
+    E o menu de visões fica logo abaixo do cabeçalho e acompanha a rolagem, com ícone e nome em cada item
+    E o fluxo de dados vai para o fim da página, depois do conteúdo
+    E a busca ocupa a linha toda, o município e o bairro dividem a linha, e o tipo e as opções de alerta dividem a outra
+    E a página nunca rola para o lado
+
   Cenário: Escolher entre tema claro e escuro
     Dado que o computador está no tema escuro
     Quando abro o painel
