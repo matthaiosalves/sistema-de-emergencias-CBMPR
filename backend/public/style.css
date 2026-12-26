@@ -1,16 +1,25 @@
-/* Painel no estilo executivo, com o vermelho e o dourado dos bombeiros. */
+/* Painel no estilo shadcn/ui, com o vermelho dos bombeiros. */
 :root {
   color-scheme: light;
-  --ouro: #f2b705; --vermelho: #b3121b;
-  --fundo: #eef1f6; --cartao: #fff; --lateral: #fff; --texto: #131a2a; --fraco: #5b667d; --linha: #dfe4ee; --realce: #f5f7fb;
-  --serie: #c8202a; --bom: #12873a; --critico: #c4141d; --novo: #fff2c7;
-  --titulo: "Bahnschrift", "Segoe UI Semibold", "Roboto Condensed", system-ui, sans-serif;
-  --sombra: 0 1px 2px rgb(19 26 42 / .06), 0 6px 18px rgb(19 26 42 / .06);
+  /* Tema no estilo shadcn/ui (neutros zinc, cantos arredondados) com o vermelho dos bombeiros como cor principal. */
+  --background: #fafafa; --foreground: #09090b; --card: #ffffff; --muted: #f4f4f5; --muted-foreground: #71717a;
+  --border: #e4e4e7; --input: #e4e4e7; --ring: #71717a;
+  --primary: #b3121b; --primary-foreground: #ffffff; --destructive: #c4141d; --accent: #f4f4f5;
+  --radius: 0.625rem;
+  --ouro: #f2b705; --vermelho: var(--primary);
+  /* Nomes antigos do painel, apontando para os tokens acima. */
+  --fundo: var(--background); --cartao: var(--card); --lateral: var(--card); --texto: var(--foreground); --fraco: var(--muted-foreground);
+  --linha: var(--border); --realce: var(--muted);
+  --serie: #c8202a; --bom: #12873a; --critico: var(--destructive); --novo: #fef9c3;
+  --titulo: system-ui, "Segoe UI", sans-serif;
+  --sombra: 0 1px 2px rgb(0 0 0 / .05);
 }
 :root[data-tema="escuro"] {
   color-scheme: dark;
-  --fundo: #0b1220; --cartao: #111a2e; --lateral: #0e1628; --texto: #eef2fb; --fraco: #93a0bb; --linha: #22304d; --realce: #17233b;
-  --serie: #e5484d; --bom: #35c26a; --critico: #ff6369; --novo: #43360f; --sombra: none;
+  --background: #09090b; --foreground: #fafafa; --card: #101013; --muted: #1c1c20; --muted-foreground: #a1a1aa;
+  --border: #27272a; --input: #27272a; --ring: #a1a1aa;
+  --primary: #e5484d; --primary-foreground: #ffffff; --destructive: #ff6369; --accent: #1c1c20;
+  --serie: #e5484d; --bom: #35c26a; --novo: #3b3210; --sombra: none;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -596,3 +605,64 @@ main:has(.area:not([data-aba="geral"], [data-aba="lista"], [data-aba="graficos"]
 /* Acertos e erros: o dia que se explica ao clicar. */
 #p-conferencia tr[data-dia] { cursor: pointer; }
 #p-conferencia tr[data-dia]:hover, #p-conferencia tr[data-dia][aria-selected=true] { background: var(--realce); }
+
+/* ================= camada shadcn/ui (só aparência: a posição dos itens e o que cada controle faz não mudam) ================= */
+body { font: 14px/1.5 system-ui, "Segoe UI", sans-serif; }
+h1, h2, h3, .indicadores strong { letter-spacing: 0; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+::selection { background: color-mix(in srgb, var(--primary) 22%, transparent); }
+
+/* Botões: outline do shadcn (fundo do cartão, borda fina, peso médio). */
+button, select, input { border-color: var(--input); border-radius: calc(var(--radius) - 2px); }
+button { font-weight: 500; box-shadow: var(--sombra); transition: background-color .15s, border-color .15s; }
+button:hover:not(:disabled) { background: var(--muted); }
+button.principal, .vistas button[aria-pressed="true"], .sub-abas button[aria-pressed="true"], #p-dias button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+button.principal:hover:not(:disabled), .vistas button[aria-pressed="true"]:hover, .sub-abas button[aria-pressed="true"]:hover, #p-dias button[aria-pressed="true"]:hover { background: color-mix(in srgb, var(--primary) 88%, black); }
+input, select { box-shadow: var(--sombra); }
+input:focus-visible, select:focus-visible { border-color: var(--ring); }
+
+/* Cabeçalho: barra clara com um filete vermelho, sem degradê. */
+header { color: var(--foreground); background: var(--card); background-image: none; border-top: 3px solid var(--primary); border-bottom: 1px solid var(--border); }
+.marca h1 { font-size: 18px; font-weight: 600; text-transform: none; letter-spacing: -.01em; }
+.marca p { color: var(--muted-foreground); opacity: 1; }
+.selo { font-weight: 500; font-size: 13px; background: var(--muted); border: 1px solid var(--border); color: var(--foreground); }
+.selo::before { color: var(--ouro); }
+.acoes button { color: var(--foreground); background: var(--card); border-color: var(--input); }
+.acoes button:hover { background: var(--muted); }
+.acoes button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+
+/* Cartões: borda fina, canto arredondado, sombra leve; títulos em caixa normal. */
+.cartao, .indicadores > div, .etapa, .tempo-faixa { border-radius: calc(var(--radius) + 2px); }
+.cartao h2, .pipeline h2 { font-size: 14px; font-weight: 600; text-transform: none; color: var(--foreground); margin-bottom: 8px; }
+.etapa h3 { text-transform: none; font-size: 13px; font-weight: 600; }
+.indicadores span, #destaques span, .a-numeros span { text-transform: none; font-size: 12px; }
+.indicadores strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.unidade h3, #d-tipo, .tempo-faixa h2 { text-transform: none; }
+.cartao .a-nota, .a-nota { color: var(--muted-foreground); }
+
+/* Menu: itens do shadcn, com a aba atual em fundo suave. */
+.abas button { font-family: inherit; font-weight: 500; text-transform: none; box-shadow: none; color: var(--muted-foreground); }
+.abas button:hover:not([aria-selected="true"]) { background: var(--muted); color: var(--foreground); }
+.abas button[aria-selected="true"] { color: var(--foreground); font-weight: 600; }
+@media (min-width: 1100px) and (min-height: 650px) {
+  .abas button[aria-selected="true"] { background: var(--muted); color: var(--foreground); }
+  .abas button[aria-selected="true"] i { color: var(--primary); }
+  #recolher { font-family: inherit; text-transform: none; border: 1px solid var(--input); box-shadow: var(--sombra); }
+  #recolher:hover { background: var(--muted); color: var(--foreground); }
+  #recolher:hover i { color: var(--primary); }
+}
+
+/* Tabelas: cabeçalho discreto, linhas com realce suave. */
+th { text-transform: none; font-size: 12px; font-weight: 500; letter-spacing: 0; }
+.lista tbody tr:hover td { background: color-mix(in srgb, var(--muted) 60%, transparent); }
+
+/* Selos e avisos. */
+.etiqueta { font-weight: 500; }
+.sub-abas button, .vistas button { font-weight: 500; }
+.vistas { border-color: var(--input); border-radius: calc(var(--radius) - 2px); box-shadow: var(--sombra); }
+#p-dias button { border: 1px solid var(--border); background: var(--card); box-shadow: var(--sombra); }
+#p-dias button span { text-transform: none; }
+
+/* Diálogo e avisos flutuantes. */
+dialog { border-radius: calc(var(--radius) + 4px); box-shadow: 0 16px 48px rgb(0 0 0 / .25); }
+.toast, .alerta-chip { border-radius: var(--radius); }

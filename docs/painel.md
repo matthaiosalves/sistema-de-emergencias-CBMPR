@@ -132,6 +132,8 @@ O menu lateral encolhe para sobrar mais espaço, e o painel lembra a escolha.
 
 ### Tema claro e escuro
 
+O visual segue o estilo do shadcn/ui, só na aparência: neutros zinc, cartões com borda fina e cantos arredondados, títulos sem caixa alta e o vermelho dos bombeiros como cor principal. As cores ficam em variáveis no começo de `backend/public/style.css` (`--background`, `--card`, `--border`, `--primary`, `--radius`), nos dois temas. A posição dos itens e o que cada controle faz não mudaram.
+
 O painel começa com o tema do computador; o botão ☀️/🌙 no cabeçalho troca e guarda a escolha.
 
 <p align="center">

@@ -126,6 +126,16 @@ Funcionalidade: Painel de ocorrências em tempo real
     Então a lista rola dentro do próprio quadro
     E a página não fica comprida
 
+  Cenário: Visual no estilo shadcn/ui, com a identidade dos bombeiros
+    Dado o painel aberto em qualquer tamanho de tela
+    Quando olho o cabeçalho, os cartões, as tabelas, as abas e os botões
+    Então as cores vêm de variáveis de tema neutras (zinc) claras e escuras, com o vermelho dos bombeiros como cor principal
+    E os cartões têm borda fina, cantos arredondados e sombra leve
+    E os títulos e rótulos não ficam em caixa alta
+    E o cabeçalho é uma barra clara com um filete vermelho, sem degradê
+    E o menu lateral marca a aba atual com fundo suave e os botões de escolha com o vermelho
+    E a posição dos itens na tela e o que cada controle faz continuam os mesmos
+
   Cenário: Escolher entre tema claro e escuro
     Dado que o computador está no tema escuro
     Quando abro o painel
