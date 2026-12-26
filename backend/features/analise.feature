@@ -56,3 +56,9 @@ Funcionalidade: Análise do histórico dentro do painel
     Quando abro a aba Cidades da análise do estado
     Então vejo um mapa de calor com as maiores cidades por hora do dia
     E dentro de uma cidade só o quadro some
+
+  Cenário: Mostrar um carregando no estilo do painel enquanto a análise é calculada
+    Quando abro a visão Análise e o cálculo ainda não terminou
+    Então vejo um aviso "Calculando a análise" com um anel girando na cor principal e linhas de espera
+    E ele some quando os achados e os gráficos chegam
+    E quem pede menos movimento vê o mesmo aviso sem animação

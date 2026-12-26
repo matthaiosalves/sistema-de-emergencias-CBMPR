@@ -1013,6 +1013,24 @@ test("Cenário: Recolher o menu lateral", async ({ page }, info) => {
     await expect.poll(() => largura(".lateral")).toBeGreaterThan(180);
 });
 
+test("Cenário: Mostrar um carregando no estilo do painel enquanto a análise é calculada", async ({ page }) => {
+    let liberar;
+    const segura = new Promise((r) => (liberar = r));
+    await page.route("**/api/analise*", async (rota) => { await segura; await rota.continue(); });
+    await page.getByRole("tab", { name: "Análise", exact: true }).click();
+    const aviso = page.locator("#a-resumo");
+    await expect(aviso).toContainText("Calculando a análise");
+    await expect(aviso).toHaveAttribute("data-carregando", "true");
+    await expect(aviso).toHaveAttribute("role", "status");
+    await expect(page.locator("#a-esqueleto")).toBeVisible();
+    // o anel usa a cor principal do tema
+    expect(await aviso.evaluate((e) => getComputedStyle(e, "::before").borderTopColor)).toBe("rgb(179, 18, 27)");
+    liberar();
+    await expect(aviso).not.toHaveAttribute("data-carregando", "true");
+    await expect(page.locator("#a-esqueleto")).toBeHidden();
+    await expect(page.locator("#painel-analise")).toContainText("Pico dos acidentes de trânsito");
+});
+
 test("Cenário: Ver a análise no painel", async ({ page }) => {
     await page.getByRole("tab", { name: "Análise" }).click();
     const analise = page.locator("#painel-analise");
