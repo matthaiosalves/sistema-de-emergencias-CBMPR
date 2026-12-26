@@ -235,7 +235,21 @@ class PorQueDeuAssim(unittest.TestCase):
         self.assertEqual(len(r), 3)
         self.assertNotIn(str(dias[-4].date()), r)
         # Dia igual ao normal não traz nada.
-        self.assertEqual(r[str(dias[-2].date())], {"grupos": [], "cidades": []})
+        igual = r[str(dias[-2].date())]
+        self.assertEqual((igual["grupos"], igual["cidades"]), ([], []))
+
+    def test_traz_a_tabela_completa_por_tipo(self):
+        dias = pd.date_range("2026-01-01", periods=70)
+        linhas = []
+        for d in dias:
+            linhas += [(d.date(), "CURITIBA", "APH")] * 10 + [(d.date(), "TOLEDO", "Incêndio")] * 4 + [(d.date(), "TOLEDO", "Outros")] * 1
+        alvo = dias[-1]
+        linhas += [(alvo.date(), "CURITIBA", "APH")] * 6
+        r = o_que_subiu(pd.DataFrame(linhas, columns=["dia", "municipio", "grupo"]), dias=2)
+        tipos = r[str(alvo.date())]["tipos"]
+        # todos os tipos, do mais frequente para o menos, mesmo os que ficaram no normal
+        self.assertEqual(tipos, [{"nome": "APH", "real": 16, "normal": 10}, {"nome": "Incêndio", "real": 4, "normal": 4}, {"nome": "Outros", "real": 1, "normal": 1}])
+        self.assertEqual(sum(t["real"] for t in tipos), 21)
 
 
 class Saude(unittest.TestCase):

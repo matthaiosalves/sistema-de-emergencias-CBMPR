@@ -452,6 +452,18 @@ const Modelos = (() => {
     if (abaixo.length) frases.push(`Abaixo do normal: ${lista(abaixo)}.`);
     if (!todos.length) frases.push("Nenhum tipo de ocorrência nem cidade se afastou do normal para esse dia da semana.");
     el("p-passado").replaceChildren(...frases.map((f) => criar("li", f)));
+    // Relatório do dia: todos os tipos de ocorrência, o que houve contra o normal do mesmo dia da semana.
+    const tipos = p.tipos || [];
+    el("p-tipos-caixa").hidden = !tipos.length;
+    const celula = (t, classe) => criar("td", t, classe);
+    const linhaTipo = (nome, real, normal, total) => {
+      const tr = criar("tr", "", total ? "total" : "");
+      const dif = real - normal;
+      tr.append(celula(nome), celula(numero(real)), celula(numero(normal)), celula(dif ? sinal(dif) : "0", dif > 0 ? "acima" : dif < 0 ? "abaixo" : ""));
+      return tr;
+    };
+    el("p-tipos").tBodies[0].replaceChildren(...tipos.map((t) => linhaTipo(t.nome, t.real, t.normal, false)),
+      ...(tipos.length ? [linhaTipo("Total", tipos.reduce((n, t) => n + t.real, 0), tipos.reduce((n, t) => n + t.normal, 0), true)] : []));
     el("p-passado-nota").textContent = "É a previsão recalculada com o que se sabia na véspera. O normal é a média do mesmo dia da semana nas 8 semanas anteriores. Isso explica o que mudou nos números e o que o modelo usou, mas não prova a causa: um evento, uma obra ou um feriado local podem pesar sem aparecer aqui.";
   }
 

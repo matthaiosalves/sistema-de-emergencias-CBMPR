@@ -1466,6 +1466,15 @@ test("Cenário: Entender por que um dia que já passou deu aquele resultado", as
     await expect(texto).toContainText("explica 10 dos 10");
     await expect(texto).toContainText("Acima do normal: APH 130 (normal 112), CURITIBA 60 (normal 50)");
     await expect(texto).toContainText("Abaixo do normal: Incêndio 6 (normal 11), LONDRINA 8 (normal 14)");
+    // Relatório do dia: todos os tipos, do mais frequente para o menos, com total.
+    const tipos = cartao.locator("#p-tipos tbody tr");
+    await expect(tipos).toHaveCount(4);
+    await expect(tipos.nth(0)).toContainText("APH");
+    await expect(tipos.nth(0)).toContainText("130");
+    await expect(tipos.nth(0)).toContainText("112");
+    await expect(tipos.nth(0)).toContainText("+18");
+    await expect(tipos.nth(3)).toContainText("Total");
+    await expect(tipos.nth(3)).toContainText("206");
     await expect(cartao.locator("#p-passado-nota")).toContainText("não prova a causa");
     await expect(texto).not.toContainText("Recalculando");
     // Quando a previsão guardada difere da recalculada, o texto avisa e explica a recalculada.

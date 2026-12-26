@@ -130,6 +130,10 @@ O menu lateral encolhe para sobrar mais espaço, e o painel lembra a escolha.
   <img src="imagens/menu-recolhido.png" alt="Painel com o menu lateral recolhido" width="760">
 </p>
 
+### Relatório do dia
+
+Em *Previsão › Acertos e erros*, clicar num dia que já passou abre "Por que esse dia deu esse resultado?". Além do texto, há uma tabela com **todos os tipos de ocorrência**: quantos houve, o normal para aquele dia da semana (média das 8 semanas anteriores) e a diferença, com uma linha de total. Serve para ver de onde veio um dia acima ou abaixo do previsto. Descreve o que mudou, não prova a causa.
+
 ### No celular
 
 O cabeçalho fica enxuto, o menu de visões (ícone e nome) gruda no topo ao rolar, os filtros ficam em grade (busca na linha toda; município e bairro; tipo e opções de alerta; PDF e Excel) e o fluxo de dados vai para o fim da página. A página nunca rola para o lado.
