@@ -111,6 +111,7 @@ Para parar: `docker compose down`. O monitor volta sozinho quando o Docker é re
 | Documento | O que tem |
 |---|---|
 | [docs/painel.md](docs/painel.md) | o painel tela por tela: alertas, busca por município e bairro, mapa, análise, ambulâncias, relatórios e celular |
+| [docs/objetivo.md](docs/objetivo.md) | o objetivo do projeto, o produto final e os critérios de pronto |
 | [docs/modelo.md](docs/modelo.md) | a previsão, o método (CRISP-DM), as metas de sucesso e como o modelo é avaliado |
 | [docs/dados.md](docs/dados.md) | o banco de dados, a carga do histórico, o dbt, o Metabase e os notebooks |
 | [docs/configuracao.md](docs/configuracao.md) | Discord, ajustes do `.env` e problemas comuns |
