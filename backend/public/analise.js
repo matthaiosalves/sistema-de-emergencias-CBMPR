@@ -217,14 +217,23 @@ const Analise = (() => {
   function semDados(mensagem) {
     dados = null;
     el("a-conteudo").hidden = true;
+    esperando(false);
     el("a-resumo").textContent = mensagem;
+  }
+
+  // Aviso de carregando: anel girando na cor principal e linhas de espera, enquanto o banco calcula.
+  function esperando(sim) {
+    const aviso = el("a-resumo");
+    if (sim) { aviso.dataset.carregando = "true"; aviso.setAttribute("role", "status"); }
+    else { delete aviso.dataset.carregando; aviso.removeAttribute("role"); }
+    el("a-esqueleto").hidden = !sim;
   }
 
   // Busca de novo ao abrir a visão ou trocar de município.
   async function carregar(cidade) {
     municipio = cidade;
     const meu = ++pedido;
-    if (!dados) el("a-resumo").textContent = "Calculando a análise…";
+    if (!dados) { el("a-resumo").textContent = "Calculando a análise…"; esperando(true); }
     const resposta = await fetch(`/api/analise?municipio=${encodeURIComponent(cidade)}`, { headers: { "x-painel": "1" } }).catch(() => null);
     const corpo = resposta?.ok ? await resposta.json() : null;
     if (meu !== pedido) return; // já há um pedido mais novo
@@ -234,6 +243,7 @@ const Analise = (() => {
         : "Não foi possível ler o banco. Confira se ele está no ar e abra a visão de novo.");
     }
     dados = corpo;
+    esperando(false);
     desenhar();
   }
 

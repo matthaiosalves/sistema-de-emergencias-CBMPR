@@ -660,3 +660,13 @@ th { text-transform: none; font-size: 12px; font-weight: 500; letter-spacing: 0;
 /* Diálogo e avisos flutuantes. */
 dialog { border-radius: calc(var(--radius) + 4px); box-shadow: 0 16px 48px rgb(0 0 0 / .25); }
 .toast, .alerta-chip { border-radius: var(--radius); }
+
+/* Carregando da Análise: anel na cor principal e linhas de espera, no mesmo estilo do painel. */
+#a-resumo[data-carregando="true"] { display: flex; align-items: center; gap: 10px; color: var(--muted-foreground); font-weight: 500; }
+#a-resumo[data-carregando="true"]::before { content: ""; flex: none; width: 18px; height: 18px; border: 2px solid var(--primary); border-right-color: transparent; border-radius: 50%; animation: gira .8s linear infinite; }
+.esqueleto { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.esqueleto[hidden] { display: none; }
+.esqueleto i { display: block; height: 96px; border: 1px solid var(--border); border-radius: calc(var(--radius) + 2px); background: linear-gradient(90deg, var(--muted) 25%, color-mix(in srgb, var(--muted) 55%, var(--card)) 50%, var(--muted) 75%); background-size: 200% 100%; animation: brilho 1.4s ease-in-out infinite; }
+@keyframes brilho { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { #a-resumo[data-carregando="true"]::before, .esqueleto i { animation: none; } }
+@media print { .esqueleto { display: none; } }
