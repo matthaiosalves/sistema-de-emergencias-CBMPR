@@ -704,3 +704,11 @@ dialog { border-radius: calc(var(--radius) + 4px); box-shadow: 0 16px 48px rgb(0
   .filtros .exportar button { width: 100%; }
   .opcoes-alerta { margin-left: 0; }
 }
+
+/* Relatório do dia: tabela com os casos de cada tipo. */
+#p-tipos { width: 100%; margin-top: 8px; }
+#p-tipos caption { text-align: left; font-weight: 600; padding: 4px 0; }
+#p-tipos td:not(:first-child), #p-tipos th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+#p-tipos tr.total td { font-weight: 600; border-top: 2px solid var(--border); }
+#p-tipos td.acima { color: var(--critico); }
+#p-tipos td.abaixo { color: #2a78d6; }

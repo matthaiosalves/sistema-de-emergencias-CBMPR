@@ -147,6 +147,13 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     E ao clicar nele o texto diz que a coleta ficou parada e que não dá para julgar o modelo
     E uma noite calma, com menos de 5 horas seguidas sem registro, continua valendo
 
+  Cenário: Relatório do dia com os casos de cada tipo
+    Dado um dia que já passou e que o modelo sabe explicar
+    Quando clico nele em "Acertos e erros"
+    Então vejo uma tabela com todos os tipos de ocorrência: quantos houve, o normal para aquele dia da semana e a diferença
+    E uma linha de total com a soma de todos os tipos
+    E os tipos aparecem do mais frequente para o menos frequente
+
   Cenário: A explicação do dia passado não vira previsão
     Dado o tempo real de um dia que já passou
     Quando o modelo explica aquele dia

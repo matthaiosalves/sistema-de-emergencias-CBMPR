@@ -77,6 +77,7 @@ module.exports = {
                 fatores: [{ nome: "Dia da semana", detalhe: "domingo", efeito: -12.4, nivel: false }, { nome: "Chuva prevista", detalhe: "2,0 mm", efeito: 3.1, nivel: false }],
                 grupos: [{ nome: "APH", real: 130, normal: 112 }, { nome: "Incêndio", real: 6, normal: 11 }],
                 cidades: [{ nome: "CURITIBA", real: 60, normal: 50 }, { nome: "LONDRINA", real: 8, normal: 14 }],
+                tipos: [{ nome: "APH", real: 130, normal: 112 }, { nome: "Acidente de Transito", real: 70, normal: 65 }, { nome: "Incêndio", real: 6, normal: 11 }],
             },
         },
         cidades: {
