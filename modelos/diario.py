@@ -4,6 +4,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import RidgeCV
 
+from conferencia import nivel_de_construcao
 from datas import comemorativas, emendas
 from previsao import feriados
 
@@ -258,7 +259,7 @@ def intervalos(total, teste, adiante, nivel=0.8):
     """Faixa em que o total do dia deve cair, a partir de quanto o modelo errou nos dias de teste (em %).
     O teste olha um dia à frente; para dias mais distantes a faixa abre com a raiz do horizonte."""
     razao = np.array([total[d] / v - 1 for d, v in teste.items() if v > 0])
-    cauda = (1 - nivel) / 2
+    cauda = (1 - nivel_de_construcao(nivel)) / 2
     baixo, alto = np.quantile(razao, [cauda, 1 - cauda])
     baixo, alto = min(baixo, -0.01), max(alto, 0.01)  # nunca uma faixa de largura zero
     saida = {}

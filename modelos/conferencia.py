@@ -7,6 +7,17 @@ MARGEM_ABAIXO = 0.10
 MARGEM_ACIMA = 0.25
 
 
+# Uma faixa montada só com os erros anteriores é otimista: pedida a 80%, cobriu 77% dos dias (730 dias de teste, em
+# qualquer janela de 60 a 365 dias; nas duas metades e nos 90 dias fechados deu 77%, 77% e 78%). Com 3 pontos a mais
+# ela cobre 79%, 79% e 80% nesses mesmos trechos.
+MARGEM_DA_FAIXA = 0.03
+
+
+def nivel_de_construcao(nivel):
+    """O nível com que a faixa é montada para cobrir `nivel` de verdade."""
+    return min(0.99, nivel + MARGEM_DA_FAIXA)
+
+
 def acertou(previsto, real, minimo=0):
     """`minimo`: diferença que sempre se perdoa, em ocorrências (cidades pequenas)."""
     diferenca = previsto - real

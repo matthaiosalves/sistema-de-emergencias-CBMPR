@@ -70,6 +70,13 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Então vejo em quantos por cento dos dias o real caiu dentro da faixa
     E vejo se os dias fora da faixa ficaram acima ou abaixo
 
+  Cenário: A faixa de 80% é montada para cobrir 80% de verdade
+    Dado que a faixa feita só com os erros anteriores cobria cerca de 77% dos dias quando pedida a 80%
+    Quando o modelo monta a faixa de cada dia
+    Então ele usa um nível 3 pontos mais alto para compensar, e a conferência mostra uma cobertura perto de 80%
+    E o mesmo nível vale para a faixa do dia, para a de cada distância de 1 a 7 dias e para a conferência
+    E a nota do painel explica essa margem
+
   Cenário: Ver onde o modelo erra mais
     Quando abro Modelos
     Então vejo o erro e o viés por dia da semana, por tipo de dia (feriado, véspera) e por tamanho do movimento

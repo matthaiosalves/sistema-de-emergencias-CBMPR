@@ -8,6 +8,7 @@ import pandas as pd
 
 from cobertura import cenarios, cobrir, distancia_km, validar
 from avaliacao import avaliar, calibracao, metricas, por_segmento, referencias
+from conferencia import nivel_de_construcao
 from cidades import conferir_cidades, dentro, faixa, por_cidade
 from conferencia import acertou as acertou_total, conferir, saude
 from lacunas import dias_incompletos
@@ -16,7 +17,7 @@ from experimentos import estatistica, final_ja_aberto, ler_ajustes, registrar, t
 from horizontes import _erros_da_distancia, faixa_relativa, para_o_painel, por_horizonte, refinar
 from gravidade import esperado, faixa_poisson, prever_gravidade, proporcoes
 from datas import comemorativas, emendas
-from diario import ANTECEDENCIA_TESTE, VERSAO_MODELO, ajustar, alertas, pesos_recentes, prever_diario, prever_grupos, vies_recente
+from diario import ANTECEDENCIA_TESTE, VERSAO_MODELO, ajustar, alertas, intervalos, pesos_recentes, prever_diario, prever_grupos, vies_recente
 from previsao import feriados, grade, prever, recorte_continuo
 
 
@@ -460,6 +461,25 @@ class Avaliacao(unittest.TestCase):
         self.assertGreaterEqual(c["observado"], 70)
         self.assertLessEqual(c["observado"], 100)
         self.assertEqual(round(c["observado"] + c["abaixo"] + c["acima"]), 100)
+
+    def test_a_faixa_e_montada_com_3_pontos_a_mais_para_cobrir_80_de_verdade(self):
+        self.assertAlmostEqual(nivel_de_construcao(0.8), 0.83)
+        gerador = np.random.default_rng(0)
+        dias = pd.date_range("2026-01-01", periods=60)
+        real = pd.Series(100 * (1 + gerador.normal(0, 0.1, 60)), index=dias)
+        previsto = pd.Series(100.0, index=dias)
+        baixo, alto = faixa_relativa(previsto, real)
+        razao = (real / previsto - 1)
+        self.assertAlmostEqual(baixo, float(np.quantile(razao, 0.085)))
+        self.assertAlmostEqual(alto, float(np.quantile(razao, 0.915)))
+        # E a faixa do dia, a que o painel mostra: mais larga que a de 80% pura.
+        teste = {d.strftime("%Y-%m-%d"): 100.0 for d in dias}
+        total = pd.Series({d: float(v) for d, v in real.items()})
+        adiante = {pd.Timestamp("2026-03-02"): 100.0}
+        faixa = intervalos(total, teste, adiante)["2026-03-02"]
+        puro = np.quantile(razao, [0.1, 0.9])
+        self.assertLess(faixa[0], 100 * (1 + puro[0]))
+        self.assertGreater(faixa[1], 100 * (1 + puro[1]))
 
     def test_faixa_otimista_demais_aparece_como_cobertura_baixa(self):
         dias = pd.date_range("2026-01-01", periods=200)
