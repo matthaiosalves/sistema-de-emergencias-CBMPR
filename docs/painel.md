@@ -130,6 +130,10 @@ O menu lateral encolhe para sobrar mais espaço, e o painel lembra a escolha.
   <img src="imagens/menu-recolhido.png" alt="Painel com o menu lateral recolhido" width="760">
 </p>
 
+### No celular
+
+O cabeçalho fica enxuto, o menu de visões (ícone e nome) gruda no topo ao rolar, os filtros ficam em grade (busca na linha toda; município e bairro; tipo e opções de alerta; PDF e Excel) e o fluxo de dados vai para o fim da página. A página nunca rola para o lado.
+
 ### Tema claro e escuro
 
 O visual segue o estilo do shadcn/ui, só na aparência: neutros zinc, cartões com borda fina e cantos arredondados, títulos sem caixa alta e o vermelho dos bombeiros como cor principal (o cabeçalho segue vermelho, com o filete dourado). As cores ficam em variáveis no começo de `backend/public/style.css` (`--background`, `--card`, `--border`, `--primary`, `--radius`), nos dois temas. A posição dos itens e o que cada controle faz não mudaram.

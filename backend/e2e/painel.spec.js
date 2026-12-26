@@ -530,6 +530,31 @@ test("Cenário: Visual no estilo shadcn/ui, com a identidade dos bombeiros", asy
     expect(await raiz("--border")).toBe("#27272a");
 });
 
+test("Cenário: Disposição pensada para o celular", async ({ page }, info) => {
+    test.skip(info.project.name !== "celular", "só celular");
+    const caixa = (seletor) => page.locator(seletor).first().boundingBox();
+    const cab = await caixa("header");
+    expect(cab.height).toBeLessThan(150);
+    // menu logo abaixo do cabeçalho, grudado no topo ao rolar
+    const abas = await caixa(".abas");
+    expect(abas.y).toBeLessThan(cab.y + cab.height + 12);
+    await expect(page.locator(".abas")).toHaveCSS("position", "sticky");
+    await page.evaluate(() => window.scrollTo(0, 600));
+    expect((await caixa(".abas")).y).toBeLessThan(4);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    // cada item do menu tem ícone e nome
+    expect(await page.locator(".abas button[data-aba=\"lista\"] i").isVisible()).toBe(true);
+    // fluxo de dados depois do conteúdo
+    expect((await caixa(".pipeline")).y).toBeGreaterThan((await caixa("main")).y);
+    // filtros arrumados em linhas
+    const busca = await caixa("#busca"), mun = await caixa("#municipio"), bai = await caixa("#bairro");
+    expect(busca.width).toBeGreaterThan(330);
+    expect(Math.abs(mun.y - bai.y)).toBeLessThan(4);
+    expect(mun.width).toBeGreaterThan(150);
+    // sem rolagem lateral
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("Cenário: Escolher entre tema claro e escuro", async ({ page }) => {
     const fundo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     await page.emulateMedia({ colorScheme: "dark" });
