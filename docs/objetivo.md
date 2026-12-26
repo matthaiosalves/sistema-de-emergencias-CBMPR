@@ -31,3 +31,7 @@ Aprender ciência de dados de ponta a ponta num problema real (ocorrências dos 
 Pergunta: ela ajuda a concluir o produto final acima? Se sim, entra numa fase. Se for só curiosidade ou aprendizado, vai para um estudo separado, fora do modelo principal, com a pergunta "isso bate a média simples do dia da semana?".
 
 Estudos de aprendizado previstos (uma tarde cada, sem mexer no painel): engenharia e seleção de atributos, árvores e florestas contra o nosso boosting, e LSTM como experimento isolado. A fonte é o repositório de estudos de Wuldson Franco, que não tem licença: serve para estudar, não para copiar código.
+
+## Checkpoint de estudo: Soda (qualidade de dados)
+
+Estudo separado, fora do produto final. A Soda (Soda Core) escreve checagens de qualidade em YAML (volume, frescor, nulos, duplicados, anomalia) e roda sobre o banco. O projeto já cobre o essencial com testes do dbt (ver `docs/dados.md`). A ideia do checkpoint é uma tarde: instalar a Soda, repetir as mesmas checagens do dbt no mesmo banco e comparar o que cada uma facilita, o que só uma faz (por exemplo, detecção de anomalia) e o custo de manter. Não entra no painel nem no `docker compose`. Fazer depois da fase 2, junto com os outros estudos da lista acima.

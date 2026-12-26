@@ -102,3 +102,7 @@ Para explorar com dashboards, o [Metabase](https://www.metabase.com/) é opciona
 2. `docker compose --profile bi up -d`
 3. `docker compose run --rm modelos python metabase.py`
 4. Abra <http://localhost:3000> com o usuário `admin@painel.local`.
+
+## Qualidade dos dados (testes do dbt)
+
+O `dbt build` de cada ciclo também roda testes de qualidade em `analytics.stg_ocorrencias` (arquivos em `modelos/dbt/`). Os que **falham o ciclo**: `registro` único e preenchido; `dia`, `municipio`, `grupo` e `vitimas_total` preenchidos; `hora` de 0 a 23; `dia_semana` de 1 a 7; `gravidade` só vazia, Leve, Moderado, Grave ou Óbito; nenhum dia no futuro; nenhuma vítima negativa; e as tabelas resumidas somando o mesmo que a base. Os que **só avisam**: tipo de ocorrência novo (fora dos 6 conhecidos), dia fechado dos últimos 90 com menos de 150 ocorrências (o menor desde 2022 foi 189, e um dia assim indica coleta incompleta) e dados com mais de 6 horas de atraso (monitor parado ou site fora do ar). Em 25/12/2026 todos passaram com os dados reais.
