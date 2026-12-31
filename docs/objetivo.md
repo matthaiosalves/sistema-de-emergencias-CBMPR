@@ -32,6 +32,9 @@ Pergunta: ela ajuda a concluir o produto final acima? Se sim, entra numa fase. S
 
 Estudos de aprendizado previstos (uma tarde cada, sem mexer no painel): engenharia e seleção de atributos, árvores e florestas contra o nosso boosting, e LSTM como experimento isolado. A fonte é o repositório de estudos de Wuldson Franco, que não tem licença: serve para estudar, não para copiar código.
 
-## Checkpoint de estudo: Soda (qualidade de dados)
+## Estudos de aprendizado já feitos (fora do modelo)
 
-Estudo separado, fora do produto final. A Soda (Soda Core) escreve checagens de qualidade em YAML (volume, frescor, nulos, duplicados, anomalia) e roda sobre o banco. O projeto já cobre o essencial com testes do dbt (ver `docs/dados.md`). A ideia do checkpoint é uma tarde: instalar a Soda, repetir as mesmas checagens do dbt no mesmo banco e comparar o que cada uma facilita, o que só uma faz (por exemplo, detecção de anomalia) e o custo de manter. Não entra no painel nem no `docker compose`. Fazer depois da fase 2, junto com os outros estudos da lista acima.
+- **Soda (qualidade de dados), 31/12/2026:** as regras do dbt reescritas em SodaCL, rodando no mesmo banco, em ambiente à parte. Comparação em `docs/dados.md`. Achou os mesmos 2 registros com hora no futuro que o dbt.
+- **Servidor MCP só de leitura, 31/12/2026:** em `mcp/`, para o Claude consultar o banco por ferramentas fixas, sem dados de vítimas. Transporte `stdio` (Claude); um transporte HTTP para outros clientes, como o GPT, fica como próximo passo.
+
+Estes dois entraram antes do prazo porque o usuário preferiu seguir evoluindo o projeto. O produto final continua sendo o relatório com 8 semanas de acertos reais.

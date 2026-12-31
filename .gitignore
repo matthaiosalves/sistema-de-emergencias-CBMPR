@@ -17,3 +17,4 @@ modelos/dbt/.user.yml
 backups/
 analise/.cache/
 modelos/.cache/
+modelos/.venv-soda/

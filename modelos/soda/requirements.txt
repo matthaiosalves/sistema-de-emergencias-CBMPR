@@ -1,0 +1,4 @@
+# Ambiente separado da Soda (os modelos usam pandas 3, e a Soda prende versões antigas).
+# O setuptools devolve o distutils, que a Soda 3.5 ainda usa e o Python 3.12 removeu.
+soda-core-postgres==3.5.6
+setuptools

@@ -1,0 +1,9 @@
+# Conexão da Soda com o banco do projeto. Os valores vêm do ambiente (ver rodar.py): nada de senha escrita aqui.
+data_source chamados:
+  type: postgres
+  host: ${SODA_HOST}
+  port: ${SODA_PORT}
+  username: ${SODA_USER}
+  password: ${SODA_PASSWORD}
+  database: ${SODA_DATABASE}
+  schema: analytics
