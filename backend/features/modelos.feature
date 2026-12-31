@@ -164,6 +164,13 @@ Funcionalidade: Previsão e posicionamento de ambulâncias
     Quando abro Ambulâncias
     Então o texto compara as bases escolhidas com o passado e as melhores para os últimos 60 dias
 
+  Cenário: Incêndio leva em conta os dias seguidos sem chuva
+    Dado a previsão por tipo de ocorrência
+    Quando o modelo prevê o tipo Incêndio
+    Então ele usa também quantos dias seguidos fez sem chuva, contando só até a véspera
+    E os outros tipos continuam sem essa variável
+    E a variável não enxerga o futuro (há teste de vazamento)
+
   Cenário: Prever cada tipo de ocorrência
     Quando abro a previsão do Paraná
     Então vejo uma tabela com a previsão dos próximos dias para cada tipo de ocorrência

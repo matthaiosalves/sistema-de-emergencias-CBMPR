@@ -252,6 +252,32 @@ class PorQueDeuAssim(unittest.TestCase):
         self.assertEqual(sum(t["real"] for t in tipos), 21)
 
 
+class DiasSecosNoIncendio(unittest.TestCase):
+    """Cenário: Incêndio leva em conta os dias seguidos sem chuva."""
+
+    def test_so_o_incendio_recebe_a_variavel_de_seca(self):
+        import diario
+        from unittest import mock
+        dias = pd.date_range("2025-01-01", periods=60)
+        dados = pd.DataFrame({"dia": [d.date() for d in dias for _ in range(2)], "grupo": ["Incêndio", "APH"] * 60})
+        chamadas = {}
+
+        def falso(total, clima, vespera, **kwargs):
+            chamadas[len(chamadas)] = kwargs.get("extras", "ausente")
+            return {"futuro": [], "erro": 0}
+        with mock.patch.object(diario, "prever_diario", falso):
+            diario.prever_grupos(dados, None, None, minimo=1)
+        self.assertEqual(sorted(map(str, chamadas.values())), ["('seco',)", "None"])
+
+    def test_a_variavel_seco_so_entra_quando_pedida(self):
+        import diario
+        indice = pd.date_range("2025-01-01", periods=120)
+        clima = pd.DataFrame({"chuva": 0.0, "temperatura": 25.0, "temperatura_min": 15.0, "rajada": 20.0}, index=indice)
+        total = pd.Series(10.0, index=indice)
+        self.assertNotIn("seco", diario._variaveis(total, clima, 1).columns)
+        self.assertIn("seco", diario._variaveis(total, clima, 1, extras=("seco",)).columns)
+
+
 class Saude(unittest.TestCase):
     def linhas(self, erros, simulada=False):
         return [{"dia": f"2026-03-{20 - i:02d}", "previsto": 300 + e, "real": 300, "diferenca": e, "acertou": abs(e) <= 30, "simulada": simulada}
@@ -693,7 +719,7 @@ class SemVazamento(unittest.TestCase):
         """Os botões de experimento (diario.EXTRAS) ficam desligados, mas quem ligar uma variável não pode vazar."""
         from unittest import mock
         import diario
-        todas = ("ultimos3", "ultimos14", "desvio28", "tendencia", "ano_passado", "seco", "chuva3", "chuva7", "dtemp", "luz")
+        todas = ("ultimos3", "ultimos14", "desvio28", "tendencia", "ano_passado", "seco", "chuva3", "chuva7", "chuva14", "chuva30", "tmax7", "dtemp", "luz")
         gerador = np.random.default_rng(3)
         n = 560  # "ano_passado" precisa de mais de um ano de histórico
         indice = pd.date_range("2024-06-01", periods=n + 7)
