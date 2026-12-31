@@ -32,6 +32,9 @@ ARV_FOLHA = 20
 ARV_PERDA = "poisson"
 ARV_SEMENTES = 1           # mais de 1: média de várias árvores com sorteio de variáveis (bagging)
 EXTRAS = ()                # variáveis extras, pelo nome (veja _extras)
+# Variáveis que entraram só para um tipo de ocorrência. Incêndio: dias seguidos sem chuva (estudo de 31/12/2026: erro 3,2% menor
+# na escolha (2,2 erros-padrão), 3,8% em anos antigos (3,6) e 5,4% no período congelado (2,3), aberto uma vez).
+EXTRAS_POR_GRUPO = {"Incêndio": ("seco",)}
 TERCEIRO = None            # terceiro modelo na média: "rf", "et" ou "glm"
 PESO_TERCEIRO = 1 / 3
 
@@ -88,6 +91,9 @@ def _fator(coluna, valor, dia):
         "seco": ("Dias seguidos sem chuva", f"{_numero(valor)} dias"),
         "chuva3": ("Chuva dos 3 dias anteriores", f"{_numero(valor, 1)} mm"),
         "chuva7": ("Chuva dos 7 dias anteriores", f"{_numero(valor, 1)} mm"),
+        "chuva14": ("Chuva dos 14 dias anteriores", f"{_numero(valor, 1)} mm"),
+        "chuva30": ("Chuva dos 30 dias anteriores", f"{_numero(valor, 1)} mm"),
+        "tmax7": ("Máxima média dos 7 dias anteriores", f"{_numero(valor)} °C"),
         "dtemp": ("Mudança de temperatura", f"{_numero(valor)} °C"),
         "luz": ("Horas de luz do dia", f"{_numero(valor, 1)} h"),
     }
@@ -95,7 +101,7 @@ def _fator(coluna, valor, dia):
     return nome, detalhe, coluna in RECENTES
 
 
-def _variaveis(total, clima, h, datas=True):
+def _variaveis(total, clima, h, datas=True, extras=None):
     """h: quantos dias separam o último dado conhecido do dia previsto."""
     dias = total.index
     base = total.shift(h)
@@ -132,14 +138,14 @@ def _variaveis(total, clima, h, datas=True):
     if "temperatura_min" in tempo:
         x["amplitude"] = tempo["temperatura"] - tempo["temperatura_min"]
     x["chuva_ontem"] = clima.chuva.shift(1).reindex(dias)
-    _extras(x, total, clima, dias, h)
+    _extras(x, total, clima, dias, h, EXTRAS if extras is None else extras)
     return x
 
 
-def _extras(x, total, clima, dias, h):
+def _extras(x, total, clima, dias, h, extras=()):
     """Variáveis em teste. Todas respondem: eu saberia isso na véspera? (`total` só com shift de h dias ou mais)."""
     base = total.shift(h)
-    for nome in EXTRAS:
+    for nome in extras:
         if nome == "ultimos3":
             x[nome] = base.rolling(3).mean()
         elif nome == "ultimos14":
@@ -158,6 +164,12 @@ def _extras(x, total, clima, dias, h):
             x[nome] = clima.chuva.shift(1).rolling(3).sum().reindex(dias)
         elif nome == "chuva7":
             x[nome] = clima.chuva.shift(1).rolling(7).sum().reindex(dias)
+        elif nome == "chuva14":
+            x[nome] = clima.chuva.shift(1).rolling(14).sum().reindex(dias)
+        elif nome == "chuva30":
+            x[nome] = clima.chuva.shift(1).rolling(30).sum().reindex(dias)
+        elif nome == "tmax7":
+            x[nome] = clima.temperatura.shift(1).rolling(7).mean().reindex(dias)
         elif nome == "dtemp":
             x[nome] = (clima.temperatura - clima.temperatura.shift(1)).reindex(dias)
         elif nome == "luz":
@@ -289,15 +301,15 @@ def _explicar_passado(total, clima, na_vespera, x, treino, bloco, previstos, det
     return saida
 
 
-def prever_diario(total, clima, previsto_na_vespera, dias_teste=60, explicar=0):
+def prever_diario(total, clima, previsto_na_vespera, dias_teste=60, explicar=0, extras=None):
     futuro = pd.date_range(total.index[-1] + pd.Timedelta(days=1), periods=7)
     serie = total.reindex(total.index.append(futuro))
 
     # Teste: cada semana é prevista só com o passado e com o clima que se previa na véspera.
-    x = _variaveis(serie, clima, ANTECEDENCIA_TESTE).loc[total.index].dropna()
+    x = _variaveis(serie, clima, ANTECEDENCIA_TESTE, extras=extras).loc[total.index].dropna()
     na_vespera = clima.copy()
     na_vespera.update(previsto_na_vespera)
-    previsto = _variaveis(serie, na_vespera, ANTECEDENCIA_TESTE).loc[x.index]
+    previsto = _variaveis(serie, na_vespera, ANTECEDENCIA_TESTE, extras=extras).loc[x.index]
     dias = x.index[-dias_teste:]
     teste, passado = {}, {}
     for i in range(0, len(dias), 7):
@@ -311,7 +323,7 @@ def prever_diario(total, clima, previsto_na_vespera, dias_teste=60, explicar=0):
 
     adiante, explicacao = {}, {}
     for h, dia in enumerate(futuro, start=1):
-        tudo = _variaveis(serie, clima, h)
+        tudo = _variaveis(serie, clima, h, extras=extras)
         treino = tudo.loc[total.index].dropna().index
         alvo = tudo.loc[[dia]].ffill(axis=0).fillna(tudo.loc[treino].mean())
         previsto, detalhe = _prever(pd.concat([tudo.loc[treino], alvo]), total, treino, [dia])
@@ -355,6 +367,6 @@ def prever_grupos(dados, clima, previsto_na_vespera, minimo=1000):
         total = pd.to_datetime(linhas.dia).value_counts().sort_index()
         inicio = pd.to_datetime(dados.dia).min()
         total = total.reindex(pd.date_range(inicio, total.index.max()), fill_value=0).astype(float)
-        r = prever_diario(total, clima, previsto_na_vespera)
+        r = prever_diario(total, clima, previsto_na_vespera, extras=EXTRAS_POR_GRUPO.get(grupo))
         saida[grupo] = {"futuro": r["futuro"], "erro": r["erro"], "media": round(float(total.iloc[-28:].mean()), 1)}
     return saida

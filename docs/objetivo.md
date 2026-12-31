@@ -12,8 +12,8 @@ Aprender ciência de dados de ponta a ponta num problema real (ocorrências dos 
 
 ## Critérios de pronto
 
-- **Modelo do total do dia congelado** em `diario-ridge-arvores-v4`. Foram 52 tentativas registradas em `modelos/experimentos.csv` e nenhuma passou de 2 erros-padrão. Só reabre se surgir dado novo.
-- **Último estudo de modelo:** variáveis de seca para o tipo Incêndio (dias seguidos sem chuva, umidade), no protocolo da skill `novo-experimento-de-modelo`. Termina em "entra" ou "não entra".
+- **Modelo do total do dia congelado** em `diario-ridge-arvores-v4`. Foram 52 tentativas registradas (mais 6 do estudo de seca para Incêndio, que foi adotado) em `modelos/experimentos.csv` e nenhuma passou de 2 erros-padrão. Só reabre se surgir dado novo.
+- **Último estudo de modelo (feito em 31/12/2026):** variáveis de seca para o tipo Incêndio. Entrou: dias seguidos sem chuva, 5,4% menos erro no período congelado (ver `docs/modelo.md`). Não sobra estudo de modelo pendente.
 - **Observação:** 8 semanas de previsões guardadas na aba *Acertos e erros*. O número final do relatório vem delas.
 - **Relatório escrito** e README final com os números.
 - **Post de balanço** publicado.
