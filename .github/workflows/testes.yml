@@ -56,7 +56,23 @@ jobs:
           cache-dependency-path: modelos/requirements.txt
       # O dbt só roda no serviço; os testes não o usam.
       - run: grep -vi '^dbt' requirements.txt > requisitos-teste.txt && pip install -r requisitos-teste.txt
-      - run: python -m unittest test_modelos -v
+      - run: python -m unittest test_modelos test_soda -v
+
+  mcp:
+    name: MCP (testes)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+      - run: npm ci
+      - run: npm test
 
   telas:
     name: Telas (${{ matrix.projeto }})

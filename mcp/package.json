@@ -1,0 +1,20 @@
+{
+  "name": "painel-ocorrencias-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Servidor MCP só de leitura sobre o banco do painel de ocorrências (sem endereços e sem dados de vítimas).",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  }
+}

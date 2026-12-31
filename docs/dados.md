@@ -106,3 +106,19 @@ Para explorar com dashboards, o [Metabase](https://www.metabase.com/) é opciona
 ## Qualidade dos dados (testes do dbt)
 
 O `dbt build` de cada ciclo também roda testes de qualidade em `analytics.stg_ocorrencias` (arquivos em `modelos/dbt/`). Os que **falham o ciclo**: `registro` único e preenchido; `dia`, `municipio`, `grupo` e `vitimas_total` preenchidos; `hora` de 0 a 23; `dia_semana` de 1 a 7; `gravidade` só vazia, Leve, Moderado, Grave ou Óbito; nenhum dia no futuro; nenhuma vítima negativa; e as tabelas resumidas somando o mesmo que a base. Os que **só avisam**: tipo de ocorrência novo (fora dos 6 conhecidos), dia fechado dos últimos 90 com menos de 150 ocorrências (o menor desde 2022 foi 189, e um dia assim indica coleta incompleta) e dados com mais de 6 horas de atraso (monitor parado ou site fora do ar). Em 25/12/2026 todos passaram com os dados reais.
+
+### Soda ao lado do dbt
+
+A mesma lista de regras também está escrita em **SodaCL** (`modelos/soda/checks.yml`), para comparar as duas ferramentas sobre o mesmo banco. A Soda roda num ambiente Python à parte (`modelos/.venv-soda`, ver `modelos/soda/requirements.txt`) porque prende versões que conflitam com o pandas 3 dos modelos, e precisa do `setuptools` por causa do `distutils` que o Python 3.12 removeu.
+
+```sh
+cd modelos
+python -m venv .venv-soda && .venv-soda/Scripts/pip install -r soda/requirements.txt
+DATABASE_URL=postgres://usuario:senha@localhost:5433/chamados .venv-soda/Scripts/python soda/rodar.py
+```
+
+A senha vem do ambiente (`rodar.py` a repassa à Soda) e nunca vai para arquivo. Em 31/12/2026: 16 de 17 checagens passaram e 1 avisou.
+
+**O que cada uma facilita (primeira impressão):** a Soda traz a checagem de **esquema** (colunas obrigatórias) e as métricas prontas (`duplicate_count`, `missing_count`, `invalid_count` com limites e lista de valores) em poucas linhas, e imprime um resumo claro. O dbt já está no ciclo (o `dbt build` falha o ciclo se um teste de erro falhar) e não pede ambiente extra. Para este projeto o dbt basta; a Soda ficou como estudo e para ver outra forma de escrever as regras. A detecção de anomalia da Soda depende do serviço dela (Soda Cloud) e não foi usada.
+
+**Achado nos dados reais:** as duas ferramentas apontaram os mesmos **2 registros do 9º BBM (Foz do Iguaçu) com hora no futuro** (20:16 e 20:38 de 31/12, às 12h18). É erro da origem (relógio da unidade ou hora digitada errada). Entram como aviso, não derrubam o ciclo, e o servidor MCP os conta à parte sem tratá-los como "mais recentes".

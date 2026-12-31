@@ -1,0 +1,56 @@
+# Mesmas regras dos testes do dbt (modelos/dbt), em SodaCL. Só leem o banco.
+checks for stg_ocorrencias:
+  # esquema: o que o dbt não checa sozinho
+  - schema:
+      name: Colunas obrigatórias presentes
+      fail:
+        when required column missing: [registro, dia, hora, dia_semana, municipio, grupo, gravidade, vitimas_total]
+
+  - row_count > 0
+  - duplicate_count(registro) = 0
+  - missing_count(registro) = 0
+  - missing_count(dia) = 0
+  - missing_count(municipio) = 0
+  - missing_count(grupo) = 0
+  - missing_count(vitimas_total) = 0
+
+  - invalid_count(hora) = 0:
+      valid min: 0
+      valid max: 23
+  - invalid_count(dia_semana) = 0:
+      valid min: 1
+      valid max: 7
+  - invalid_count(gravidade) = 0:
+      valid values: ["", Leve, Moderado, Grave, Óbito]
+  # tipo novo no site não quebra nada, mas merece um olhar: só avisa
+  - invalid_count(grupo):
+      valid values: [APH, Acidente de Transito, Incêndio, Busca e Salvamento, Atendimento Comunitario, Desastre]
+      warn: when > 0
+  - min(vitimas_total) >= 0
+
+  - failed rows:
+      name: Nenhum dia no futuro
+      fail query: |
+        select registro, dia from stg_ocorrencias where dia > (now() at time zone 'America/Sao_Paulo')::date
+
+  # Avisos (como no dbt): hora no futuro, volume diário baixo e dados atrasados
+  - failed rows:
+      name: Hora no futuro (erro da origem)
+      warn: when > 0
+      fail query: |
+        select registro, obm, data_hora from public.ocorrencias where data_hora > now() + interval '1 hour'
+
+  - failed rows:
+      name: Volume diário baixo (coleta incompleta?)
+      warn: when > 0
+      fail query: |
+        select dia, count(*) as total from stg_ocorrencias
+        where dia >= (now() at time zone 'America/Sao_Paulo')::date - 90 and dia < (now() at time zone 'America/Sao_Paulo')::date
+        group by dia having count(*) < 150
+
+  - failed rows:
+      name: Frescor (dados com mais de 6 horas)
+      warn: when > 0
+      fail query: |
+        select max(data_hora) as ultima from public.ocorrencias
+        having max(data_hora) filter (where data_hora <= now() + interval '1 hour') < now() - interval '6 hours'

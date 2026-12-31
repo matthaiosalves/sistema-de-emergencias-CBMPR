@@ -8,6 +8,14 @@ updates:
       dependencias-npm: { update-types: [minor, patch] }
     commit-message: { prefix: "deps" }
 
+  - package-ecosystem: npm
+    directory: /mcp
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Sao_Paulo }
+    open-pull-requests-limit: 5
+    groups:
+      dependencias-mcp: { update-types: [minor, patch] }
+    commit-message: { prefix: "deps" }
+
   - package-ecosystem: pip
     directory: /modelos
     schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Sao_Paulo }
